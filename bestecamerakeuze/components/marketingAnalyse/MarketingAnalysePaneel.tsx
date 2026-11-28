@@ -35,7 +35,7 @@ import {
 } from "@/lib/marketingAnalyse/rekenen";
 import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
 import type { MaCampagne, MaOpzet, MaOverzichtRegel, MaVoorstel, MaZoekronde, Planning } from "@/lib/marketingAnalyse/types";
-import { PLANNING_NAAM } from "@/lib/marketingAnalyse/types";
+import { PLANNING_NAAM, STANDAARD_OPZET_ID } from "@/lib/marketingAnalyse/types";
 import { SkeletRegels, SkeletTabel } from "@/components/Skelet";
 import { leesUitsplitsing } from "@/lib/marketingAnalyse/uitsplitsing";
 import { toonMelding } from "@/lib/meldingen";
@@ -647,7 +647,7 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
   const [isEigenaar, setIsEigenaar] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [zijbalk, setZijbalk] = useState<{ campagne: MaCampagne | null; voorstel?: MaVoorstel; startOpzetId?: string } | null>(null);
+  const [zijbalk, setZijbalk] = useState<{ campagne: MaCampagne | null; voorstel?: MaVoorstel } | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [voorstellen, setVoorstellen] = useState<Voorstellen | null>(null);
   const [voorstelBezig, setVoorstelBezig] = useState<Set<string>>(new Set());
@@ -865,6 +865,8 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
     null;
   const actiefFilter = filterKnop?.id ?? null;
   const filterHeeftActieve = Boolean(filterKnop?.opzetIds.some((id) => opzetPerId.get(id)?.actief));
+  // "Maak er een aan" alleen als het filter op een soort staat die je ook kunt aanmaken: Campagne analyse.
+  const campagneFilter = Boolean(filterHeeftActieve && filterKnop?.opzetIds.includes(STANDAARD_OPZET_ID));
   const gefilterd = filterOpOpzet(vanBedrijf, filterKnop?.opzetIds ?? null);
   // De aantallen op de bedrijfsknoppen tellen binnen het statusfilter en het filter op soort.
   const bedrijfKnoppenGeteld = bedrijfFilterKnoppen(
@@ -931,8 +933,8 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
       {!geopend && (
         <button
           type="button"
-          // Staat het filter op een soort, dan begint de nieuwe analyse met die opzet.
-          onClick={() => setZijbalk({ campagne: null, startOpzetId: filterKnop?.startOpzetId ?? undefined })}
+          // Een nieuwe analyse is altijd een Campagne analyse, ook als het filter op een andere soort staat.
+          onClick={() => setZijbalk({ campagne: null })}
           className="flex items-center gap-2 rounded-button bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-colors duration-[var(--duur-snel)] vdu:ease-merk hover:bg-primary-dark"
         >
           <IconPlus className="h-4 w-4" />
@@ -1027,10 +1029,10 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
                   {filterKnop ? ` van het soort ${filterKnop.naam}` : ""}
                 </p>
                 <p className="mx-auto mt-1 max-w-lg text-sm text-ink-muted">
-                  {filterKnop && filterHeeftActieve ? "Maak er een aan met Nieuwe analyse" : ""}
+                  {campagneFilter ? "Maak er een aan met Nieuwe analyse" : ""}
                   {(status || actiefBedrijf) && (
                     <>
-                      {filterKnop && filterHeeftActieve ? ", of " : ""}
+                      {campagneFilter ? ", of " : ""}
                       <button
                         type="button"
                         onClick={() => {
@@ -1039,7 +1041,7 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
                         }}
                         className="text-ink underline underline-offset-2 hover:text-primary"
                       >
-                        {filterKnop && filterHeeftActieve ? "toon alle" : "Toon alle"}
+                        {campagneFilter ? "toon alle" : "Toon alle"}
                         {filterKnop ? ` ${filterKnop.naam.toLowerCase()}s` : " analyses"}
                       </button>
                     </>
@@ -1051,7 +1053,7 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
               <div className="px-6 py-10 text-center">
                 <p className="font-semibold text-ink">Nog geen analyses</p>
                 <p className="mx-auto mt-1 max-w-lg text-sm text-ink-muted">
-                  Maak met Nieuwe analyse een campagne-analyse of een rapportage aan. Zeg daarna in Claude Code dat hij de analyse moet
+                  Maak met Nieuwe analyse een campagne-analyse aan. Zeg daarna in Claude Code dat hij de analyse moet
                   maken; het resultaat verschijnt hier.
                 </p>
               </div>
@@ -1064,10 +1066,9 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
 
       {zijbalk && (
         <CampagneZijbalk
-          key={zijbalk.campagne?.id ?? zijbalk.voorstel?.id ?? `nieuw-${zijbalk.startOpzetId ?? ""}`}
+          key={zijbalk.campagne?.id ?? zijbalk.voorstel?.id ?? "nieuw"}
           campagne={zijbalk.campagne}
           voorstel={zijbalk.voorstel ?? null}
-          startOpzetId={zijbalk.startOpzetId}
           opzetten={opzetten}
           bedrijven={bedrijven}
           isEigenaar={isEigenaar}

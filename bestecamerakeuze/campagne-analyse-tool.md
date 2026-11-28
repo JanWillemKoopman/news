@@ -356,7 +356,10 @@ dus de indeling Lopend/Afgelopen (§8) werkt alleen voor campagnes.
   leeg, volgorde, actief). Prompts per opzet in `marketing_analyse_prompts` (kolom `opzet_id`,
   versienummer per opzet). Campagne krijgt `opzet_id` (standaard Campagne analyse) en
   `periode_tekst`.
-- Briefing: uitklapmenu **Analyse opzet** bovenaan; het formulier eronder volgt het type.
+- Briefing: uitklapmenu **Analyse opzet** bovenaan; het formulier eronder volgt het type. **Gewijzigd 28 november 2026** (verzoek
+  van de eigenaar): geen uitklapmenu meer. Vanuit het dashboard maak je alleen een Campagne analyse;
+  een bestaande analyse houdt haar opzet (API dwingt het af). Rapportages komen via Claude Code. Op
+  Campagne analyse staat een plusknop rechtsonder voor een nieuwe briefing.
 - Rechtsboven **Analyse prompts** met een uitklapmenu per opzet; de eigenaar bewerkt, de rest
   leest. Daar ook "Nieuwe opzet" (alleen de eigenaar).
 - Skill: stap 1 haalt de prompt van de opzet op en stopt bij een lege prompt; rapportages

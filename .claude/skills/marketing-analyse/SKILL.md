@@ -15,7 +15,9 @@ analyses; jij maakt ze. Het plan en alle besluiten van de eigenaar staan in
   analyse. **Campagne analyse** is de standaard (formulier `campagne`: volledige briefing,
   funnel, kosten, label). Andere opzetten, zoals VDU/PGZ maand- en kwartaalrapportage, hebben
   formulier `rapportage`: naam, bedrijf, een **open periode** (`periode_tekst`) en
-  omschrijving, geen label. De eigenaar kan zelf opzetten toevoegen.
+  omschrijving, geen label. De eigenaar kan zelf opzetten toevoegen. Vanuit het dashboard maakt het
+  team alleen Campagne analyses (geen keuze voor de opzet in de briefing, sinds 28 november 2026);
+  een rapportage maak je hier, in Claude Code, als de eigenaar daarom vraagt.
 - **Prompt van de opzet** (`marketing_analyse_prompts`, per `opzet_id`): hoe je analyseert en
   oordeelt; bij Campagne analyse met een hoofdstuk per label. Volg hem; hij gaat vóór deze
   skill waar het om inhoud gaat. **Altijd geldend, welke opzet ook** (besluit van de eigenaar):

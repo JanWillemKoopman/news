@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Drawer from "@/components/Drawer";
 import DatumVeld from "@/components/DatumVeld";
-import { IconChevronDown } from "@/components/icons";
 import BedrijvenKiezer from "@/components/marketingAnalyse/BedrijvenKiezer";
 import { bedrijvenLabel, rapportageNaam } from "@/lib/marketingAnalyse/rekenen";
 import { STANDAARD_OPZET_ID, type MaCampagne, type MaOpzet, type MaVoorstel } from "@/lib/marketingAnalyse/types";
@@ -17,10 +16,12 @@ type Props = {
    * voegt hem toe (Campagne analyse, planning Wekelijks). Alleen zonder `campagne`.
    */
   voorstel?: MaVoorstel | null;
-  /** De analyse opzetten voor het uitklapmenu bovenaan. */
+  /**
+   * De analyse opzetten, om de naam en het formulier van de opzet te tonen. De opzet zelf kies je
+   * hier niet (verzoek van de eigenaar, 28 november 2026): een nieuwe analyse is altijd een
+   * Campagne analyse, en een bestaande houdt haar opzet.
+   */
   opzetten: MaOpzet[];
-  /** Een nieuwe analyse begint met deze opzet (het filter in het overzicht). Alleen zonder `campagne` en `voorstel`. */
-  startOpzetId?: string;
   /** De keuzelijst Bedrijf, uit het blok Algemeen van de semantic layer. */
   bedrijven: string[];
   isEigenaar: boolean;
@@ -45,7 +46,7 @@ type Velden = {
   dataCorrectie: string;
 };
 
-function beginwaarden(c: MaCampagne | null, voorstel: MaVoorstel | null, startOpzet: MaOpzet | null): Velden {
+function beginwaarden(c: MaCampagne | null, voorstel: MaVoorstel | null): Velden {
   if (!c && voorstel) {
     return {
       opzetId: STANDAARD_OPZET_ID,
@@ -63,10 +64,10 @@ function beginwaarden(c: MaCampagne | null, voorstel: MaVoorstel | null, startOp
       dataCorrectie: "",
     };
   }
-  const opzetId = c?.opzetId ?? startOpzet?.id ?? STANDAARD_OPZET_ID;
   return {
-    opzetId,
-    naam: c?.naam ?? (startOpzet?.formulier === "rapportage" ? rapportageNaam(startOpzet.naam, "") : ""),
+    // Een nieuwe analyse uit het dashboard is altijd een Campagne analyse.
+    opzetId: c?.opzetId ?? STANDAARD_OPZET_ID,
+    naam: c?.naam ?? "",
     bedrijven: c?.bedrijven ?? [],
     merk: c?.merk ?? "",
     modellen: c?.modellen.join(", ") ?? "",
@@ -106,9 +107,10 @@ function Veld({ label, verplicht, hint, children }: { label: string; verplicht?:
 }
 
 /**
- * De briefing van een analyse, in de zijbalk: aanmaken én bewerken. Bovenaan kies je de
- * analyse opzet; die bepaalt het formulier eronder (campagne: de volledige briefing;
- * rapportage: naam, open periode en omschrijving) en of het bedrijf vastligt. Claude Code
+ * De briefing van een analyse, in de zijbalk: aanmaken én bewerken. Bovenaan staat de analyse
+ * opzet, vast: vanuit het dashboard maak je alleen een Campagne analyse (de volledige briefing),
+ * en een bestaande analyse houdt haar opzet (een rapportage: naam, open periode en omschrijving).
+ * De API dwingt hetzelfde af. Claude Code
  * haalt de briefing op bij een analyse; elke analyse legt hem (en de Data correctie) van dat
  * moment vast, dus een latere wijziging verandert een oude versie niet.
  */
@@ -116,7 +118,6 @@ export default function CampagneZijbalk({
   campagne,
   voorstel = null,
   opzetten,
-  startOpzetId,
   bedrijven,
   isEigenaar,
   onClose,
@@ -124,15 +125,12 @@ export default function CampagneZijbalk({
   onVerwijderd,
 }: Props) {
   const uitVoorstel = !campagne && voorstel !== null;
-  const [v, setV] = useState<Velden>(() =>
-    beginwaarden(campagne, voorstel, campagne || voorstel ? null : (opzetten.find((o) => o.id === startOpzetId) ?? null)),
-  );
-  // De naam van een rapportage loopt mee met opzet en periode, tot iemand hem zelf aanpast.
+  const [v, setV] = useState<Velden>(() => beginwaarden(campagne, voorstel));
+  // De naam van een rapportage loopt mee met de periode, tot iemand hem zelf aanpast.
   const [naamAangepast, setNaamAangepast] = useState(Boolean(campagne));
   const opzet = opzetten.find((o) => o.id === v.opzetId) ?? null;
   const rapportage = opzet?.formulier === "rapportage";
-  // Uitgezette opzetten staan alleen in de lijst als deze analyse er al een heeft.
-  const opzetOpties = opzetten.filter((o) => o.actief || o.id === v.opzetId);
+  const opzetNaam = opzet?.naam ?? "Campagne analyse";
   const vasteBedrijven = opzet && opzet.bedrijven.length > 0 ? opzet.bedrijven : null;
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
@@ -141,7 +139,7 @@ export default function CampagneZijbalk({
   const zet = (veld: keyof Velden) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setV((huidig) => ({ ...huidig, [veld]: e.target.value }));
 
-  /** Opzet of periode gewijzigd: bij een rapportage de voorgestelde naam bijwerken. */
+  /** Periode gewijzigd: bij een rapportage de voorgestelde naam bijwerken. */
   function zetMetNaam(wijziging: Partial<Velden>) {
     setV((huidig) => {
       const nieuw = { ...huidig, ...wijziging };
@@ -239,26 +237,15 @@ export default function CampagneZijbalk({
             de planning op Wekelijks.
           </p>
         )}
-        <Veld label="Analyse opzet" hint={uitVoorstel ? "Een voorstel is altijd een campagne-analyse." : "Welke soort analyse. Bepaalt de prompt en het formulier hieronder."}>
-          {/* M4: de keuzelijst in de stijl van de andere velden, met ons eigen pijltje. */}
-          <div className="relative">
-          <select
-            className={`${INVOER} cursor-pointer appearance-none pr-9`}
-            value={v.opzetId}
-            onChange={(e) => zetMetNaam({ opzetId: e.target.value })}
-            disabled={bezig || opzetten.length === 0 || uitVoorstel}
-          >
-            {opzetOpties.length === 0 && <option value={v.opzetId}>Campagne analyse</option>}
-            {opzetOpties.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.naam}
-                {!o.heeftPrompt ? " (nog geen prompt)" : ""}
-                {!o.actief ? " (uitgezet)" : ""}
-              </option>
-            ))}
-          </select>
-          <IconChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-          </div>
+        <Veld
+          label="Analyse opzet"
+          hint={
+            campagne
+              ? "Ligt vast voor deze analyse."
+              : "Vanuit het dashboard maak je altijd een campagne-analyse; hij komt daarna op Campagne analyse."
+          }
+        >
+          <p className="rounded-control border border-line-soft bg-surface-tint px-3 py-2 text-sm text-ink">{opzetNaam}</p>
         </Veld>
         {opzet && !opzet.heeftPrompt && (
           <p className="-mt-2 text-meta text-negative">

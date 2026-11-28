@@ -25,8 +25,11 @@ export const dynamic = "force-dynamic";
  *
  * GET                               → alle campagnes met de kerncijfers van hun laatste analyse,
  *                                     plus de analyse opzetten
- * POST { opzetId, naam, bedrijven, … } → nieuwe campagne of rapportage (iedereen die ingelogd is)
- * PATCH ?id=… { opzetId, naam, … }  → briefing bijwerken (de opzet mag veranderen)
+ * POST { naam, bedrijven, … }      → nieuwe Campagne analyse (iedereen die ingelogd is). Vanuit het
+ *                                     dashboard is een nieuwe analyse altijd een Campagne analyse
+ *                                     (verzoek van de eigenaar, 28 november 2026): een meegestuurd
+ *                                     opzetId telt niet. Rapportages komen via Claude Code.
+ * PATCH ?id=… { naam, … }           → briefing bijwerken; de opzet blijft die van de analyse
  * PATCH ?id=… { planning }          → planning: uit, week, maand of kwartaal (iedereen)
  * PATCH ?id=… { dataCorrectie }     → alleen de Data correctie (vanaf de analysepagina)
  * PATCH ?id=… { correctieRegel: { sleutel, regel } } → één vaste regel (− of + in de
@@ -43,12 +46,16 @@ function fout(err: unknown, status = 500) {
   return NextResponse.json({ fout: err instanceof Error ? err.message : String(err) }, { status });
 }
 
-/** De briefing lezen tegen de gekozen opzet (zonder opzet: Campagne analyse). */
-async function leesBriefing(supabase: SupabaseClient, body: unknown) {
-  const gevraagd = (body as { opzetId?: unknown } | null)?.opzetId;
-  const opzet = await haalOpzet(supabase, typeof gevraagd === "string" && gevraagd ? gevraagd : STANDAARD_OPZET_ID);
+/**
+ * De briefing lezen tegen een vaste opzet: Campagne analyse bij een nieuwe analyse, de eigen
+ * opzet van de analyse bij bijwerken. Het opzetId uit het verzoek wordt overschreven, zodat
+ * niemand via de API een ander soort analyse aanmaakt of een analyse van soort laat wisselen.
+ */
+async function leesBriefing(supabase: SupabaseClient, body: unknown, opzetId: string) {
+  const opzet = await haalOpzet(supabase, opzetId);
   if (!opzet) return { ok: false as const, fout: "Onbekende analyse opzet." };
-  return leesCampagneInvoer(body, opzet);
+  const velden = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  return leesCampagneInvoer({ ...velden, opzetId }, opzet);
 }
 
 export async function GET() {
@@ -69,7 +76,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   try {
     const supabase = await createClient();
-    const uitkomst = await leesBriefing(supabase, body);
+    const uitkomst = await leesBriefing(supabase, body, STANDAARD_OPZET_ID);
     if (!uitkomst.ok) return NextResponse.json({ fout: uitkomst.fout }, { status: 400 });
     return NextResponse.json({ campagne: await maakCampagne(supabase, uitkomst.invoer, gebruiker.id) });
   } catch (err) {
@@ -111,10 +118,10 @@ export async function PATCH(request: Request) {
       const tekst = typeof body.dataCorrectie === "string" ? body.dataCorrectie.trim().slice(0, MAX_CORRECTIE) : "";
       campagne = await zetDataCorrectie(supabase, id, tekst || null);
     } else {
-      const uitkomst = await leesBriefing(supabase, body);
-      if (!uitkomst.ok) return NextResponse.json({ fout: uitkomst.fout }, { status: 400 });
       const vorige = await haalCampagne(supabase, id);
       if (!vorige) return NextResponse.json({ fout: "Campagne niet gevonden." }, { status: 404 });
+      const uitkomst = await leesBriefing(supabase, body, vorige.opzetId);
+      if (!uitkomst.ok) return NextResponse.json({ fout: uitkomst.fout }, { status: 400 });
       campagne = await werkCampagneBij(supabase, id, uitkomst.invoer, vorige.dataCorrectie);
     }
     if (!campagne) return NextResponse.json({ fout: "Campagne niet gevonden." }, { status: 404 });

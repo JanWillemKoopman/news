@@ -4,6 +4,7 @@
  * De verdeling van werk (zie campagne-analyse-tool.md):
  *  - De **analyse opzet** (`marketing_analyse_opzetten`) is de soort analyse: Campagne analyse
  *    (de standaard) of bijv. een maandrapportage. Hij bepaalt het briefingformulier en de prompt.
+ *    Vanuit het dashboard maak je alleen een Campagne analyse; rapportages komen via Claude Code.
  *  - De **prompt** van de opzet (`marketing_analyse_prompts`) zegt hoe er geanalyseerd en
  *    geoordeeld wordt; bij Campagne analyse met een hoofdstuk per label.
  *  - De **semantic layer** (`marketing_analyse_semantiek`) zegt per databron hoe de data te

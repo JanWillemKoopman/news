@@ -2037,11 +2037,17 @@ lees dat eerst voordat je hier iets verandert.
   op verzoek): **Campagne analyse** en **Maatwerk rapportage**. Alles wat geen Campagne analyse is
   (maand-, kwartaalrapportage, E-mail, HRM campagne, nieuwe opzetten) valt onder Maatwerk rapportage
   (`opzetSoort` in `rekenen.ts`, getest). Er zijn dus geen knoppen Kwartaalrapportage, Maandrapportage,
-  E-mail en Campagne meer; Nieuwe analyse onder Maatwerk begint niet met een vaste opzet.
+  E-mail en Campagne meer.
   De knoppen komen uit de opzetten (`opzetFilterKnoppen`, `filterOpOpzet`); een soort met alleen
   uitgezette opzetten staat er alleen zolang er analyses van zijn. Een soort zonder analyses (binnen de andere filters) staat
-  **grijs** maar is klikbaar. Eén keuze tegelijk, nog eens klikken = terug naar Alle. Het filter staat in de URL (`?soort=maandrapportage`), en Nieuwe
-  analyse begint met de opzet van de soort als daar precies één actieve opzet onder valt.
+  **grijs** maar is klikbaar. Eén keuze tegelijk, nog eens klikken = terug naar Alle. Het filter staat in de URL (`?soort=maandrapportage`).
+- **Vanuit het dashboard maak je alleen een Campagne analyse** (verzoek van de eigenaar, 28 november 2026). De
+  briefing (`CampagneZijbalk.tsx`) heeft geen uitklapmenu Analyse opzet meer: de opzet staat er als vast veld,
+  bij een nieuwe analyse altijd Campagne analyse, bij een bestaande de opzet die hij al heeft (een rapportage blijft
+  dus gewoon te bewerken). De API dwingt hetzelfde af: `POST /api/marketing-analyse` maakt altijd een Campagne
+  analyse (een meegestuurd `opzetId` telt niet) en `PATCH` houdt de opzet van de analyse. Nieuwe analyse begint
+  dus ook niet meer met de opzet van het filter. Rapportages (maandrapport, HRM, E-mail VDU …) komen via Claude
+  Code; opzetten en prompts beheren blijft achter het schildje.
 - **Voorgestelde campagne analyses** (25 november 2026, migratie 0046, plan en besluiten in
   `campagne-voorstellen-plan.md`). Claude Code zoekt met de skill `campagne-voorstellen` op
   verzoek in Windsor welke actiecampagnes van alle bedrijven nu live zijn (uitgaven in de laatste 7
@@ -2138,9 +2144,15 @@ lees dat eerst voordat je hier iets verandert.
 Tabblad onder **Campagnes** (view `campagne-analyse`, `components/campagneAnalyse/CampagneAnalyse.tsx`,
 rekenwerk in `lib/campagneAnalyseOverzicht.ts`, getest; 27 november 2026, op verzoek van de eigenaar). De
 **Campagne analyses** uit Marketing analyse als **campagnes naast elkaar**: elke campagne een kolom, de cijfers
-uit de laatste analyse als rijen, zoals de campagnetabel. Alleen lezen voor iedereen: geen briefing
-bewerken, planning, E-mailinstellingen, Nieuwe analyse of beheer (dat blijft in Marketing analyse). Staat bovenaan
+uit de laatste analyse als rijen, zoals de campagnetabel. Verder alleen lezen: geen briefing
+bewerken, planning, E-mailinstellingen of beheer (dat blijft in Marketing analyse). Staat bovenaan
 de sidebar en bovenaan de groep Campagnes op het startscherm.
+
+- **Plusknop rechtsonder** (verzoek van de eigenaar, 28 november 2026): de ronde "+" op dezelfde plek en in dezelfde
+  stijl als op de andere tabbladen (fixed, in het paneel zelf, dus alleen zichtbaar op dit tabblad) opent de zijbalk
+  met een nieuwe briefing (`CampagneZijbalk`, dezelfde als Nieuwe analyse op Marketing analyse). Dat is altijd een
+  Campagne analyse; na Aanmaken staat hij meteen als kolom in de tabel (nog zonder analyse) en loopt hij verder mee
+  zoals elke campagne-analyse. De keuzelijst Bedrijf komt uit de semantic layer, net als op Marketing analyse.
 
 - **Bron**: `GET /api/marketing-analyse` en `overzichtCijfers`, dus dezelfde getallen als het overzicht in
   Marketing analyse. Alleen opzetten met formulier `campagne` (`isCampagneAnalyse`, gedeeld met Campagne timeline).

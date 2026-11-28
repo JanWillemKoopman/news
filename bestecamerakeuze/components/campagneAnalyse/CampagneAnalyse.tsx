@@ -5,7 +5,8 @@ import FilterBar from "@/components/FilterBar";
 import FilterSelect from "@/components/FilterSelect";
 import Inlogprompt from "@/components/Inlogprompt";
 import { getBrandLogo } from "@/components/brandLogos";
-import { IconArrowDown, IconArrowRight, IconArrowUp, IconCheck } from "@/components/icons";
+import { IconArrowDown, IconArrowRight, IconArrowUp, IconCheck, IconPlus } from "@/components/icons";
+import CampagneZijbalk from "@/components/marketingAnalyse/CampagneZijbalk";
 import HoverKaart from "@/components/campagneAnalyse/HoverKaart";
 import {
   analyseDatumLabel,
@@ -45,7 +46,8 @@ import {
   type BudgetTempo,
   type OverzichtCijfers,
 } from "@/lib/marketingAnalyse/rekenen";
-import type { MaOpzet, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
+import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
+import type { MaCampagne, MaOpzet, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
 import { kostenPer, leesUitsplitsing } from "@/lib/marketingAnalyse/uitsplitsing";
 import { SkeletTabel } from "@/components/Skelet";
 
@@ -561,6 +563,10 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const [bedrijfFilter, setBedrijfFilter] = useState<string[]>([]);
   const [merkFilter, setMerkFilter] = useState<string[]>([]);
   const [onlineFilter, setOnlineFilter] = useState<OnlineFilter | null>(null);
+  // De plusknop rechtsonder: een nieuwe briefing, altijd een Campagne analyse (zie CampagneZijbalk).
+  const [nieuwOpen, setNieuwOpen] = useState(false);
+  const [isEigenaar, setIsEigenaar] = useState(false);
+  const [bedrijven, setBedrijven] = useState<string[]>(STANDAARD_SEMANTIEK.bedrijven);
   // A10: de kolom onder de muis licht zacht op, zodat je één campagne makkelijk van boven naar
   // beneden leest.
   const [kolomHover, setKolomHover] = useState<string | null>(null);
@@ -573,15 +579,61 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
         const data = (await res.json().catch(() => ({}))) as {
           campagnes?: MaOverzichtRegel[];
           opzetten?: MaOpzet[];
+          isEigenaar?: boolean;
           fout?: string;
         };
         if (!res.ok) throw new Error(data.fout ?? "Kon de campagne-analyses niet laden.");
         setRegels(data.campagnes ?? []);
         setOpzetten(data.opzetten ?? []);
+        setIsEigenaar(Boolean(data.isEigenaar));
         setFout(null);
       })
       .catch((err) => setFout(err instanceof Error ? err.message : String(err)));
+    // De keuzelijst Bedrijf in de briefing komt uit de semantic layer, net als op Marketing analyse.
+    fetch("/api/marketing-analyse/semantiek")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { semantiek?: { inhoud?: { bedrijven?: string[] } } } | null) => {
+        const lijst = data?.semantiek?.inhoud?.bedrijven;
+        if (lijst && lijst.length > 0) setBedrijven(lijst);
+      })
+      .catch(() => {});
   }, [ingelogd]);
+
+  /** Een nieuwe briefing staat meteen als kolom in de tabel (nog zonder analyse). */
+  function toegevoegd(c: MaCampagne) {
+    setRegels((lijst) => [
+      { ...c, laatsteAnalyse: null, aantalAnalyses: 0, aantalVolgers: 0 },
+      ...(lijst ?? []).filter((x) => x.id !== c.id),
+    ]);
+  }
+
+  // De plusknop staat op dezelfde plek als op de andere tabbladen (fixed rechtsonder). Hij staat in
+  // dit paneel zelf, dus verdwijnt vanzelf als het tabblad verborgen is.
+  const nieuw = (
+    <>
+      <button
+        type="button"
+        onClick={() => setNieuwOpen(true)}
+        aria-label="Nieuwe campagne-analyse"
+        data-tip="Nieuwe campagne-analyse"
+        data-tip-plaats="links"
+        className="fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-on-primary opacity-85 shadow-dropdown transition-opacity duration-[var(--duur-snel)] ease-merk hover:opacity-100"
+      >
+        <IconPlus className="h-5 w-5" />
+      </button>
+      {nieuwOpen && (
+        <CampagneZijbalk
+          campagne={null}
+          opzetten={opzetten}
+          bedrijven={bedrijven}
+          isEigenaar={isEigenaar}
+          onClose={() => setNieuwOpen(false)}
+          onOpgeslagen={toegevoegd}
+          onVerwijderd={() => {}}
+        />
+      )}
+    </>
+  );
 
   const campagnes = useMemo(() => {
     const opzetPerId = new Map(opzetten.map((o) => [o.id, o]));
@@ -651,10 +703,13 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   if (campagnes.length === 0) {
     return (
       <div className="rounded-panel border border-line bg-card px-5 py-6 shadow-subtle">
-        <p className="text-sm text-ink-muted">Er zijn nog geen campagne-analyses.</p>
+        <p className="text-sm text-ink-muted">
+          Er zijn nog geen campagne-analyses. Maak er een aan met de plusknop rechtsonder.
+        </p>
         <a href="/?tab=marketing-analyse" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
           Naar Marketing analyse
         </a>
+        {nieuw}
       </div>
     );
   }
@@ -817,6 +872,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           </div>
         )}
       </section>
+      {nieuw}
     </div>
   );
 }
