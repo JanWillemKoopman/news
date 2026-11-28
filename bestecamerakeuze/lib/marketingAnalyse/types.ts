@@ -743,6 +743,7 @@ export const SEMANTIEK_BLOKKEN = [
   { sleutel: "kanaalkosten", naam: "Extra kanaalkosten" },
   { sleutel: "werving", naam: "Werving (HRM campagne)" },
   { sleutel: "maandrapport", naam: "Maandrapport Jana" },
+  { sleutel: "verdieping", naam: "Verdieping (ChatGPT en Claude)" },
 ] as const;
 
 export type SemantiekSleutel = (typeof SEMANTIEK_BLOKKEN)[number]["sleutel"];

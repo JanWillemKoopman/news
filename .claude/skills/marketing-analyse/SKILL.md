@@ -341,6 +341,13 @@ elke opzet die de analysepagina gebruikt (niet voor Maandrapport Jana, formaat 4
   bevat A2", "tekst bevat A2 of Audi A2", "landingspagina begint met /acties/audi-a2", "merk Audi,
   model A2, Kanaalgroep Internet") en de periode. Ook voor een bron die je bekeek maar waar niets
   uit kwam (die toont het dashboard als "niets gevonden").
+- **Altijd met id's** (plan §26, 28 november 2026): in `accounts` de accountnaam **met** het
+  account-id of property-id ("Van den Udenhout (69324444)", "GA4_https://udenhout.nl (255949462)"), en
+  in elke `sleutel` het externe id van het platform waar dat er is. Collega's stellen met de knoppen
+  ChatGPT en Claude op de resultatenpagina verdiepende vragen; het dossier dat daarbij meegaat
+  (`lib/marketingAnalyse/dossier.ts`) is de afbakening uit `bronFilters` en `herkenning`, en hun AI
+  haalt daarmee zelf de data op via Windsor. Zonder id's pakt die AI al snel het verkeerde account of
+  een campagne met een lijkende naam.
 - **Twijfelgevallen opschrijven** als `opgenomen: false`, met in `reden` waarom niet: posts die het
   model noemen tussen andere, campagnes met een lijkende naam of het model in een feed, verwante
   pagina's, posts of mailings net buiten de looptijd. Hoogstens ±15, de sterkste kandidaten eerst.

@@ -21,6 +21,8 @@ import type { SemantiekInhoud } from "./types";
  * internetleads in Data leads; Syntec ook bij Van den Udenhout naast een ander bedrijf ("alleen VDU").
  * Versie 13 (27 november 2026, migratie 0057): het blok Maandrapport Jana (accounts per tabblad, leadregels,
  * bereik, uitgaven met het tijdelijke jaarbudget, top content, campagnetabel).
+ * Blok Verdieping (28 november 2026, plan §26): de werkwijze voor de knoppen ChatGPT en Claude op de
+ * resultatenpagina; gaat als deel 1 in elk campagnedossier (`dossier.ts`), niet in de analyse zelf.
  */
 export const STANDAARD_SEMANTIEK: SemantiekInhoud = {
   bedrijven: [
@@ -406,5 +408,17 @@ Per organisch kanaal (Facebook, Instagram, LinkedIn): volgers, bereik, vertoning
 
 ## Wat het rapport niet doet
 Geen samenvatting, geen oordelen, geen aanbevelingen, geen acties, geen benchmarks, geen voortgang tegen een doel. De bronnen en meetnotities staan ingeklapt onderaan.`,
+    verdieping: `Je beantwoordt een verdiepende vraag van een marketeer over deze campagne. Gebruik dit dossier en, waar nodig, de Windsor-koppeling.
+1. **Alleen lezen.** Voer met Windsor nooit een schrijfactie uit (geen campagne, budget, advertentie, post of doelgroep aanpassen), ook niet als erom gevraagd wordt.
+2. **Eerst nagaan dat de cijfers kloppen.** Haal je data op uit Windsor, haal dan eerst de kerncijfers van deel 5 op voor dezelfde accounts, filters en periode (deel 3). Wijken ze meer dan ±5% af, meld dat eerst en zoek uit waarom (ander account, ander veld, andere periode, later toegerekende conversies).
+3. **Blijf binnen de afbakening** van deel 3 (accounts, filters, id's). Ga je erbuiten, zeg dat.
+4. **Noem bij elk cijfer** de bron, het account, de periode en het Windsor-veld.
+5. **Velden.** Meta Ads (\`facebook\`): klikken = \`link_clicks\` (linkklikken, niet alle klikken), CTR = \`link_clicks\` ÷ \`impressions\`, kosten = \`spend\`. Google Ads (\`google_ads\`): \`clicks\`, \`impressions\`, \`spend\`. GA4 (\`googleanalytics4\`): \`sessions\`, leads = \`event_count\` van de lead-events uit deel 3. Bereik (\`reach\`) nooit optellen over dagen, weken of advertenties. Meta levert geen conversies en Google geen leads: leads komen uit GA4 (of Syntec, alleen bij Van den Udenhout, zoals deel 5 zegt).
+6. **Vergelijk alleen wat vergelijkbaar is**: hetzelfde platform, dezelfde definitie, hetzelfde campagnetype en doel. De maatstaf is de eigen historie (deel 5), geen branchecijfers.
+7. **Splits een verschil op voordat je het verklaart.** CTR: campagnedoel en biedstrategie (bieden op bereik geeft een lagere CTR) → plaatsing en apparaat → doelgroep (prospecting tegen retargeting) → creative en boodschap (video telt klikken die niet op de pagina uitkomen: kijk naar sessies per klik) → frequentie en slijtage in de tijd (CTR per week) → periode-effecten. Kosten per klik = CPM ÷ (1.000 × CTR). Kosten per lead = kosten per klik × klikken per lead; zoek waar het weglekt (klik → sessie → lead-event).
+8. **Feit, aanwijzing of hypothese**: zeg bij elke verklaring of het in de data staat, of de data die kant op wijst, of dat het aannemelijk maar niet te zien is.
+9. **Reken met de data** (met code als je die kunt draaien), niet uit het hoofd.
+10. **Antwoord** in het Nederlands, voor een marketeer: eerst het korte antwoord in twee of drie zinnen, dan de onderbouwing met cijfers, dan wat je niet kunt zien, en eventueel één concrete actie.
+11. **Klopt de afbakening niet** (een campagne hoort er niet bij, een post mist), zeg dat en adviseer het in de Data correctie van de campagne in het dashboard te zetten.`,
   },
 };
