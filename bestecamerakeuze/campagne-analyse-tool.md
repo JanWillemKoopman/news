@@ -890,8 +890,8 @@ vooringevulde vraag soms meteen, vóór het plakken.
 | 8. Bekende gaten | Wat een platform niet levert (Google geen leads, Meta geen conversies), uitval (Porsche 25 juni t/m 11 augustus 2026), e-mail is één kanaal, enz., voor zover van toepassing | Semantic layer en verantwoording |
 | 9. Voorbeeldvragen | Drie tot vijf vragen die bij deze campagne passen | Door het dashboard samengesteld uit de stappen |
 
-Doel: klein genoeg om te plakken (richtwaarde onder ±40.000 tekens). Lukt dat niet (veel posts of
-advertenties), dan valt het dossier terug op het downloadbestand.
+Doel: klein genoeg voor de link (richtwaarde ±6.000–7.000 tekens, zie 26.10). Lukt dat niet (veel posts of
+advertenties), dan valt de knop terug op het klembord.
 
 ### 26.6 De werkwijze (voorzet voor het blok Verdieping)
 De eigenaar beheert dit blok in de semantic layer, net als de andere blokken; het staat als deel 1 in elk
@@ -964,5 +964,18 @@ De eigenaar vroeg of de knop alles in één keer in ChatGPT of Claude kan zetten
   dossier dan zelf op. Daarvoor moet het dossier op een **geheime, tijdelijke link zonder inlog** staan (de
   servers van OpenAI en Anthropic kunnen niet achter de inlog), en of het ophalen betrouwbaar het hele dossier
   leest, moet getest worden.
-- **Besluit volgt na een test** door de eigenaar (zie het antwoord in de sessie van 28 november 2026). Tot dan
-  is de terugval: de knop zet het dossier op het klembord en opent ChatGPT of Claude; de collega plakt één keer.
+- **Getest door de eigenaar (28 november 2026)**, met fictieve proefdossiers (tijdelijke routes
+  `/api/marketing-analyse/dossier-test` en `…/dossier-test-kort`, zonder inlog):
+  - `chatgpt.com/?q=test` en `claude.ai/new?q=test` werken allebei in de browser.
+  - **Lang dossier (±38.000 tekens) via een link**: Claude vond de drie controlewoorden en het juiste cijfer diep
+    in een tabel, maar zijn leestool geeft een **samenvatting** door, en daarbij viel het account-id weg.
+  - **Kort dossier (±6.200 tekens, de echte vorm zonder detaildata) via een link (test A)**: ChatGPT en Claude
+    gaven alle vier de controlevragen goed (account-id, Windsor-veld, advertentie-id, controlewoord). Claude
+    meldde weer een samenvatting en deed een tweede opvraging.
+  - **Kort dossier helemaal in de link (test B, link ±9.800 tekens)**: ChatGPT en Claude gaven alles goed.
+- **Keuze: test B, het dossier zelf in de link.** De AI hoeft niets op te halen of samen te vatten, er is geen
+  openbare link nodig (dus geen dossier dat zonder inlog te lezen is) en het werkt in één klik. Voorwaarde: het
+  dossier blijft kort genoeg, richtwaarde **± 6.000–7.000 tekens** (de geteste link was ±9.800 tekens; de
+  desktop-app van Claude kapt af rond ±14.000). Daarom geen detaildata, alleen de relevante blokken van de
+  semantic layer, en de werkwijze compact.
+- **Te lang?** Dan valt de knop terug op klembord en openen (de collega plakt één keer), met een melding.
