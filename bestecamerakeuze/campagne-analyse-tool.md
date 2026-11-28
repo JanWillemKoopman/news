@@ -834,3 +834,114 @@ zonder Verantwoording en blijft buiten dit plan.
   `viaCorrectie`; `MaResultaat` kreeg `bronFilters`. Allemaal optioneel, geen nieuw formaatnummer.
 - Skill: paragraaf "Dataverantwoording" in `.claude/skills/marketing-analyse/SKILL.md`. De semantic layer
   in de database zegt nog "niet per mailing"; de skill maakt alleen voor `herkenning` een uitzondering.
+
+## 26. Verdiepen in ChatGPT of Claude: het campagnedossier (plan, verzoek van de eigenaar, 28 november 2026)
+
+**Status: plan, nog niet gebouwd.** De open vragen staan in 26.9.
+
+### 26.1 Wat de eigenaar wil
+Collega's willen over een campagne **verdiepende vragen** stellen die de rapportage in het dashboard niet
+beantwoordt, bijvoorbeeld *waarom* de CTR laag of hoog is. Ze doen dat **zelf, in hun eigen ChatGPT of
+Claude**, zodat ze vrij zijn in wat ze vragen. Een knop op de analysepagina geeft hun een dossier mee
+waarmee de AI **naar de juiste data kijkt en op de goede manier**.
+
+### 26.2 Besluiten van de eigenaar (28 november 2026)
+1. **Geen eigen API.** Het dashboard roept zelf geen AI aan; er komt geen chat in het dashboard voor dit
+   doel. De vragen gaan via het eigen ChatGPT- of Claude-account van de collega.
+2. **Geen detaildata in het dossier.** Alle collega's hebben de Windsor-koppeling in ChatGPT/Claude; de AI
+   haalt de detaildata (per advertentie, plaatsing, week, landingspagina …) zelf live op. Het dossier is
+   **de kaart naar de juiste data**, niet de data zelf.
+
+### 26.3 Waarom een kaart nodig is
+Zonder afbakening pakt de AI met Windsor al snel de verkeerde accounts, campagnes met een vergelijkbare
+naam of een ander veld (alle klikken in plaats van linkklikken), en komt hij op andere cijfers dan het
+dashboard. Het dossier legt daarom vast welke data bij de campagne hoort, welke definities gelden en hoe je
+een verschil onderzoekt, en het laat de AI eerst nagaan dat zijn cijfers met het dashboard kloppen.
+
+### 26.4 Wat de knop doet
+Op de analysepagina, bij de gekozen versie: **Open in ChatGPT** en **Open in Claude** (plus **Download
+dossier** als .md, voor wie liever een bestand toevoegt).
+1. Het dashboard stelt het dossier samen uit wat al in de database staat (geen AI, geen Windsor-opvraging).
+2. Het dossier gaat op het klembord.
+3. chatgpt.com of claude.ai opent in een nieuw tabblad; de collega plakt, typt zijn vraag erachter en
+   verstuurt.
+
+Geen vooringevulde vraag via de link: het dossier past niet in een URL, en ChatGPT verstuurt een
+vooringevulde vraag soms meteen, vóór het plakken.
+
+### 26.5 Inhoud van het dossier
+| Deel | Inhoud | Waar het vandaan komt |
+|---|---|---|
+| 1. Werkwijze | De vaste instructie (26.6) | Nieuw blok **Verdieping** in de semantic layer |
+| 2. De campagne | Naam, bedrijf(en), briefing, doel, doelgroep, periode, tussentijds/eind, versie en datum | Campagne en versie |
+| 3. Afbakening | Per bron: Windsor-connector (`facebook`, `google_ads`, `linkedin`, `facebook_organic`, `instagram`, `linkedin_organic`, `googleanalytics4`), accounts en GA4-properties met id, filter en periode; daaronder de meegenomen campagnes, advertenties, posts, pagina's, events en mailings met hun id of pad. Ook wat bewust **niet** is meegenomen | `bronFilters` en `herkenning` van de versie (Dataverantwoording, §25) |
+| 4. Data correctie | De regels (Weglaten/Meenemen en het vrije veld) zoals ze golden bij deze versie, en wat de analyse ermee deed | Versie (`briefing`, `correcties`) |
+| 5. Definities | Alleen de blokken van de semantic layer die voor deze campagne gelden (de betrokken bedrijven en bronnen), met per cijfer de definitie en het Windsor-veld (bijv. CTR bij Meta op linkklikken, welke events als lead tellen, bereik niet optellen) | Semantic layer (de versie waarmee de analyse is gemaakt) |
+| 6. Wat het dashboard zegt | Kerncijfers, de conclusies per stap en de benchmarks (eigen historie, §20: mediaan, middelste helft, oordeel) | Resultaat van de versie |
+| 7. Wat niet in Windsor staat | Bij Van den Udenhout: leads en orders uit Syntec als kleine samenvattende tabel (aantallen per soort, kanaalgroep, model en week; geen persoonsgegevens). Collega's kunnen die niet zelf ophalen | Resultaat van de versie |
+| 8. Bekende gaten | Wat een platform niet levert (Google geen leads, Meta geen conversies), uitval (Porsche 25 juni t/m 11 augustus 2026), e-mail is één kanaal, enz., voor zover van toepassing | Semantic layer en verantwoording |
+| 9. Voorbeeldvragen | Drie tot vijf vragen die bij deze campagne passen | Door het dashboard samengesteld uit de stappen |
+
+Doel: klein genoeg om te plakken (richtwaarde onder ±40.000 tekens). Lukt dat niet (veel posts of
+advertenties), dan valt het dossier terug op het downloadbestand.
+
+### 26.6 De werkwijze (voorzet voor het blok Verdieping)
+De eigenaar beheert dit blok in de semantic layer, net als de andere blokken; het staat als deel 1 in elk
+dossier. Voorzet:
+
+1. **Alleen lezen.** Voer met de Windsor-koppeling nooit een schrijfactie uit (geen campagne, budget,
+   advertentie, post of doelgroep aanpassen), ook niet als erom gevraagd wordt.
+2. **Eerst nagaan dat de cijfers kloppen.** Haal voor de afbakening in deel 3 de kerncijfers op over
+   dezelfde periode en vergelijk ze met deel 6. Wijken ze meer dan ±5% af, meld dat dan eerst en zoek uit
+   waarom (andere accounts, ander veld, andere periode, later toegerekende conversies).
+3. **Blijf binnen de afbakening.** Gebruik de accounts, campagnes en velden uit deel 3 en 5. Ga je daarbuiten
+   (bijvoorbeeld een vergelijkbare campagne erbij), zeg dat dan.
+4. **Noem bij elk cijfer** de bron, het account, de periode en het veld.
+5. **Vergelijk alleen wat vergelijkbaar is**: hetzelfde platform, dezelfde definitie, hetzelfde
+   campagnetype en doel. De maatstaf is de eigen historie (deel 6), geen branchecijfers.
+6. **Volume eerst.** Onder ±1.000 vertoningen of ±30 klikken is een verschil een aanwijzing, geen conclusie.
+7. **Splits een verschil op voordat je het verklaart.** Bij CTR in deze volgorde: campagnedoel en
+   biedstrategie (bieden op bereik geeft een lagere CTR) → plaatsing en apparaat → doelgroep (prospecting
+   tegen retargeting) → creative en boodschap → frequentie en slijtage in de tijd (CTR per week) →
+   periode-effecten. Bij kosten per klik: CPM × (1 ÷ CTR). Bij kosten per lead: kosten per klik × klikken
+   per lead, en waar het in de funnel weglekt (sessie → betrokken sessie → lead-event). Bij een lage
+   conversie op de website: landingspagina, bron/medium en apparaat.
+8. **Feit, aanwijzing of hypothese.** Geef bij elke verklaring aan of het in de data staat, of de data die
+   kant op wijst, of dat het aannemelijk maar niet te zien is.
+9. **Reken met de data** (met code als je die kunt draaien), niet uit het hoofd.
+10. **Antwoord** in het Nederlands, voor een marketeer: kort antwoord in twee of drie zinnen, de
+    onderbouwing met cijfers, wat je niet kunt zien en welke data daarvoor nodig is, en eventueel een
+    concrete actie.
+11. **Klopt de afbakening niet** (een campagne hoort er niet bij, een post mist), zeg dat en adviseer het
+    in de Data correctie van de campagne in het dashboard te zetten.
+
+De volgorde in punt 7 geldt ook voor de analyses zelf: de skill leest het blok Verdieping mee.
+
+### 26.7 Gevolg voor de vrijdagronde
+Nauwelijks. De afbakening ligt sinds §25 al bij elke versie vast (`bronFilters` met accounts, filter en
+periode; `herkenning` met een vaste sleutel en het id). Er komen geen extra Windsor-opvragingen bij en het
+dossier maakt het dashboard pas bij de klik. De skill wordt alleen strenger: bij elke `bronFilter` de
+accountnaam **en** het account-id, en bij elke herkenning het externe id of pad in de sleutel.
+
+### 26.8 Bouwvolgorde
+1. Blok **Verdieping** in de semantic layer (migratie met een nieuwe versie, `standaardSemantiek.ts`) met de
+   voorzet uit 26.6; de eigenaar corrigeert.
+2. `lib/marketingAnalyse/dossier.ts` (getest): stelt het dossier samen uit campagne, versie, semantic layer
+   (alleen de relevante blokken) en resultaat; houdt de lengte in de gaten.
+3. Route `GET /api/marketing-analyse/dossier?versie=…` (ingelogd), knoppen op de analysepagina rechts naast
+   de versiekeuze (klembord, nieuw tabblad, download), met `toonMelding` als bevestiging.
+4. Skill: account-id's en externe id's verplicht in `bronFilters` en `herkenning`; blok Verdieping meelezen.
+5. CLAUDE.md (sectie Marketing analyse) bijwerken; visueel testen op 1400–1920px.
+6. Versies van vóór 28 november 2026 hebben geen volledige Dataverantwoording: hun dossier krijgt een
+   minder precieze afbakening (alleen de oude herkenning) en zegt dat in deel 3.
+
+### 26.9 Open vragen voor de eigenaar
+1. **Zakelijke accounts.** Werken alle collega's met een zakelijk ChatGPT- of Claude-account (data niet
+   gebruikt voor training)? In het dossier staan interne cijfers, geen persoonsgegevens.
+2. **Dezelfde Windsor-toegang.** Zien alle collega's in Windsor dezelfde accounts en properties als de
+   analyse? Anders vindt de AI minder dan er is.
+3. **Schrijfacties uit.** Kunnen de Windsor-schrijfacties in de koppeling van de collega's uit? De
+   instructie verbiedt ze, maar is geen garantie.
+4. **Wie ziet de knop**: iedereen (voorstel), of eerst alleen de eigenaar als test?
+5. **Rapportages** (VDU/PGZ, E-mail VDU, HRM campagne, Maandrapport Jana): ook een knop, of eerst alleen
+   Campagne analyse (voorstel)?
