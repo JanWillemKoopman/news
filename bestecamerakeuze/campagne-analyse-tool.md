@@ -837,7 +837,7 @@ zonder Verantwoording en blijft buiten dit plan.
 
 ## 26. Verdiepen in ChatGPT of Claude: het campagnedossier (plan, verzoek van de eigenaar, 28 november 2026)
 
-**Status: plan, nog niet gebouwd.** De antwoorden van de eigenaar op de open vragen staan in 26.2 (punt 3 t/m 7).
+**Status: gebouwd op 28 november 2026** (zie 26.11). De antwoorden van de eigenaar op de open vragen staan in 26.2 (punt 3 t/m 7).
 
 ### 26.1 Wat de eigenaar wil
 Collega's willen over een campagne **verdiepende vragen** stellen die de rapportage in het dashboard niet
@@ -979,3 +979,18 @@ De eigenaar vroeg of de knop alles in één keer in ChatGPT of Claude kan zetten
   desktop-app van Claude kapt af rond ±14.000). Daarom geen detaildata, alleen de relevante blokken van de
   semantic layer, en de werkwijze compact.
 - **Te lang?** Dan valt de knop terug op klembord en openen (de collega plakt één keer), met een melding.
+
+### 26.11 Zo gebouwd (28 november 2026)
+- **Wens van de eigenaar**: rechtsonder op de resultatenpagina een ChatGPT- en een Claude-icoon. Een klik opent een
+  venster waarin de collega zijn verdiepende vraag invult; na "Naar ChatGPT/Claude" opent die AI met een link waarin
+  het dossier en de vraag al staan. Verzenden doet de collega daar (de test liet zien dat beide niet zelf versturen).
+- Weergave: `components/marketingAnalyse/VerdiepingKnoppen.tsx` (twee ronde knoppen rechtsonder, venster met vraagveld,
+  drie voorbeeldvragen en de regel over zakelijk account en schrijfacties uit), alleen bij een Campagne analyse
+  (`AnalyseWeergave.tsx`). De iconen zijn eenvoudige lijnversies in `currentColor`, geen officiële logo's.
+- Dossier en link: `lib/marketingAnalyse/dossier.ts` (getest in `dossier.test.ts`), `MAX_LINK` 10.000 tekens, vraag
+  hoogstens 1.000 tekens. Inkorten in stappen; past het nergens, dan het klembord met een melding.
+- Werkwijze: blok **Verdieping** in de semantic layer (`SEMANTIEK_BLOKKEN`, `standaardSemantiek.ts`). Geen migratie:
+  zolang de opgeslagen versie het blok niet heeft, geldt de standaardtekst; de eigenaar past hem aan via de knop
+  Semantic layer (wordt een nieuwe versie). Het blok gaat niet mee in de analyses zelf.
+- Skill: `bronFilters.accounts` altijd met account- of property-id, en het externe id in elke `sleutel`.
+- De tijdelijke proefroutes (`dossier-test`, `dossier-test-kort`) zijn weer weg.

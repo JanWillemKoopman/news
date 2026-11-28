@@ -43,13 +43,7 @@ export interface Verzoek {
  * (pg_net, migratie 0043) en verstuurt alleen nog niet verstuurde mails van een bestaande
  * versie; de afmeldroute komt uit de mail en werkt op een willekeurig token per volger.
  */
-export const OPENBARE_PADEN = [
-  "/api/marketing-analyse/notificatie",
-  "/api/marketing-analyse/afmelden",
-  // TIJDELIJK: fictief proefdossier voor de test van plan §26.10; weghalen na de test.
-  "/api/marketing-analyse/dossier-test",
-  "/api/marketing-analyse/dossier-test-kort",
-] as const;
+export const OPENBARE_PADEN = ["/api/marketing-analyse/notificatie", "/api/marketing-analyse/afmelden"] as const;
 
 function isCronPad(pad: string): boolean {
   return (CRON_PADEN as readonly string[]).includes(pad);

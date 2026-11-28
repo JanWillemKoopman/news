@@ -1755,6 +1755,19 @@ lees dat eerst voordat je hier iets verandert.
   Prompt versie 3 bij de opzet, het blok **Werving** in de semantic layer (`werving` in
   `standaardSemantiek.ts`, gelijk aan semantic layer versie 7) en een eigen paragraaf in de skill.
   Onderzoek en besluiten: `hrm-analyse-onderzoek.md`.
+- **Verdiepen in ChatGPT of Claude** (28 november 2026, plan §26 in `campagne-analyse-tool.md`): rechtsonder op de
+  resultatenpagina van een **Campagne analyse** (niet bij rapportages of Maandrapport Jana) twee ronde knoppen,
+  ChatGPT en Claude (`VerdiepingKnoppen.tsx`). Een klik opent een venster voor een verdiepende vraag; "Naar …" opent
+  die AI in een nieuw tabblad met het campagnedossier en de vraag al in het invoerveld (`chatgpt.com/?q=`,
+  `claude.ai/new?q=`); verzenden doet de collega daar zelf. Het dashboard roept zelf geen AI aan (besluit van de
+  eigenaar: geen eigen API). Het dossier (`lib/marketingAnalyse/dossier.ts`, getest) is de kaart naar de data, geen
+  data: deel 1 is het blok **Verdieping** van de semantic layer (de werkwijze: alleen lezen, eerst de cijfers
+  nalopen, Windsor-velden, hoe je een verschil opsplitst), dan de briefing, de afbakening uit `bronFilters` en
+  `herkenning` met id's, de Data correctie, wat het dashboard zegt (kerncijfers met benchmark) en de bekende gaten.
+  De detaildata haalt de AI zelf via de Windsor-koppeling van de collega. De link blijft onder `MAX_LINK` (10.000
+  tekens; getest door de eigenaar met ±9.800): te lang, dan eerst minder datapunten per bron, daarna zonder de
+  kerncijfers per stap, en lukt ook dat niet, dan via het klembord. Het blok Verdieping wordt opgehaald zodra het
+  venster opent, zodat de klik zelf synchroon blijft (anders blokkeert de browser het tabblad als pop-up).
 - **Vergelijking onder een kerncijfer** (27 november 2026, voor de maandrapporten): staat er een
   `vergelijking` bij een kerncijfer, dan toont `KerncijferRij` (`SectieBlok.tsx`) het verschil in
   procenten (bij een percentage in procentpunten) vóór het cijfer van de vorige periode

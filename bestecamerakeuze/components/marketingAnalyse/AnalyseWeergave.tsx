@@ -8,6 +8,7 @@ import StapPagina, { type Buur } from "@/components/marketingAnalyse/StapPagina"
 import MaandrapportWeergave from "@/components/marketingAnalyse/MaandrapportWeergave";
 import Verantwoording, { DataCorrectie } from "@/components/marketingAnalyse/Verantwoording";
 import VolgersZijbalk from "@/components/marketingAnalyse/VolgersZijbalk";
+import VerdiepingKnoppen from "@/components/marketingAnalyse/VerdiepingKnoppen";
 import { LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 import { getBrandLogo } from "@/components/brandLogos";
 import { IconChevronDown, IconMail, IconMeer, IconPencil } from "@/components/icons";
@@ -384,6 +385,9 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
       )}
 
       {!analyse && laadt && <p className="text-sm text-ink-muted">Analyse laden…</p>}
+
+      {/* Plan §26: verdiepende vragen in ChatGPT of Claude, alleen bij een Campagne analyse. */}
+      {analyse && r && r.formaat !== 4 && !rapportage && <VerdiepingKnoppen key={analyse.id} analyse={analyse} naam={campagne.naam} />}
 
       {briefingOpen && analyse && (
         <BriefingZijbalk
