@@ -856,7 +856,9 @@ waarmee de AI **naar de juiste data kijkt en op de goede manier**.
 5. **Schrijfacties uit.** De Windsor-schrijfacties gaan uit in de koppeling van elke collega; de instructie
    in het dossier verbiedt ze daarnaast (26.6, punt 1).
 6. **De knop is voor iedereen.**
-7. **Ook voor rapportages**: VDU/PGZ maand en kwartaal, E-mail VDU, HRM campagne en Maandrapport Jana (26.10).
+7. **Alleen Campagne analyse** (besluit van de eigenaar, 28 november 2026, herzien): geen knop bij de
+   rapportages (VDU/PGZ maand en kwartaal, E-mail VDU, HRM campagne, Maandrapport Jana en andere opzetten
+   met formulier `rapportage`).
 
 ### 26.3 Waarom een kaart nodig is
 Zonder afbakening pakt de AI met Windsor al snel de verkeerde accounts, campagnes met een vergelijkbare
@@ -934,8 +936,8 @@ accountnaam **en** het account-id, en bij elke herkenning het externe id of pad 
 2. `lib/marketingAnalyse/dossier.ts` (getest): stelt het dossier samen uit campagne, versie, semantic layer
    (alleen de relevante blokken) en resultaat; houdt de lengte in de gaten.
 3. Route `GET /api/marketing-analyse/dossier?versie=…` (ingelogd), knoppen op de analysepagina rechts naast
-   de versiekeuze (klembord, nieuw tabblad, download), met `toonMelding` als bevestiging. Voor iedereen, bij
-   elke opzet; in de weergave van Maandrapport Jana op dezelfde plek.
+   de versiekeuze (klembord, nieuw tabblad, download), met `toonMelding` als bevestiging. Voor iedereen, alleen
+   bij opzetten met formulier `campagne`.
 4. Skill: account-id's en externe id's verplicht in `bronFilters` en `herkenning`; blok Verdieping meelezen.
 5. CLAUDE.md (sectie Marketing analyse) bijwerken; visueel testen op 1400–1920px.
 6. Versies van vóór 28 november 2026 hebben geen volledige Dataverantwoording: hun dossier krijgt een
@@ -946,17 +948,21 @@ Een korte uitleg achter een i-knop naast de knoppen: zet in de Windsor-koppeling
 schrijfacties uit, gebruik het zakelijke account, plak het dossier en stel daarna je vraag. Kloppen de cijfers
 niet met het dashboard, dan zegt de AI dat eerst.
 
-### 26.10 Rapportages
-Dezelfde knop en hetzelfde dossier, met deze verschillen:
-- **Deel 2** is de rapportage: naam, bedrijf(en), de open periode (`periode_tekst`) en de omschrijving, plus
-  de prompt van de opzet (die zegt waar de rapportage over gaat).
-- **Deel 3, de afbakening**: bij de rapportages met een Dataverantwoording uit `bronFilters` en `herkenning`,
-  net als bij een Campagne analyse. **Maandrapport Jana** (formaat 4) heeft geen Dataverantwoording: daar komt
-  de afbakening per tabblad (Porsche Centrum Brabant, Porsche Centrum Maastricht, Bentley Maastricht, PGZ) uit
-  het blok Maandrapport Jana in de semantic layer (welke accounts en properties bij welk tabblad horen, de
-  leadregels en de keuzes).
-- **Deel 6** zijn de cijfers en, waar de rapportage ze heeft, de conclusies. Bij Maandrapport Jana alleen de
-  cijfers met de maand ervoor, en de forecast.
-- **Deel 7** (Syntec) alleen als de rapportage over Van den Udenhout gaat; nooit bij Maandrapport Jana.
-- De voorbeeldvragen passen bij de rapportage (bijv. "Waarom daalde het websitebezoek van Porsche Centrum
-  Maastricht ten opzichte van vorige maand?").
+### 26.10 Eén klik: wat technisch kan (onderzocht 28 november 2026)
+De eigenaar vroeg of de knop alles in één keer in ChatGPT of Claude kan zetten, zonder kopiëren en plakken.
+- **Een webpagina kan niet in het tabblad van een andere site typen of plakken**: dat verbiedt de browser
+  (scheiding tussen sites). Alleen een browserextensie kan dat; die zou elke collega moeten installeren.
+- **Een vooringevulde vraag via de link** (`?q=`) is de enige ingang:
+  - ChatGPT (`https://chatgpt.com/?q=…`): niet officieel gedocumenteerd; derden noemen grenzen van ±1.500
+    tot ±6.000 tekens, en of hij meteen verstuurt is onduidelijk.
+  - Claude: alleen de **desktop-app** is gedocumenteerd (`claude://claude.ai/new?q=…`, vult in zonder te
+    versturen, afgekapt rond ±14.000 tekens). Voor de browser (`https://claude.ai/new?q=…`) staat niets
+    officieel, en volgens een GitHub-issue is hij mogelijk weggehaald.
+  - Het dossier (±40.000 tekens) past daar niet in.
+- **Wat wel in één klik kan, als het werkt**: een **korte** vraag in de link met daarin een link naar het
+  dossier ("Lees eerst het dossier op <link> en volg de werkwijze. Mijn vraag: …"). ChatGPT of Claude haalt het
+  dossier dan zelf op. Daarvoor moet het dossier op een **geheime, tijdelijke link zonder inlog** staan (de
+  servers van OpenAI en Anthropic kunnen niet achter de inlog), en of het ophalen betrouwbaar het hele dossier
+  leest, moet getest worden.
+- **Besluit volgt na een test** door de eigenaar (zie het antwoord in de sessie van 28 november 2026). Tot dan
+  is de terugval: de knop zet het dossier op het klembord en opent ChatGPT of Claude; de collega plakt één keer.
