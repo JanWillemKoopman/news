@@ -837,7 +837,7 @@ zonder Verantwoording en blijft buiten dit plan.
 
 ## 26. Verdiepen in ChatGPT of Claude: het campagnedossier (plan, verzoek van de eigenaar, 28 november 2026)
 
-**Status: plan, nog niet gebouwd.** De open vragen staan in 26.9.
+**Status: plan, nog niet gebouwd.** De antwoorden van de eigenaar op de open vragen staan in 26.2 (punt 3 t/m 7).
 
 ### 26.1 Wat de eigenaar wil
 Collega's willen over een campagne **verdiepende vragen** stellen die de rapportage in het dashboard niet
@@ -851,6 +851,12 @@ waarmee de AI **naar de juiste data kijkt en op de goede manier**.
 2. **Geen detaildata in het dossier.** Alle collega's hebben de Windsor-koppeling in ChatGPT/Claude; de AI
    haalt de detaildata (per advertentie, plaatsing, week, landingspagina …) zelf live op. Het dossier is
    **de kaart naar de juiste data**, niet de data zelf.
+3. **Zakelijke accounts: ja.** Alle collega's werken met een zakelijk ChatGPT- of Claude-account.
+4. **Dezelfde Windsor-toegang: ja.** Iedereen ziet in Windsor dezelfde accounts en properties als de analyse.
+5. **Schrijfacties uit.** De Windsor-schrijfacties gaan uit in de koppeling van elke collega; de instructie
+   in het dossier verbiedt ze daarnaast (26.6, punt 1).
+6. **De knop is voor iedereen.**
+7. **Ook voor rapportages**: VDU/PGZ maand en kwartaal, E-mail VDU, HRM campagne en Maandrapport Jana (26.10).
 
 ### 26.3 Waarom een kaart nodig is
 Zonder afbakening pakt de AI met Windsor al snel de verkeerde accounts, campagnes met een vergelijkbare
@@ -899,23 +905,22 @@ dossier. Voorzet:
 4. **Noem bij elk cijfer** de bron, het account, de periode en het veld.
 5. **Vergelijk alleen wat vergelijkbaar is**: hetzelfde platform, dezelfde definitie, hetzelfde
    campagnetype en doel. De maatstaf is de eigen historie (deel 6), geen branchecijfers.
-6. **Volume eerst.** Onder ±1.000 vertoningen of ±30 klikken is een verschil een aanwijzing, geen conclusie.
-7. **Splits een verschil op voordat je het verklaart.** Bij CTR in deze volgorde: campagnedoel en
+6. **Splits een verschil op voordat je het verklaart.** Bij CTR in deze volgorde: campagnedoel en
    biedstrategie (bieden op bereik geeft een lagere CTR) → plaatsing en apparaat → doelgroep (prospecting
    tegen retargeting) → creative en boodschap → frequentie en slijtage in de tijd (CTR per week) →
    periode-effecten. Bij kosten per klik: CPM × (1 ÷ CTR). Bij kosten per lead: kosten per klik × klikken
    per lead, en waar het in de funnel weglekt (sessie → betrokken sessie → lead-event). Bij een lage
    conversie op de website: landingspagina, bron/medium en apparaat.
-8. **Feit, aanwijzing of hypothese.** Geef bij elke verklaring aan of het in de data staat, of de data die
+7. **Feit, aanwijzing of hypothese.** Geef bij elke verklaring aan of het in de data staat, of de data die
    kant op wijst, of dat het aannemelijk maar niet te zien is.
-9. **Reken met de data** (met code als je die kunt draaien), niet uit het hoofd.
-10. **Antwoord** in het Nederlands, voor een marketeer: kort antwoord in twee of drie zinnen, de
-    onderbouwing met cijfers, wat je niet kunt zien en welke data daarvoor nodig is, en eventueel een
-    concrete actie.
-11. **Klopt de afbakening niet** (een campagne hoort er niet bij, een post mist), zeg dat en adviseer het
+8. **Reken met de data** (met code als je die kunt draaien), niet uit het hoofd.
+9. **Antwoord** in het Nederlands, voor een marketeer: kort antwoord in twee of drie zinnen, de
+   onderbouwing met cijfers, wat je niet kunt zien en welke data daarvoor nodig is, en eventueel een
+   concrete actie.
+10. **Klopt de afbakening niet** (een campagne hoort er niet bij, een post mist), zeg dat en adviseer het
     in de Data correctie van de campagne in het dashboard te zetten.
 
-De volgorde in punt 7 geldt ook voor de analyses zelf: de skill leest het blok Verdieping mee.
+De volgorde in punt 6 geldt ook voor de analyses zelf: de skill leest het blok Verdieping mee.
 
 ### 26.7 Gevolg voor de vrijdagronde
 Nauwelijks. De afbakening ligt sinds §25 al bij elke versie vast (`bronFilters` met accounts, filter en
@@ -929,19 +934,29 @@ accountnaam **en** het account-id, en bij elke herkenning het externe id of pad 
 2. `lib/marketingAnalyse/dossier.ts` (getest): stelt het dossier samen uit campagne, versie, semantic layer
    (alleen de relevante blokken) en resultaat; houdt de lengte in de gaten.
 3. Route `GET /api/marketing-analyse/dossier?versie=…` (ingelogd), knoppen op de analysepagina rechts naast
-   de versiekeuze (klembord, nieuw tabblad, download), met `toonMelding` als bevestiging.
+   de versiekeuze (klembord, nieuw tabblad, download), met `toonMelding` als bevestiging. Voor iedereen, bij
+   elke opzet; in de weergave van Maandrapport Jana op dezelfde plek.
 4. Skill: account-id's en externe id's verplicht in `bronFilters` en `herkenning`; blok Verdieping meelezen.
 5. CLAUDE.md (sectie Marketing analyse) bijwerken; visueel testen op 1400–1920px.
 6. Versies van vóór 28 november 2026 hebben geen volledige Dataverantwoording: hun dossier krijgt een
    minder precieze afbakening (alleen de oude herkenning) en zegt dat in deel 3.
 
-### 26.9 Open vragen voor de eigenaar
-1. **Zakelijke accounts.** Werken alle collega's met een zakelijk ChatGPT- of Claude-account (data niet
-   gebruikt voor training)? In het dossier staan interne cijfers, geen persoonsgegevens.
-2. **Dezelfde Windsor-toegang.** Zien alle collega's in Windsor dezelfde accounts en properties als de
-   analyse? Anders vindt de AI minder dan er is.
-3. **Schrijfacties uit.** Kunnen de Windsor-schrijfacties in de koppeling van de collega's uit? De
-   instructie verbiedt ze, maar is geen garantie.
-4. **Wie ziet de knop**: iedereen (voorstel), of eerst alleen de eigenaar als test?
-5. **Rapportages** (VDU/PGZ, E-mail VDU, HRM campagne, Maandrapport Jana): ook een knop, of eerst alleen
-   Campagne analyse (voorstel)?
+### 26.9 Instructie voor collega's (bij de knop)
+Een korte uitleg achter een i-knop naast de knoppen: zet in de Windsor-koppeling van ChatGPT of Claude de
+schrijfacties uit, gebruik het zakelijke account, plak het dossier en stel daarna je vraag. Kloppen de cijfers
+niet met het dashboard, dan zegt de AI dat eerst.
+
+### 26.10 Rapportages
+Dezelfde knop en hetzelfde dossier, met deze verschillen:
+- **Deel 2** is de rapportage: naam, bedrijf(en), de open periode (`periode_tekst`) en de omschrijving, plus
+  de prompt van de opzet (die zegt waar de rapportage over gaat).
+- **Deel 3, de afbakening**: bij de rapportages met een Dataverantwoording uit `bronFilters` en `herkenning`,
+  net als bij een Campagne analyse. **Maandrapport Jana** (formaat 4) heeft geen Dataverantwoording: daar komt
+  de afbakening per tabblad (Porsche Centrum Brabant, Porsche Centrum Maastricht, Bentley Maastricht, PGZ) uit
+  het blok Maandrapport Jana in de semantic layer (welke accounts en properties bij welk tabblad horen, de
+  leadregels en de keuzes).
+- **Deel 6** zijn de cijfers en, waar de rapportage ze heeft, de conclusies. Bij Maandrapport Jana alleen de
+  cijfers met de maand ervoor, en de forecast.
+- **Deel 7** (Syntec) alleen als de rapportage over Van den Udenhout gaat; nooit bij Maandrapport Jana.
+- De voorbeeldvragen passen bij de rapportage (bijv. "Waarom daalde het websitebezoek van Porsche Centrum
+  Maastricht ten opzichte van vorige maand?").
