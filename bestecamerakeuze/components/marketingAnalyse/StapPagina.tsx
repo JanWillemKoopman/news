@@ -6,7 +6,8 @@ import { AnalyseTabel, KerncijferRij } from "@/components/marketingAnalyse/Secti
 import { OordeelBadge, PrioriteitLabel } from "@/components/marketingAnalyse/onderdelen";
 import type { AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
 import { useState } from "react";
-import type { Aanbeveling, Grafiek, Tabel } from "@/lib/marketingAnalyse/types";
+import { IconCheck, IconChevronDown } from "@/components/icons";
+import type { Aanbeveling, Gebeurtenis, Grafiek, Kerncijfer, Tabel } from "@/lib/marketingAnalyse/types";
 
 export type Buur = { sleutel: string; naam: string };
 
@@ -56,13 +57,57 @@ function MaandTabelMetGrafiek({ tabel, grafiek }: { tabel: Tabel; grafiek: Grafi
   );
 }
 
+/** C14: twee of meer tabellen met "platform" in de titel worden één groep (op de plek van de eerste). */
+function groepeerPlatform(tabellen: Tabel[]): (Tabel | Tabel[])[] {
+  const platform = tabellen.filter((t) => /platform/i.test(t.titel ?? ""));
+  if (platform.length < 2) return tabellen;
+  const uit: (Tabel | Tabel[])[] = [];
+  for (const t of tabellen) {
+    if (!platform.includes(t)) uit.push(t);
+    else if (t === platform[0]) uit.push(platform);
+  }
+  return uit;
+}
+
+/** C4: vanaf zoveel kerncijfers staan eerst de eerste vier er, de rest achter een knop. */
+const VEEL_CIJFERS = 8;
+
+/**
+ * C4: een stap met heel veel kerncijfers (Advertenties had er twaalf) toont eerst de vier
+ * hoofdcijfers; de rest (efficiëntie, benchmarks, prognose) klapt open met "Toon alle N".
+ */
+function Kerncijfers({ cijfers }: { cijfers: Kerncijfer[] }) {
+  const [alles, setAlles] = useState(false);
+  if (cijfers.length <= VEEL_CIJFERS) return <KerncijferRij cijfers={cijfers} />;
+  return (
+    <div className="flex flex-col gap-3">
+      <KerncijferRij cijfers={cijfers.slice(0, 4)} />
+      {alles && <KerncijferRij cijfers={cijfers.slice(4)} />}
+      <button
+        type="button"
+        onClick={() => setAlles((x) => !x)}
+        aria-expanded={alles}
+        className="-ml-2 inline-flex items-center gap-1.5 self-start rounded-button px-2 py-1 text-sm font-medium text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface hover:text-ink"
+      >
+        <IconChevronDown className={`h-4 w-4 transition-transform duration-[var(--duur-snel)] ${alles ? "rotate-180" : ""}`} />
+        {alles ? "Minder cijfers" : `Toon alle ${cijfers.length} cijfers`}
+      </button>
+    </div>
+  );
+}
+
 /** De korte naam van een tabel voor een knop: "Van den Udenhout (VDU, Instra)" → "Van den Udenhout". */
 function korteTitel(t: Tabel, i: number): string {
   return (t.titel ?? `Tabel ${i + 1}`).replace(/\s*\(.*\)\s*$/, "").trim();
 }
 
-/** Drie of meer tabellen met precies dezelfde kolommen zijn één tabel per bedrijf of cluster (H6). */
+/**
+ * Wanneer tabellen samen één kaart met een schakelaar worden: drie of meer met precies dezelfde
+ * kolommen (een tabel per bedrijf of cluster, H6), of twee of meer die allebei de platforms
+ * vergelijken (C14: "Per platform en campagne" en "De platforms vergeleken").
+ */
 function zelfdeKolommen(tabellen: Tabel[]): boolean {
+  if (tabellen.length >= 2 && tabellen.every((t) => /platform/i.test(t.titel ?? ""))) return true;
   if (tabellen.length < 3) return false;
   const sleutel = (t: Tabel) => t.kolommen.map((k) => k.label).join("|");
   return tabellen.every((t) => sleutel(t) === sleutel(tabellen[0]));
@@ -117,7 +162,9 @@ export default function StapPagina({
   vorige,
   volgende,
   onKies,
+  gebeurtenissen = [],
 }: {
+  gebeurtenissen?: Gebeurtenis[];
   tab: AnalyseTab;
   nr: number;
   aantal: number;
@@ -148,7 +195,7 @@ export default function StapPagina({
         {!kop && tab.secties[0]?.ondertitel && <p className="mt-2 text-sm text-ink-muted">{tab.secties[0].ondertitel}</p>}
         {kerncijfers.length > 0 && (
           <div className="mt-5">
-            <KerncijferRij cijfers={kerncijfers} />
+            <Kerncijfers cijfers={kerncijfers} />
           </div>
         )}
       </section>
@@ -162,25 +209,32 @@ export default function StapPagina({
         <>
           {formaat !== 1 && (
             // H18: "Wat we zien" en "Wat nu te doen" even hoog, allebei een witte kaart; de actiekaart
-            // herken je aan de blauwe streep links.
-            <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-stretch gap-5">
+            // herken je aan de blauwe streep links. C8: zonder acties neemt "Wat we zien" de hele
+            // breedte, met één regel "Geen actie nodig" eronder in plaats van een lege kaart.
+            <div className={`grid items-stretch gap-5 ${acties.length > 0 ? "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "grid-cols-1"}`}>
               <section className={`${KAART} px-6 py-5`}>
                 <h3 className="text-sm font-semibold text-ink">Wat we zien</h3>
                 {bevindingen.length === 0 ? (
                   <p className="mt-2 text-sm text-ink-muted">Geen bevindingen voor deze stap.</p>
                 ) : (
-                  <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm text-ink">
+                  <ul className={`mt-3 flex list-disc flex-col gap-2 pl-5 text-sm text-ink ${acties.length === 0 ? "max-w-[100ch]" : ""}`}>
                     {bevindingen.map((b, i) => (
                       <li key={i}>{b}</li>
                     ))}
                   </ul>
                 )}
+                {acties.length === 0 && (
+                  <p className="mt-4 flex items-center gap-2 border-t border-line-soft pt-3 text-sm text-ink-muted">
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-positive/15 text-positive">
+                      <IconCheck className="h-3 w-3" />
+                    </span>
+                    Geen actie nodig voor deze stap.
+                  </p>
+                )}
               </section>
-              <section className={`${KAART} border-l-[3px] border-l-primary px-6 py-5`}>
-                <h3 className="text-sm font-semibold text-primary">Wat nu te doen</h3>
-                {acties.length === 0 ? (
-                  <p className="mt-2 text-sm text-ink-muted">Geen actie nodig voor deze stap.</p>
-                ) : (
+              {acties.length > 0 && (
+                <section className={`${KAART} border-l-[3px] border-l-primary px-6 py-5`}>
+                  <h3 className="text-sm font-semibold text-primary">Wat nu te doen</h3>
                   <ol className="mt-3 flex flex-col gap-3.5">
                     {acties.map((a, i) => (
                       <li key={i}>
@@ -192,8 +246,8 @@ export default function StapPagina({
                       </li>
                     ))}
                   </ol>
-                )}
-              </section>
+                </section>
+              )}
             </div>
           )}
 
@@ -213,7 +267,7 @@ export default function StapPagina({
                   <div className={`grid gap-5 ${grafieken.length > 1 ? "xl:grid-cols-2" : ""}`}>
                     {grafieken.map((g, j) => (
                       <div key={j} className="h-full rounded-panel bg-card shadow-subtle">
-                        <AnalyseGrafiek grafiek={g} />
+                        <AnalyseGrafiek grafiek={g} gebeurtenissen={gebeurtenissen} />
                       </div>
                     ))}
                   </div>
@@ -221,7 +275,10 @@ export default function StapPagina({
                 {zelfdeKolommen(tabellen) ? (
                   <TabelWisselaar tabellen={tabellen} />
                 ) : (
-                  tabellen.map((t, j) => {
+                  // C14: tabellen die allebei de platforms vergelijken staan samen in één kaart met een
+                  // schakelaar, op de plek van de eerste; de andere tabellen blijven los.
+                  groepeerPlatform(tabellen).map((t, j) => {
+                    if (Array.isArray(t)) return <TabelWisselaar key={j} tabellen={t} />;
                     const g = maandGrafiekUit(t);
                     return g ? (
                       <MaandTabelMetGrafiek key={j} tabel={t} grafiek={g} />

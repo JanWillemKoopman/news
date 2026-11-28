@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Markdown from "@/components/chat/Markdown";
-import { IconChevronDown, IconInfo } from "@/components/icons";
+import { IconCheck, IconChevronDown, IconInfo } from "@/components/icons";
 import { OordeelBadge, PrioriteitLabel } from "@/components/marketingAnalyse/onderdelen";
 import {
   datumKort,
@@ -39,6 +39,7 @@ function Meter({
   pct,
   tijdPct,
   toelichting,
+  gehaald = false,
 }: {
   label: string;
   status: string | null;
@@ -48,6 +49,8 @@ function Meter({
   pct: number | null;
   tijdPct: number | null;
   toelichting: string | null;
+  /** C7: het doel is gehaald: de balk groen met een vinkje, net als op Campagne analyse. */
+  gehaald?: boolean;
 }) {
   return (
     <div>
@@ -55,11 +58,18 @@ function Meter({
         <span className="text-sm text-ink-muted">{label}</span>
         {status && <span className={`text-meta font-semibold ${statusKleur}`}>{status}</span>}
       </div>
-      <p className="mt-0.5 font-sans-w7 text-xl font-bold tabular-nums text-ink">
-        {waarde} <span className="text-sm font-normal text-ink-muted">{van}</span>
+      <p className="mt-0.5 flex items-center gap-2 font-sans-w7 text-xl font-bold tabular-nums text-ink">
+        <span>
+          {waarde} <span className="text-sm font-normal text-ink-muted">{van}</span>
+        </span>
+        {gehaald && (
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-positive text-on-primary" aria-label="Gehaald">
+            <IconCheck className="h-3 w-3" />
+          </span>
+        )}
       </p>
       <div className="relative mt-2 h-2 rounded-pill bg-surface">
-        {pct !== null && <div className="absolute inset-y-0 left-0 rounded-pill bg-primary" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />}
+        {pct !== null && <div className={`absolute inset-y-0 left-0 rounded-pill ${gehaald ? "bg-positive" : "bg-primary"}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />}
         {tijdPct !== null && (
           <div
             data-tip="Verstreken deel van de looptijd"
@@ -215,6 +225,7 @@ export default function SamenvattingPagina({
                 van={`van ${formatWaarde(v.doelLeads)}${v.leadSoort ? ` ${v.leadSoort}` : ""}`}
                 pct={v.gehaaldPct}
                 tijdPct={v.tijdPct}
+                gehaald={v.gehaaldPct !== null && v.gehaaldPct >= 100}
                 toelichting={v.tijdPct !== null ? `De streep is het verstreken deel van de looptijd (${formatWaarde(v.tijdPct, "procent")}).` : null}
               />
             )}

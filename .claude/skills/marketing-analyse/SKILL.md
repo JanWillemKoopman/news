@@ -550,6 +550,7 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
   },
   "doel": { "status": "voor|op-koers|achter|onbekend", "toelichting": "…" },
   "funnel": [],
+  "gebeurtenissen": [ { "datum": "2026-11-03", "label": "Roadshow" }, { "datum": "2026-12-04", "label": "Introductie" } ],
   "secties": [ {
     "stap": 1, "tab": "advertenties", "titel": "Advertenties", "ondertitel": "…",
     "kerncijfers": [ { "label": "Besteed", "waarde": 1960.8, "eenheid": "euro",
@@ -599,6 +600,16 @@ vervallen (de bevindingen per stap nemen ze over). `funnel` wordt niet meer geto
 hoofdgetallen staan in de navigatie); `[]` mag. Bij een tussentijdse evaluatie zijn de acties
 "nu bijsturen", bij een eindevaluatie "lessen". `semantiekVoorstellen` alleen voor bevindingen
 die voor álle campagnes gelden; je past de semantic layer nooit zelf aan.
+
+**Gebeurtenissen** (28 november 2026, op verzoek): zet in `gebeurtenissen` de momenten uit de campagne
+die de grafieken verklaren: een roadshow of event, de start van nieuwe advertenties, een mailing, een
+introductie- of leverdatum (hoogstens acht, datum `JJJJ-MM-DD`, label in één of twee woorden). Het
+dashboard tekent ze als verticale stippellijn in elke grafiek met datums op de x-as. Alleen momenten
+die je in de data, de briefing of de posts zag; niets gokken.
+
+**Kerncijfers met een toelichting**: geef elk kerncijfer een `toelichting`, een `vergelijking` of een
+`benchmark`, zodat geen tegel alleen een kaal getal is. Vergelijk je met het doel, zet dan `"label":
+"Doel"` in de vergelijking: het dashboard toont dan "Doel gehaald" of "Nog x tot het doel".
 
 **Kerncijfers** (`MaKerncijfers`, voor het overzicht; null als onbekend):
 ```json

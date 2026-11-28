@@ -515,8 +515,9 @@ export function formatWaarde(waarde: number | string | null | undefined, eenheid
     case "procent":
       return `${new Intl.NumberFormat(NL, { maximumFractionDigits: Math.abs(waarde) < 10 ? 1 : 0 }).format(waarde)}%`;
     case "seconden": {
+      // C11: altijd minuten:seconden ("0:57 min", "1:27 min"), zodat een cijfer en zijn mediaan
+      // dezelfde vorm hebben.
       const s = Math.round(waarde);
-      if (s < 60) return `${s} s`;
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min`;
     }
     case "tekst":
@@ -605,6 +606,9 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
     },
     doel: r.doel,
     funnel: lijst(r.funnel),
+    gebeurtenissen: lijst(r.gebeurtenissen)
+      .filter((g) => g && typeof g === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(g.datum)) && typeof g.label === "string")
+      .slice(0, 8),
     secties: lijst(r.secties)
       .filter((s) => s && typeof s === "object")
       .map((s, i) => ({
