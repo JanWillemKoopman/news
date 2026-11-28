@@ -12,7 +12,7 @@ import { LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 import { getBrandLogo } from "@/components/brandLogos";
 import { IconChevronDown, IconMail, IconMeer, IconPencil } from "@/components/icons";
 import { bedrijvenLabel, formatWaarde, looptijdLabel, tabbladenVoor, versieLabel } from "@/lib/marketingAnalyse/rekenen";
-import { LABEL_NAAM, type MaAnalyse, type MaCampagne, type MaOpzet, type MaOverzichtRegel, type MaVersie } from "@/lib/marketingAnalyse/types";
+import { type MaAnalyse, type MaCampagne, type MaOpzet, type MaOverzichtRegel, type MaVersie } from "@/lib/marketingAnalyse/types";
 import { toonMelding } from "@/lib/meldingen";
 
 export { DoelRegel, LabelBadge } from "@/components/marketingAnalyse/onderdelen";
@@ -206,9 +206,9 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
                 >
                   {versies.map((v, i) => (
                     <option key={v.id} value={v.id}>
+                      {/* C15: het label staat al naast de titel; hier alleen versie, datum en "nieuwste". */}
                       {versieLabel(v.versie, v.geanalyseerdOp)}
-                      {v.label ? ` · ${LABEL_NAAM[v.label]}` : ""}
-                      {i === 0 ? " (nieuwste)" : ""}
+                      {i === 0 ? " · nieuwste" : ""}
                     </option>
                   ))}
                 </select>
@@ -332,6 +332,7 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
                 nr={tabIndex + 1}
                 aantal={tabs.length}
                 formaat={r.formaat}
+                gebeurtenissen={r.gebeurtenissen ?? []}
                 vorige={vorige}
                 volgende={volgende}
                 onKies={kiesTab}

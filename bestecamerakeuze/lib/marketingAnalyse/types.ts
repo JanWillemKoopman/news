@@ -313,6 +313,17 @@ export interface Tabel {
   voetnoot?: string;
 }
 
+/**
+ * C3: een moment uit de campagne dat de grafieken verklaart (roadshow, start van de video's,
+ * introductie). Staat als verticale stippellijn in elke grafiek met datums op de x-as.
+ */
+export interface Gebeurtenis {
+  /** "JJJJ-MM-DD". */
+  datum: string;
+  /** Kort, bijv. "Roadshow" of "Introductie". */
+  label: string;
+}
+
 export interface Grafiek {
   titel: string;
   type: "lijn" | "staaf";
@@ -592,6 +603,8 @@ export interface MaResultaat {
   doel?: DoelOordeel;
   /** Niet meer getoond (de hoofdgetallen staan in de tabbalk); blijft voor oudere versies. */
   funnel: FunnelStap[];
+  /** C3: momenten uit de campagne, als lijn in de grafieken (vanaf 28 november 2026). */
+  gebeurtenissen?: Gebeurtenis[];
   secties: Sectie[];
   /** Alleen formaat 1. */
   inzichten?: Inzicht[];

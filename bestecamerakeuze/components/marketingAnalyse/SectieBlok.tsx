@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Markdown from "@/components/chat/Markdown";
 import { IconCheck, IconChevronDown, IconClose, IconInfo } from "@/components/icons";
-import AnalyseGrafiek from "@/components/marketingAnalyse/AnalyseGrafiek";
+import AnalyseGrafiek, { vasteKleur } from "@/components/marketingAnalyse/AnalyseGrafiek";
+import { useGrafiekKleuren } from "@/components/ThemeProvider";
 import {
   benchmarkOordeel,
   benchmarkSchaal,
@@ -67,6 +68,19 @@ const VERSCHIL: Record<VergelijkingOordeel, string> = {
 function VergelijkingRegel({ cijfer }: { cijfer: Kerncijfer }) {
   const v = cijfer.vergelijking;
   if (!v) return null;
+  // C6: een vergelijking met het doel zegt "Doel gehaald" of hoeveel er nog nodig is, niet
+  // "Gelijk t.o.v. Doel: 20".
+  if (/doel/i.test(v.label) && typeof cijfer.waarde === "number" && typeof v.waarde === "number" && v.waarde > 0) {
+    const gehaald = cijfer.waarde >= v.waarde;
+    return (
+      <p className={`mt-0.5 flex items-center gap-1 text-meta font-semibold ${gehaald ? "text-positive" : "text-ink-muted"}`}>
+        {gehaald && <IconCheck className="h-3.5 w-3.5" />}
+        {gehaald
+          ? `Doel gehaald (${formatWaarde(v.waarde, cijfer.eenheid)})`
+          : `Nog ${formatWaarde(v.waarde - cijfer.waarde, cijfer.eenheid)} tot het doel van ${formatWaarde(v.waarde, cijfer.eenheid)}`}
+      </p>
+    );
+  }
   const verschil = vergelijkingVerschil(cijfer.waarde, v, cijfer.eenheid);
   return (
     <p className="mt-0.5 text-meta tabular-nums text-ink-muted">
@@ -128,11 +142,14 @@ export function KerncijferRij({ cijfers }: { cijfers: Kerncijfer[] }) {
         // H8: "Niet gemeten" is een waarschuwing, geen cijfer.
         const nietGemeten = /niet gemeten/i.test(c.label);
         const tekst = typeof c.waarde === "string";
+        // C21: een tegel met alleen een label en een cijfer zet het cijfer onderaan, zodat hij
+        // naast tegels met een toelichting niet half leeg oogt.
+        const kaal = !nietGemeten && !tekst && !c.vergelijking && !c.toelichting && !c.benchmark;
         return (
           <div
             key={`${c.label}-${i}`}
             style={{ flex: `1 1 ${basis}` }}
-            className={`min-w-0 rounded-card border px-4 py-3 ${
+            className={`flex min-w-0 flex-col rounded-card border px-4 py-3 ${kaal ? "justify-center" : ""} ${
               nietGemeten ? "border-orange/30 bg-orange/[0.06]" : "border-line-soft bg-surface-tint"
             }`}
           >
@@ -149,7 +166,9 @@ export function KerncijferRij({ cijfers }: { cijfers: Kerncijfer[] }) {
               <TekstCijfer c={c} />
             ) : (
               <>
-                <p className="mt-1 font-sans-w7 text-xl font-bold tabular-nums text-ink">{formatWaarde(c.waarde, c.eenheid)}</p>
+                <p className={`font-sans-w7 font-bold tabular-nums text-ink ${kaal ? "mt-1.5 text-2xl" : "mt-1 text-xl"}`}>
+                  {formatWaarde(c.waarde, c.eenheid)}
+                </p>
                 <VergelijkingRegel cijfer={c} />
                 {c.toelichting && <p className="mt-1 text-meta text-ink-muted">{c.toelichting}</p>}
               </>
@@ -209,6 +228,80 @@ function mediaan(waarden: number[]): number | null {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
+const DAG = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/**
+ * C16: lange kolomkoppen korter, zodat de kop op één regel past. De volledige naam staat in de
+ * tooltip van de kop.
+ */
+const KORTER: [RegExp, string][] = [
+  [/^kosten per conversie of lead$/i, "€ per conversie"],
+  [/^klikken die een sessie werden$/i, "Klik → sessie"],
+  [/^betrokkenheidstijd per sessie(\s*\(s\))?$/i, "Tijd per sessie"],
+  [/^sessies op (de )?campagnepagina$/i, "Sessies"],
+  [/^proefritten per 100 sessies$/i, "Per 100 sessies"],
+  [/^mediakosten per proefrit$/i, "€ per proefrit"],
+  [/^kosten per /i, "€ per "],
+];
+function korteKop(label: string): string {
+  for (const [patroon, kort] of KORTER) if (patroon.test(label)) return label.replace(patroon, kort);
+  return label;
+}
+
+/** C11: een seconden-kolom ("… (s)", "tijd per sessie") toont minuten:seconden. */
+const isSecondenKolom = (label: string) => /\(s\)\s*$|tijd per sessie/i.test(label);
+/** C12/C19: de eerste kolom noemt een kanaal, platform of bron. */
+const isKanaalKolom = (label: string) => /^(kanaal|platform|bron|herkomst)$/i.test(label.trim());
+
+/**
+ * C9: een tabel met alleen een naam, een aantal en een aandeel leest beter als balkjes. En een
+ * tabel van twee regels waarvan er één 0 is ("Nieuw 50, Gebruikt 0") als één regel.
+ */
+function AandeelBalken({ tabel }: { tabel: Tabel }) {
+  const k = tabel.kolommen;
+  const aandeelKolom = k.findIndex((x) => /aandeel/i.test(x.label));
+  const aantalKolom = k.findIndex((x, i) => i > 0 && i !== aandeelKolom);
+  const getal = (w: Cel) => (typeof w === "number" ? w : 0);
+  const max = Math.max(1, ...tabel.rijen.map((r) => getal(r[aantalKolom])));
+  return (
+    <div>
+      {tabel.titel && <p className="mb-3 text-sm font-semibold text-ink">{tabel.titel}</p>}
+      <ul className="flex flex-col gap-2.5">
+        {tabel.rijen.map((r, i) => {
+          const aantal = getal(r[aantalKolom]);
+          const pct = aandeelKolom >= 0 && typeof r[aandeelKolom] === "number" ? (r[aandeelKolom] as number) : (aantal / max) * 100;
+          return (
+            <li key={i} className="grid grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)_4.5rem_3.5rem] items-center gap-3 text-sm">
+              <span className="truncate text-ink">{r[0]}</span>
+              <span className="h-2 rounded-pill bg-surface">
+                <span className="block h-full rounded-pill bg-primary/70" style={{ width: `${Math.min(100, Math.max(aantal > 0 ? 1.5 : 0, (aantal / max) * 100))}%` }} />
+              </span>
+              <span className="text-right font-semibold tabular-nums text-ink">{formatWaarde(aantal, k[aantalKolom]?.eenheid ?? "aantal")}</span>
+              <span className="text-right tabular-nums text-ink-muted">{aandeelKolom >= 0 ? formatWaarde(pct, "procent") : ""}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {tabel.totaal && (
+        <p className="mt-3 flex justify-between border-t border-line-soft pt-2 text-sm font-semibold text-ink">
+          <span>{tabel.totaal[0]}</span>
+          <span className="tabular-nums">{formatWaarde(tabel.totaal[aantalKolom], k[aantalKolom]?.eenheid ?? "aantal")}</span>
+        </p>
+      )}
+      {tabel.voetnoot && <p className="mt-1.5 text-meta text-ink-faint">{tabel.voetnoot}</p>}
+    </div>
+  );
+}
+
+function isAandeelTabel(t: Tabel): boolean {
+  const k = t.kolommen;
+  return k.length === 3 && k.some((x) => /aandeel/i.test(x.label)) && t.rijen.length >= 2 && t.rijen.length <= 12 && t.rijen.every((r) => typeof r[0] === "string");
+}
+
+function isTweeRegels(t: Tabel): boolean {
+  return t.kolommen.length === 2 && t.rijen.length === 2 && t.rijen.some((r) => r[1] === 0);
+}
+
 /** Zoveel rijen staan er standaard; een langere tabel klapt open met "Toon alle" (H7). */
 const EERSTE_RIJEN = 10;
 const LANG_VANAF = 13;
@@ -234,8 +327,12 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
   const uitgavenKolom = k.findIndex((x) => /^uitgaven$/i.test(x.label.trim()));
   const perLeadMediaan =
     perLeadKolom >= 0 ? mediaan(tabel.rijen.map((r) => r[perLeadKolom]).filter((w): w is number => typeof w === "number" && w > 0)) : null;
-  const zonderLeads = (r: Cel[]) =>
+  const isZonderLeads = (r: Cel[]) =>
     leadsKolom >= 0 && r[leadsKolom] === 0 && (uitgavenKolom < 0 || (typeof r[uitgavenKolom] === "number" && (r[uitgavenKolom] as number) > 0));
+  // C10: alleen een uitschieter als het de uitzondering is. Hebben de meeste rijen 0 leads (Meta-leads
+  // per advertentie, terwijl het doel in GA4 telt), dan markeren we niets.
+  const aantalZonder = tabel.rijen.filter(isZonderLeads).length;
+  const zonderLeads = (r: Cel[]) => aantalZonder > 0 && aantalZonder <= Math.max(1, tabel.rijen.length / 3) && isZonderLeads(r);
 
   // H7: sorteren op een kolom (niet in een tabel met subtotalen: dan valt de opbouw uit elkaar).
   const rijen = useMemo(() => {
@@ -252,6 +349,14 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
   }, [tabel.rijen, sortering, heeftGroepen]);
   const lang = rijen.length >= LANG_VANAF;
   const getoond = lang && !alles ? rijen.slice(0, EERSTE_RIJEN) : rijen;
+  const kleuren = useGrafiekKleuren();
+
+  // C19: in een tabel per kanaal of bron een zacht balkje achter de eerste getallenkolom.
+  const balkKolom =
+    isKanaalKolom(k[0]?.label ?? "") && tabel.rijen.length <= 12
+      ? k.findIndex((x, i) => i > 0 && tabel.rijen.some((r) => typeof r[i] === "number") && !/aandeel|%|per |verschil/i.test(x.label))
+      : -1;
+  const balkMax = balkKolom >= 0 ? Math.max(1, ...tabel.rijen.map((r) => (typeof r[balkKolom] === "number" ? (r[balkKolom] as number) : 0))) : 1;
 
   const cel = (rij: Cel[], i: number, nadruk: boolean) => {
     const waarde = rij[i];
@@ -259,8 +364,39 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
     const getal = typeof waarde === "number";
     // Een getallenkolom lijnt rechts uit, ook een cel met tekst als "n.v.t.".
     const rechts = getal || (i > 0 && kolom?.eenheid !== undefined && kolom.eenheid !== "tekst");
-    let inhoud: React.ReactNode = getal ? formatWaarde(waarde, kolom?.eenheid ?? "aantal") : (waarde ?? "—");
+    const eenheid = getal && isSecondenKolom(kolom?.label ?? "") ? "seconden" : (kolom?.eenheid ?? "aantal");
+    let inhoud: React.ReactNode = getal ? formatWaarde(waarde, eenheid) : (waarde ?? "—");
     let kleur = i === 0 ? "font-medium text-ink" : getal ? "text-ink" : "text-ink-muted";
+    let stijl: React.CSSProperties | undefined;
+    // C11: een datum als "2 okt" in plaats van "2026-10-02".
+    if (typeof waarde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(waarde)) inhoud = DAG.format(new Date(`${waarde}T00:00:00Z`));
+    // C12: "niet opgehaald" is geen waarde; een rustig streepje met uitleg.
+    if (typeof waarde === "string" && /^niet opgehaald$/i.test(waarde.trim())) {
+      inhoud = (
+        <span className="text-ink-faint" data-tip="Niet opgehaald">
+          –
+        </span>
+      );
+    }
+    // C12: een kanaal of platform met zijn vaste kleur als stipje.
+    if (typeof waarde === "string" && isKanaalKolom(kolom?.label ?? "")) {
+      const kl = vasteKleur(waarde, kleuren.categorieen);
+      if (kl) {
+        inhoud = (
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: kl }} />
+            {waarde}
+          </span>
+        );
+      }
+    }
+    // C19: het balkje achter de cel (rechts uitgelijnd, dus van rechts naar links).
+    if (i === balkKolom && getal && !nadruk) {
+      const pct = Math.max(0, Math.min(100, ((waarde as number) / balkMax) * 100));
+      stijl = {
+        backgroundImage: `linear-gradient(to left, color-mix(in srgb, var(--color-primary) 11%, transparent) ${pct}%, transparent ${pct}%)`,
+      };
+    }
     // H19: een nul is geen nieuws; lichter, zodat de echte waarden opvallen.
     if (getal && waarde === 0) kleur = "text-ink-faint";
     if (verschilKolommen.has(i)) kleur = `${kleur} ${verschilKleur(waarde, richtingVoor(rij, k, i))}`;
@@ -292,6 +428,7 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
     return (
       <td
         key={i}
+        style={stijl}
         className={`px-3 py-2 ${rechts ? "text-right tabular-nums" : ""} ${i === 0 ? "min-w-[14rem]" : "whitespace-nowrap"} ${kleur} ${
           nadruk ? "font-semibold" : ""
         }`}
@@ -306,11 +443,13 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
     const links = i === 0 || x.eenheid === "tekst" || (samenvoegen && i === bedrijfKolom);
     const kan = !heeftGroepen && rijen.length > 3;
     const actief = sortering?.kolom === i;
-    const label = samenvoegen && i === bedrijfKolom ? "Bedrijf" : x.label;
+    const label = samenvoegen && i === bedrijfKolom ? "Bedrijf" : korteKop(x.label);
+    const ingekort = label !== x.label && !(samenvoegen && i === bedrijfKolom);
     return (
       <th
         key={i}
         aria-sort={actief ? (sortering?.op === 1 ? "ascending" : "descending") : undefined}
+        data-tip={ingekort ? x.label : undefined}
         className={`label-theme sticky top-0 z-10 border-b border-line-soft bg-surface-tint px-3 py-2 text-label font-normal text-ink-faint ${
           label.length <= 14 ? "whitespace-nowrap" : ""
         } ${
@@ -337,6 +476,23 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
     );
   };
 
+  if (isAandeelTabel(tabel)) return <AandeelBalken tabel={verbergTitel ? { ...tabel, titel: undefined } : tabel} />;
+  if (isTweeRegels(tabel)) {
+    return (
+      <div>
+        {tabel.titel && !verbergTitel && <p className="mb-2 text-sm font-semibold text-ink">{tabel.titel}</p>}
+        <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-muted">
+          {tabel.rijen.map((r, i) => (
+            <span key={i}>
+              {r[0]}: <span className={`font-semibold tabular-nums ${r[1] === 0 ? "text-ink-faint" : "text-ink"}`}>{formatWaarde(r[1], k[1]?.eenheid ?? "aantal")}</span>
+            </span>
+          ))}
+        </p>
+        {tabel.voetnoot && <p className="mt-1.5 text-meta text-ink-faint">{tabel.voetnoot}</p>}
+      </div>
+    );
+  }
+
   return (
     <div>
       {tabel.titel && !verbergTitel && <p className="mb-2 text-sm font-semibold text-ink">{tabel.titel}</p>}
@@ -354,9 +510,7 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
               return (
                 <tr
                   key={r}
-                  className={`${sub ? "bg-surface-tint" : ""} ${tot ? "bg-surface-tint [&_td]:border-t [&_td]:!border-t-line" : ""} ${
-                    zonderLeads(rij) ? "bg-orange/[0.05]" : ""
-                  }`}
+                  className={`${sub ? "bg-surface-tint" : ""} ${tot ? "bg-surface-tint [&_td]:border-t [&_td]:!border-t-line" : ""}`}
                 >
                   {zichtbaar.map((i) => cel(rij, i, sub || tot))}
                 </tr>

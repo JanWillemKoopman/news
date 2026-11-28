@@ -2090,6 +2090,29 @@ lees dat eerst voordat je hier iets verandert.
   - **Stapnavigatie**: namen en hoofdcijfers op twee regels in plaats van afgekapt. **Verantwoording**: bronnen
     als lijst, zekerheid als label, Opslaan grijs met uitleg zolang er niets getypt is.
 
+- **Resultatenpagina, tweede ronde** (28 november 2026, op verzoek, C3–C21 op de campagne-analyse Audi A2):
+  - **Gebeurtenissen** (C3): `resultaat.gebeurtenissen` (`{ datum, label }[]`, skill `marketing-analyse`) staan als
+    grijze stippellijn met label in elke grafiek met datums of maanden op de x-as (`puntVoor`).
+  - **Kleuren** (C5): Meta/Facebook blauw, Google groen, LinkedIn paars, Instagram rood, e-mail goud; Overig en
+    Doel neutraal grijs (`VASTE_KLEUR`, ook gebruikt voor het stipje in tabellen, `vasteKleur`).
+  - **Doel** (C6/C7): een reeks "Doel" is een grijze stippellijn met een groene stip waar hij gehaald is; een
+    kerncijfer met `vergelijking.label` "Doel" toont "Doel gehaald" of "Nog x tot het doel"; de doelbalk op de
+    Samenvatting is groen met een vinkje als het doel gehaald is.
+  - **Grafieken** (C17): zegt de voetnoot dat de eerste of laatste week niet vol is, dan is die staaf lichter;
+    een week met overal 0 krijgt een grijs stipje op de as.
+  - **Stappagina**: meer dan acht kerncijfers → eerst vier, de rest achter "Toon alle N cijfers" (C4); zonder
+    acties neemt "Wat we zien" de hele breedte met "Geen actie nodig" eronder (C8); tabellen met "platform" in de
+    titel delen één kaart met een schakelaar (C14).
+  - **Tabellen** (`SectieBlok.tsx`): naam + aantal + aandeel wordt balkjes (`AandeelBalken`, C9); twee regels
+    waarvan één 0 wordt één zin (C9); "0 leads" alleen gemarkeerd als het de uitzondering is (C10); datums als
+    "2 okt" en seconden-kolommen als "1:28 min", seconden overal als minuten:seconden (C11); "niet opgehaald"
+    wordt een streepje met tooltip en een kanaal krijgt zijn kleurstip (C12); lange kolomkoppen korter met de
+    volledige naam in de tooltip (`korteKop`, C16); in een tabel per kanaal of bron een balkje achter de eerste
+    getallenkolom (C19).
+  - **Tegels** (C21): een kerncijfer zonder toelichting, vergelijking of benchmark staat groter en in het midden.
+    De skill geeft voortaan elk kerncijfer een toelichting, vergelijking of benchmark.
+  - **Versiekeuze** (C15): "v6 · 27 nov 2026 · nieuwste", zonder het label (dat staat al naast de titel).
+
 ### Campagnes → Campagne analyse
 
 Tabblad onder **Campagnes** (view `campagne-analyse`, `components/campagneAnalyse/CampagneAnalyse.tsx`,
