@@ -565,6 +565,17 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const [onlineFilter, setOnlineFilter] = useState<OnlineFilter | null>(null);
   // De plusknop rechtsonder: een nieuwe briefing, altijd een Campagne analyse (zie CampagneZijbalk).
   const [nieuwOpen, setNieuwOpen] = useState(false);
+  // Ontwerp 2 "Uitschuiflabel": rond in rust, schuift bij hover open tot een pil met tekst. Bij het
+  // laden laat hij zijn tekst één keer even zien, zodat duidelijk is waar de knop voor is.
+  const [labelPiek, setLabelPiek] = useState(false);
+  useEffect(() => {
+    const aan = setTimeout(() => setLabelPiek(true), 900);
+    const uit = setTimeout(() => setLabelPiek(false), 3600);
+    return () => {
+      clearTimeout(aan);
+      clearTimeout(uit);
+    };
+  }, []);
   const [isEigenaar, setIsEigenaar] = useState(false);
   const [bedrijven, setBedrijven] = useState<string[]>(STANDAARD_SEMANTIEK.bedrijven);
   // A10: de kolom onder de muis licht zacht op, zodat je één campagne makkelijk van boven naar
@@ -611,15 +622,21 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   // dit paneel zelf, dus verdwijnt vanzelf als het tabblad verborgen is.
   const nieuw = (
     <>
+      {/* 20% kleiner dan het voorbeeld: 42 px hoog, plus 18 px, tekst 11 px. */}
       <button
         type="button"
         onClick={() => setNieuwOpen(true)}
         aria-label="Nieuwe campagne-analyse"
-        data-tip="Nieuwe campagne-analyse"
-        data-tip-plaats="links"
-        className="fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-on-primary opacity-85 shadow-dropdown transition-opacity duration-[var(--duur-snel)] ease-merk hover:opacity-100"
+        className="group fixed bottom-6 right-6 z-40 flex h-[42px] min-w-[42px] items-center justify-center rounded-full bg-primary px-3 text-on-primary shadow-dropdown transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-primary-dark"
       >
-        <IconPlus className="h-5 w-5" />
+        <IconPlus className="h-[18px] w-[18px] transition-transform duration-[var(--duur)] ease-merk group-hover:rotate-180 group-focus-visible:rotate-180 motion-reduce:transition-none" />
+        <span
+          className={`inline-block overflow-hidden whitespace-nowrap text-[11px] font-semibold transition-[max-width,margin] duration-[var(--duur)] ease-merk group-hover:ml-1.5 group-hover:max-w-[180px] group-focus-visible:ml-1.5 group-focus-visible:max-w-[180px] motion-reduce:transition-none ${
+            labelPiek ? "ml-1.5 max-w-[180px]" : "max-w-0"
+          }`}
+        >
+          Nieuwe campagne-analyse
+        </span>
       </button>
       {nieuwOpen && (
         <CampagneZijbalk

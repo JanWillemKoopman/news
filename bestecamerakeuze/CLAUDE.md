@@ -2148,7 +2148,7 @@ uit de laatste analyse als rijen, zoals de campagnetabel. Verder alleen lezen: g
 bewerken, planning, E-mailinstellingen of beheer (dat blijft in Marketing analyse). Staat bovenaan
 de sidebar en bovenaan de groep Campagnes op het startscherm.
 
-- **Plusknop rechtsonder** (verzoek van de eigenaar, 28 november 2026): de ronde "+" op dezelfde plek en in dezelfde
+- **Plusknop rechtsonder** (verzoek van de eigenaar, 28 november 2026): gekozen ontwerp "Uitschuiflabel" (rond, schuift bij hover open tot een pil met "Nieuwe campagne-analyse", laat de tekst bij het laden één keer even zien), 20% kleiner dan de ronde "+" van de andere tabbladen (42 px hoog), op dezelfde plek en in dezelfde
   stijl als op de andere tabbladen (fixed, in het paneel zelf, dus alleen zichtbaar op dit tabblad) opent de zijbalk
   met een nieuwe briefing (`CampagneZijbalk`, dezelfde als Nieuwe analyse op Marketing analyse). Dat is altijd een
   Campagne analyse; na Aanmaken staat hij meteen als kolom in de tabel (nog zonder analyse) en loopt hij verder mee
