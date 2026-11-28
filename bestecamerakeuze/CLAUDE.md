@@ -1757,7 +1757,8 @@ lees dat eerst voordat je hier iets verandert.
   Onderzoek en besluiten: `hrm-analyse-onderzoek.md`.
 - **Verdiepen in ChatGPT of Claude** (28 november 2026, plan §26 in `campagne-analyse-tool.md`): rechtsonder op de
   resultatenpagina van een **Campagne analyse** (niet bij rapportages of Maandrapport Jana) twee ronde knoppen,
-  ChatGPT en Claude (`VerdiepingKnoppen.tsx`). Een klik opent een venster voor een verdiepende vraag; "Naar …" opent
+  ChatGPT en Claude (`VerdiepingKnoppen.tsx`), met hun echte logo's (Simple Icons, CC0; ChatGPT in de inktkleur zodat hij
+  in donkere themes wit wordt, Claude in zijn merkoranje #D97757, een bewuste uitzondering op "alleen tokens"). Een klik opent een venster voor een verdiepende vraag; "Naar …" opent
   die AI in een nieuw tabblad met het campagnedossier en de vraag al in het invoerveld (`chatgpt.com/?q=`,
   `claude.ai/new?q=`); verzenden doet de collega daar zelf. Het dashboard roept zelf geen AI aan (besluit van de
   eigenaar: geen eigen API). Het dossier (`lib/marketingAnalyse/dossier.ts`, getest) is de kaart naar de data, geen

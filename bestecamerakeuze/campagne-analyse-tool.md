@@ -986,7 +986,7 @@ De eigenaar vroeg of de knop alles in één keer in ChatGPT of Claude kan zetten
   het dossier en de vraag al staan. Verzenden doet de collega daar (de test liet zien dat beide niet zelf versturen).
 - Weergave: `components/marketingAnalyse/VerdiepingKnoppen.tsx` (twee ronde knoppen rechtsonder, venster met vraagveld,
   drie voorbeeldvragen en de regel over zakelijk account en schrijfacties uit), alleen bij een Campagne analyse
-  (`AnalyseWeergave.tsx`). De iconen zijn eenvoudige lijnversies in `currentColor`, geen officiële logo's.
+  (`AnalyseWeergave.tsx`). De iconen zijn de echte logo's (op verzoek van de eigenaar; paden uit Simple Icons, CC0): ChatGPT in de inktkleur, Claude in zijn merkoranje #D97757.
 - Dossier en link: `lib/marketingAnalyse/dossier.ts` (getest in `dossier.test.ts`), `MAX_LINK` 10.000 tekens, vraag
   hoogstens 1.000 tekens. Inkorten in stappen; past het nergens, dan het klembord met een melding.
 - Werkwijze: blok **Verdieping** in de semantic layer (`SEMANTIEK_BLOKKEN`, `standaardSemantiek.ts`). Geen migratie:
