@@ -48,6 +48,7 @@ export const OPENBARE_PADEN = [
   "/api/marketing-analyse/afmelden",
   // TIJDELIJK: fictief proefdossier voor de test van plan §26.10; weghalen na de test.
   "/api/marketing-analyse/dossier-test",
+  "/api/marketing-analyse/dossier-test-kort",
 ] as const;
 
 function isCronPad(pad: string): boolean {
