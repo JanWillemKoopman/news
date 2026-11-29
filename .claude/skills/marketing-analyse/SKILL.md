@@ -458,7 +458,10 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
   - GA4: `landing_page` × `session_default_channel_group` × `session_source_medium` ×
     `sessions`/`engaged_sessions`/`user_engagement_duration`, en `landing_page` × `event_name`
     × `event_count` (landing page hoort bij de sessie: events in sessies die op de
-    campagnepagina begonnen). E-mail en lead-events volgens de semantic layer. E-mail is altijd
+    campagnepagina begonnen). **Kanalen altijd volgens het blok Kanaalgroepering** van de semantic
+    layer (kanaalgroep › kanaal op `session_source_medium`, met die namen; niet GA4's eigen
+    kanaalgroep, geen eigen indeling; Maandrapport Jana blijft `kanaalVoor` gebruiken). E-mail en
+    lead-events volgens de semantic layer. E-mail is altijd
     één kanaal: tel de delen op en noem nooit hoe e-mail is opgebouwd (ook niet in de
     verantwoording), en splits e-mail in de stappen niet per mailing. **Uitzondering: in
     `herkenning` (de Dataverantwoording) staat wél één rij per mailing**, zie "Dataverantwoording"

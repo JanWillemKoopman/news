@@ -1806,6 +1806,16 @@ lees dat eerst voordat je hier iets verandert.
   `mailLogos.ts`, transparante PNG op 44 px weergavehoogte, op verzoek van de eigenaar, 27 november 2026). De logo's gaan
   als ingesloten bijlage mee (`cid:`, `Mail.bijlagen`, in `notificatie.ts` als `attachments`), want SVG werkt niet in
   Gmail en externe links vragen om hosting achter de inlog. `notificatie.ts` kiest hem bij `resultaat.formaat === 4`.
+- **Kanaalgroepering (GA4)** (29 november 2026, migratie 0060, semantic layer versie 17, verzoek van de eigenaar):
+  een eigen blok `kanaalgroepering` in de semantic layer (`standaardSemantiek.ts`, gelijk aan de database) met de
+  vaste indeling van GA4-verkeer op `session_source_medium` in twee niveaus, kanaalgroep › kanaal, voor alle
+  GA4-websites in Windsor: Paid Search (Google Ads, Microsoft Ads), Paid Social (Meta Ads, LinkedIn Ads), Paid
+  portals (Gaspedaal en de andere autoportals: volgens de eigenaar allemaal betaald, behalve Pepper), Paid overig,
+  Search organisch (met Google Bedrijfsprofiel), Social organisch (per platform, linktr.ee bij Instagram),
+  AI-assistenten, E-mail (één kanaal), Direct & offline (met QR), Merk & importeur (werkplaatsplanners, merksites),
+  Verwijzingen, Intern & test (telt mee, staat apart) en Onbekend. Opgesteld op twaalf maanden verkeer; de top 20
+  per website is met de eigenaar nagelopen. "JP.cars clicks" (469094476) meet porschecentrumbrabant.nl dubbel en
+  wordt niet gebruikt. Het **Maandrapport Jana** en de kanaalgrafiek op KPI's 2027 houden `lib/kpi2027/kanalen.ts`.
 - **E-mail VDU** (26 november 2026, verzoek van de eigenaar, §23 van het plan): een opzet `rapportage`
   voor de e-mailmarketeers, maandelijks, met drie stappen in de groepen E-mail, Website en Resultaat
   (`Sectie.groep` zet bij een rapportage kopjes in de navigatie). **E-mail is altijd één kanaal**: het
