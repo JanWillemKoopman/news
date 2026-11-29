@@ -2168,6 +2168,19 @@ de sidebar en bovenaan de groep Campagnes op het startscherm.
   Campagne analyse; na Aanmaken staat hij meteen als kolom in de tabel (nog zonder analyse) en loopt hij verder mee
   zoals elke campagne-analyse. De keuzelijst Bedrijf komt uit de semantic layer, net als op Marketing analyse.
 
+- **Schakelaar Verticaal / Horizontaal** (29 november 2026, op verzoek van de eigenaar; ontwerp in
+  `ontwerp/campagne-analyse-weergave/` in de root van de repo): rechtsboven in het scherm, links naast het oogje
+  (`WeergaveSchakelaar`, fixed `right-16 top-4`, dezelfde plek als het lampje op de Kanalen-pagina's, in het paneel
+  zelf dus alleen op dit tabblad). **Verticaal** (standaard) is de tabel zoals hieronder: campagnes als kolommen.
+  **Horizontaal** zet elke campagne op één rij en de cijfers als kolommen, in dezelfde groepen; de campagnecel
+  (`RijKop`: status, merk, bedrijf, naam als link, looptijd, laatste analyse) blijft links staan bij horizontaal
+  scrollen, Bekijk analyse en Dataverantwoording staan aan het eind van de rij (`AnalyseLinks`, gedeeld), en de rij
+  onder de muis licht zacht op. Beide standen tekenen dezelfde cellen (`rij.render`), dus dezelfde cijfers en
+  hover-kaartjes; in Horizontaal is het grote getal 18 px in plaats van 22 px. **Sorteren** kan alleen in
+  Horizontaal: klik op een kolomkop (hoog → laag → laag → hoog → weer de standaardvolgorde, `volgendeSortering`),
+  op het getal uit `rij.waarde`; een campagne zonder waarde (streepje, n.v.t.) staat altijd onderaan
+  (`sorteerOpWaarde`, getest). De keuze wordt per browser onthouden in localStorage (`campagne-analyse-weergave`,
+  `leesWeergave`); de sortering niet. Een nieuwe rij in `GROEPEN` heeft dus ook een `waarde` nodig.
 - **Bron**: `GET /api/marketing-analyse` en `overzichtCijfers`, dus dezelfde getallen als het overzicht in
   Marketing analyse. Alleen opzetten met formulier `campagne` (`isCampagneAnalyse`, gedeeld met Campagne timeline).
 - **Kolomkop** = link naar de analyse (`/?tab=marketing-analyse&analyse=<id>`): status (Online/Offline), naam,

@@ -513,6 +513,28 @@ export function IconColumns({ className }: IconProps) {
   );
 }
 
+/** Weergave Verticaal op Campagne analyse: campagnes als kolommen naast elkaar. */
+export function IconWeergaveVerticaal({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <rect x="3" y="4" width="5" height="16" rx="1.25" />
+      <rect x="9.5" y="4" width="5" height="16" rx="1.25" />
+      <rect x="16" y="4" width="5" height="16" rx="1.25" />
+    </svg>
+  );
+}
+
+/** Weergave Horizontaal op Campagne analyse: campagnes als rijen onder elkaar. */
+export function IconWeergaveHorizontaal({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <rect x="4" y="3" width="16" height="5" rx="1.25" />
+      <rect x="4" y="9.5" width="16" height="5" rx="1.25" />
+      <rect x="4" y="16" width="16" height="5" rx="1.25" />
+    </svg>
+  );
+}
+
 /** Drie puntjes: een menu met minder vaak gebruikte acties (bijv. Versie verwijderen). */
 export function IconMeer({ className }: IconProps) {
   return (

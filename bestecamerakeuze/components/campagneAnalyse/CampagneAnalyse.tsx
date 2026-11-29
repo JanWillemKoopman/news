@@ -5,7 +5,16 @@ import FilterBar from "@/components/FilterBar";
 import FilterSelect from "@/components/FilterSelect";
 import Inlogprompt from "@/components/Inlogprompt";
 import { getBrandLogo } from "@/components/brandLogos";
-import { IconArrowDown, IconArrowRight, IconArrowUp, IconCheck, IconPlus } from "@/components/icons";
+import {
+  IconArrowDown,
+  IconArrowRight,
+  IconArrowUp,
+  IconCheck,
+  IconChevronUpDown,
+  IconPlus,
+  IconWeergaveHorizontaal,
+  IconWeergaveVerticaal,
+} from "@/components/icons";
 import CampagneZijbalk from "@/components/marketingAnalyse/CampagneZijbalk";
 import HoverKaart from "@/components/campagneAnalyse/HoverKaart";
 import {
@@ -26,11 +35,17 @@ import { LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 import {
   filterOpOnline,
   isCampagneAnalyse,
+  leesWeergave,
   ONLINE_FILTERS,
+  sorteerOpWaarde,
   telOnline,
   tijdVoortgang,
+  volgendeSortering,
+  WEERGAVE_SLEUTEL,
   type OnlineFilter,
+  type Sortering,
   type TijdVoortgang,
+  type Weergave,
 } from "@/lib/campagneAnalyseOverzicht";
 import { bedrijfOpties, filterTimeline, merkOpties } from "@/lib/campagneTimeline";
 import {
@@ -53,6 +68,10 @@ import { SkeletTabel } from "@/components/Skelet";
 
 const LABELKOLOM = 196;
 const KOLOM_MIN = 280;
+/** Weergave Horizontaal: de campagnekolom links, de minimale breedte per cijfer en de linkskolom rechts. */
+const RIJKOP = 290;
+const METRIEK_MIN = 150;
+const ACTIES_KOLOM = 160;
 
 type Toon = "neutraal" | "positief" | "negatief" | "waarschuwing";
 
@@ -281,6 +300,150 @@ function KolomKop({ k }: { k: Kolom }) {
   );
 }
 
+/** Regel met de laatste analyse, gedeeld door de kolomkop en de rijkop. */
+function AnalyseRegel({ k }: { k: Kolom }) {
+  const a = k.c.laatsteAnalyse;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-faint">
+      {a ? (
+        <>
+          <span>
+            Analyse {versieLabel(a.versie, a.geanalyseerdOp)}
+            {a.label === "tussentijds" && " · tussentijds"}
+          </span>
+          {a.label === "eind" && <LabelBadge label={a.label} />}
+        </>
+      ) : (
+        <span>Nog niet geanalyseerd</span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Weergave Horizontaal: de eerste cel van een rij, met hetzelfde als de kolomkop in Verticaal (status,
+ * naam, merk en bedrijf, looptijd, laatste analyse), compacter. De naam is de link naar de analyse.
+ */
+function RijKop({ k }: { k: Kolom }) {
+  const { c, online, tijd } = k;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-muted">
+        <StatusChip online={online} />
+        <MerkRegel merk={c.merk} />
+        {c.merk && <span aria-hidden="true" className="text-ink-faint">·</span>}
+        <span className="truncate">{bedrijvenLabel(c.bedrijven)}</span>
+      </div>
+      <a
+        href={analyseHref(c.id)}
+        data-tip={`Open de analyse van ${c.naam}`}
+        className="text-[15px] font-semibold leading-snug text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:text-primary"
+      >
+        {c.naam}
+      </a>
+      <div className="flex items-center gap-2 text-meta text-ink-faint">
+        <span className="text-ink-muted">{looptijdLabel(c.startdatum, c.einddatum)}</span>
+        {tijd && online && (
+          <>
+            <span className="w-[72px] shrink-0">
+              <Meter pct={tijd.pct} />
+            </span>
+            <span className="shrink-0 tabular-nums">
+              dag {tijd.dag}/{tijd.dagen}
+            </span>
+          </>
+        )}
+      </div>
+      <AnalyseRegel k={k} />
+    </div>
+  );
+}
+
+/**
+ * A12: een rustige tekstlink in plaats van vier gelijke knoppen; hij kleurt mee als je in zijn kolom
+ * (of rij) bent. De kop opent de analyse ook. Daarnaast rechtstreeks naar de Dataverantwoording, om per
+ * campagne snel iets weg te halen (−) of toe te voegen (+) voor de volgende analyse. Bewust subtiel (op
+ * verzoek): een kleine grijze tekstlink zonder rand, donkerder bij hover. Alleen als er een analyse is.
+ */
+function AnalyseLinks({ k, actief, onderElkaar = false }: { k: Kolom; actief: boolean; onderElkaar?: boolean }) {
+  return (
+    <div
+      className={
+        onderElkaar
+          ? "flex flex-col items-start gap-1.5"
+          : "flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+      }
+    >
+      <a
+        href={analyseHref(k.c.id)}
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium transition-colors duration-[var(--duur-snel)] ease-merk hover:text-primary ${
+          actief ? "text-primary" : "text-ink-muted"
+        }`}
+      >
+        Bekijk analyse
+        <IconArrowRight className="h-3.5 w-3.5" />
+      </a>
+      {k.c.laatsteAnalyse && (
+        <a
+          href={verantwoordingHref(k.c.id)}
+          data-tip="Bekijk per bron wat is meegenomen, en haal eraf of voeg toe voor de volgende analyse"
+          className="whitespace-nowrap text-meta text-ink-faint underline-offset-2 transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink hover:underline"
+        >
+          Dataverantwoording
+        </a>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Rechtsboven in het scherm, links naast het oogje (zelfde vaste plek als het lampje op de
+ * Kanalen-pagina's): wissel tussen campagnes als kolommen en campagnes als rijen. Staat in het
+ * paneel zelf, dus alleen zichtbaar op dit tabblad.
+ */
+function WeergaveSchakelaar({ waarde, onChange }: { waarde: Weergave; onChange: (w: Weergave) => void }) {
+  const opties: { id: Weergave; naam: string; tip: string; icoon: ReactNode }[] = [
+    {
+      id: "verticaal",
+      naam: "Verticaal",
+      tip: "Campagnes als kolommen naast elkaar, de cijfers als rijen",
+      icoon: <IconWeergaveVerticaal className="h-4 w-4" />,
+    },
+    {
+      id: "horizontaal",
+      naam: "Horizontaal",
+      tip: "Elke campagne één rij, de cijfers als kolommen",
+      icoon: <IconWeergaveHorizontaal className="h-4 w-4" />,
+    },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="Weergave"
+      className="fixed right-16 top-4 z-50 flex h-9 items-center gap-0.5 rounded-control border border-line bg-surface p-0.5"
+    >
+      {opties.map((o) => {
+        const actief = o.id === waarde;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => onChange(o.id)}
+            aria-pressed={actief}
+            data-tip={o.tip}
+            className={`flex h-full items-center gap-1.5 rounded-[8px] px-2.5 text-sm transition-colors duration-[var(--duur-snel)] ease-merk ${
+              actief ? "bg-card vdu:bg-ink font-medium text-ink shadow-subtle vdu:text-card" : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {o.icoon}
+            {o.naam}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // De rijen
 // ---------------------------------------------------------------------------
@@ -289,7 +452,18 @@ type Rij = {
   label: string;
   uitleg: string;
   render: (k: Kolom) => ReactNode;
+  /** Het getal waarop de weergave Horizontaal sorteert; null = geen waarde (onderaan). */
+  waarde: (k: Kolom) => number | null;
 };
+
+/** Alleen een cijfer als er een analyse is: zonder analyse toont de cel ook een streepje. */
+const alsGeanalyseerd = (k: Kolom, w: number | null | undefined): number | null => (k.geanalyseerd ? (w ?? null) : null);
+
+function syntecWaarde(k: Kolom, soort: "leads" | "orders"): number | null {
+  const s = k.o.syntec;
+  if (s.stand !== "cijfers") return null;
+  return alsGeanalyseerd(k, soort === "leads" ? s.leads : s.orders);
+}
 
 type Groep = {
   titel: string;
@@ -341,6 +515,7 @@ const GROEPEN: Groep[] = [
     rijen: [
       {
         label: "Uitgaven",
+        waarde: (k) => alsGeanalyseerd(k, k.o.kosten),
         uitleg: "Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads, tegen het totaalbudget. Het driehoekje (▾) op de balk is waar de besteding nu zou staan als hij gelijk opliep met de looptijd.",
         render: ({ o, geanalyseerd, tijd, kaartBron }) => {
           const tempo = budgetTempo(o.besteedPct, tijd?.pct ?? null);
@@ -375,6 +550,7 @@ const GROEPEN: Groep[] = [
     rijen: [
       {
         label: "CTR",
+        waarde: (k) => alsGeanalyseerd(k, k.o.ctr),
         uitleg: "Alle klikken ÷ alle vertoningen van Google Ads, Meta Ads en LinkedIn Ads samen.",
         render: ({ o, geanalyseerd, kaartBron }) => (
           <Cel kaart={kaartCtr(kaartBron)}>
@@ -385,6 +561,7 @@ const GROEPEN: Groep[] = [
       },
       {
         label: "Bezoekers",
+        waarde: (k) => alsGeanalyseerd(k, k.o.bezoekers),
         uitleg: "Sessies die op de campagnepagina('s) begonnen, uit elk kanaal (GA4).",
         render: ({ o, geanalyseerd, kaartBron }) => (
           <Cel kaart={kaartBezoekers(kaartBron)}>
@@ -400,6 +577,7 @@ const GROEPEN: Groep[] = [
     rijen: [
       {
         label: "Google Analytics",
+        waarde: (k) => alsGeanalyseerd(k, k.o.ga4Leads),
         uitleg: "Leads in Google Analytics: lead-events van de soort uit het doel, in sessies die op de campagnepagina('s) begonnen.",
         render: ({ o, geanalyseerd, kaartBron }) => (
           <Cel kaart={kaartLeadsGa4(kaartBron)}>
@@ -410,11 +588,13 @@ const GROEPEN: Groep[] = [
       },
       {
         label: "Syntec internet",
+        waarde: (k) => syntecWaarde(k, "leads"),
         uitleg: "Leads in Syntec met kanaalgroep Internet, voor merk en model in de periode. Alleen voor Van den Udenhout.",
         render: (k) => <SyntecCel k={k} soort="leads" />,
       },
       {
         label: "Syntec orders",
+        waarde: (k) => syntecWaarde(k, "orders"),
         uitleg: "Orders in Syntec voor merk en model in de periode. Alleen voor Van den Udenhout.",
         render: (k) => <SyntecCel k={k} soort="orders" />,
       },
@@ -425,6 +605,7 @@ const GROEPEN: Groep[] = [
     rijen: [
       {
         label: "Kosten per klik",
+        waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.kaartBron.k?.klikken)),
         uitleg: "Mediakosten ÷ klikken op de advertenties (Google Ads, Meta Ads en LinkedIn Ads samen).",
         render: (kol) => {
           const { o, k } = kol.kaartBron;
@@ -440,6 +621,7 @@ const GROEPEN: Groep[] = [
       },
       {
         label: "Kosten per lead",
+        waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.o.ga4Leads)),
         uitleg: "Mediakosten ÷ leads in Google Analytics (de soort uit het doel). Geen extra kanaalkosten.",
         render: (kol) => {
           const { o } = kol.kaartBron;
@@ -468,6 +650,7 @@ const GROEPEN: Groep[] = [
     rijen: [
       {
         label: "Doel leads",
+        waarde: (k) => alsGeanalyseerd(k, k.o.gehaaldPct),
         uitleg: "Hoeveel van het leaddoel uit de briefing is gehaald, en uit welke bron dat gemeten is.",
         render: ({ o, geanalyseerd, tijd, kaartBron }) => {
           const gehaald = o.gehaaldPct !== null && o.gehaaldPct >= 100;
@@ -582,6 +765,26 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   // beneden leest.
   const [kolomHover, setKolomHover] = useState<string | null>(null);
   const vandaag = useMemo(() => vandaagNL(), []);
+  // Campagnes als kolommen (verticaal, standaard) of als rijen (horizontaal), per browser onthouden.
+  // Pas na het laden uit localStorage: de server rendert altijd verticaal.
+  const [weergave, setWeergave] = useState<Weergave>("verticaal");
+  const [sortering, setSortering] = useState<Sortering>(null);
+  useEffect(() => {
+    try {
+      setWeergave(leesWeergave(window.localStorage.getItem(WEERGAVE_SLEUTEL)));
+    } catch {
+      // Geen opslag (privévenster): gewoon verticaal.
+    }
+  }, []);
+  function kiesWeergave(w: Weergave) {
+    setWeergave(w);
+    setKolomHover(null);
+    try {
+      window.localStorage.setItem(WEERGAVE_SLEUTEL, w);
+    } catch {
+      // Niet te bewaren: de keuze geldt dan alleen tot herladen.
+    }
+  }
 
   useEffect(() => {
     if (!ingelogd) return;
@@ -742,9 +945,15 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const groepen = GROEPEN.map((g) =>
     g.titel === "Leads en orders" && !toonSyntec ? { ...g, rijen: g.rijen.filter((r) => r.label === "Google Analytics") } : g,
   );
+  // Weergave Horizontaal: sorteren op een kolom. Staat die kolom niet (meer) in beeld, dan de
+  // standaardvolgorde (live eerst).
+  const sorteerRij = sortering ? groepen.flatMap((g) => g.rijen).find((r) => r.label === sortering.sleutel) : undefined;
+  const rijvolgorde = sorteerRij && sortering ? sorteerOpWaarde(kolommen, sorteerRij.waarde, sortering.richting) : kolommen;
+  const metriekAantal = groepen.reduce((n, g) => n + g.rijen.length, 0);
 
   return (
     <div className="flex flex-col gap-5">
+      <WeergaveSchakelaar waarde={weergave} onChange={kiesWeergave} />
       <FilterBar
         totalCount={campagnes.length}
         filteredCount={kolommen.length}
@@ -767,6 +976,108 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
             >
               Wis filters
             </button>
+          </div>
+        ) : weergave === "horizontaal" ? (
+          <div className="overflow-x-auto">
+            {/* Weergave Horizontaal: elke campagne een rij, de cijfers als kolommen, in dezelfde
+                groepen. Dezelfde cellen (`rij.render`) als in Verticaal, dus dezelfde cijfers en
+                hover-kaartjes. De campagnekolom blijft links staan bij horizontaal scrollen. */}
+            <table
+              onMouseLeave={() => setKolomHover(null)}
+              className="w-full border-separate border-spacing-0 text-left [&_.groot]:text-[18px]"
+              style={{ minWidth: RIJKOP + metriekAantal * METRIEK_MIN + ACTIES_KOLOM }}
+            >
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                    rowSpan={2}
+                    style={{ width: RIJKOP, minWidth: RIJKOP }}
+                    className="label-theme sticky left-0 z-20 border-b border-r border-line bg-card px-5 py-4 align-bottom text-label text-ink-faint"
+                  >
+                    Campagne
+                  </th>
+                  {groepen.map((groep) => (
+                    <th
+                      key={groep.titel}
+                      scope="colgroup"
+                      colSpan={groep.rijen.length}
+                      className="label-theme border-l border-line-soft px-4 pb-1 pt-4 text-left align-bottom text-label font-normal text-ink-faint"
+                    >
+                      {groep.titel}
+                    </th>
+                  ))}
+                  <th rowSpan={2} className="border-b border-l border-line border-l-line-soft" style={{ width: ACTIES_KOLOM }}>
+                    <span className="sr-only">Analyse</span>
+                  </th>
+                </tr>
+                <tr>
+                  {groepen.map((groep) =>
+                    groep.rijen.map((rij, i) => {
+                      const actief = sortering?.sleutel === rij.label;
+                      return (
+                        <th
+                          key={rij.label}
+                          scope="col"
+                          aria-sort={actief ? (sortering?.richting === "af" ? "descending" : "ascending") : "none"}
+                          className={`whitespace-nowrap border-b border-line px-4 pb-3 pt-1 text-left align-bottom text-sm font-medium ${
+                            i === 0 ? "border-l border-l-line-soft" : ""
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setSortering((s) => volgendeSortering(s, rij.label))}
+                            data-tip={`${rij.uitleg} Klik om te sorteren.`}
+                            className={`inline-flex items-center gap-1 rounded-control transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink ${
+                              actief ? "text-ink" : "text-ink-muted"
+                            }`}
+                          >
+                            {rij.label}
+                            {actief ? (
+                              sortering?.richting === "af" ? (
+                                <IconArrowDown className="h-3 w-3" />
+                              ) : (
+                                <IconArrowUp className="h-3 w-3" />
+                              )
+                            ) : (
+                              <IconChevronUpDown className="h-3 w-3 opacity-40" />
+                            )}
+                          </button>
+                        </th>
+                      );
+                    }),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {rijvolgorde.map((k, r) => {
+                  const laatste = r === rijvolgorde.length - 1 ? "" : "border-b border-line-soft";
+                  return (
+                    <tr key={k.c.id} onMouseEnter={() => setKolomHover(k.c.id)}>
+                      <th
+                        scope="row"
+                        className={`sticky left-0 z-10 border-r border-line-soft bg-card px-5 py-4 text-left align-top font-normal ${laatste}`}
+                      >
+                        <RijKop k={k} />
+                      </th>
+                      {groepen.map((groep) =>
+                        groep.rijen.map((rij, i) => (
+                          <td
+                            key={rij.label}
+                            className={`px-4 py-4 align-top ${laatste} ${i === 0 ? "border-l border-line-soft" : ""} ${licht(k)}`}
+                          >
+                            {rij.render(k)}
+                          </td>
+                        )),
+                      )}
+                      <td className={`border-l border-line-soft px-4 py-4 align-middle ${laatste} ${licht(k)}`}>
+                        <AnalyseLinks k={k} actief={kolomHover === k.c.id} onderElkaar />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -855,32 +1166,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                       onMouseEnter={() => setKolomHover(k.c.id)}
                       className={`px-5 py-4 [border-left:1px_dashed_var(--color-line-soft)] ${licht(k)}`}
                     >
-                      {/* A12: een rustige tekstlink in plaats van vier gelijke knoppen; hij kleurt
-                          mee als je in zijn kolom bent. De kolomkop opent de analyse ook. */}
-                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                        <a
-                          href={analyseHref(k.c.id)}
-                          className={`inline-flex items-center gap-1.5 text-sm font-medium transition-colors duration-[var(--duur-snel)] ease-merk hover:text-primary ${
-                            kolomHover === k.c.id ? "text-primary" : "text-ink-muted"
-                          }`}
-                        >
-                          Bekijk analyse
-                          <IconArrowRight className="h-3.5 w-3.5" />
-                        </a>
-                        {/* Rechtstreeks naar de Dataverantwoording, om per campagne snel iets weg te
-                            halen (−) of toe te voegen (+) voor de volgende analyse. Bewust subtiel (op
-                            verzoek): een kleine grijze tekstlink zonder rand, donkerder bij hover. Alleen
-                            als er een analyse is. */}
-                        {k.c.laatsteAnalyse && (
-                          <a
-                            href={verantwoordingHref(k.c.id)}
-                            data-tip="Bekijk per bron wat is meegenomen, en haal eraf of voeg toe voor de volgende analyse"
-                            className="text-meta text-ink-faint underline-offset-2 transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink hover:underline"
-                          >
-                            Dataverantwoording
-                          </a>
-                        )}
-                      </div>
+                      <AnalyseLinks k={k} actief={kolomHover === k.c.id} />
                     </td>
                   ))}
                 </tr>

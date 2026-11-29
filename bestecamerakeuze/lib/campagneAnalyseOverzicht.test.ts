@@ -3,9 +3,12 @@ import { test } from "node:test";
 import {
   filterOpOnline,
   isCampagneAnalyse,
+  leesWeergave,
   samenvatting,
+  sorteerOpWaarde,
   telOnline,
   tijdVoortgang,
+  volgendeSortering,
 } from "./campagneAnalyseOverzicht.ts";
 import { STANDAARD_OPZET_ID } from "./marketingAnalyse/types.ts";
 
@@ -91,4 +94,34 @@ test("samenvatting zonder enige analyse geeft null in plaats van nul", () => {
   assert.equal(s.besteedPct, null);
   assert.equal(s.bezoekers, null);
   assert.equal(s.leads, null);
+});
+
+test("leesWeergave: alleen horizontaal is horizontaal, de rest verticaal", () => {
+  assert.equal(leesWeergave("horizontaal"), "horizontaal");
+  assert.equal(leesWeergave("verticaal"), "verticaal");
+  assert.equal(leesWeergave(null), "verticaal");
+  assert.equal(leesWeergave("iets anders"), "verticaal");
+});
+
+test("volgendeSortering: af, op, weer uit; een andere kolom begint bij af", () => {
+  const a = volgendeSortering(null, "Uitgaven");
+  assert.deepEqual(a, { sleutel: "Uitgaven", richting: "af" });
+  const b = volgendeSortering(a, "Uitgaven");
+  assert.deepEqual(b, { sleutel: "Uitgaven", richting: "op" });
+  assert.equal(volgendeSortering(b, "Uitgaven"), null);
+  assert.deepEqual(volgendeSortering(b, "CTR"), { sleutel: "CTR", richting: "af" });
+});
+
+test("sorteerOpWaarde: zonder waarde altijd onderaan, gelijke waarden houden hun volgorde", () => {
+  const lijst = [
+    { id: "a", w: 10 },
+    { id: "b", w: null },
+    { id: "c", w: 30 },
+    { id: "d", w: 10 },
+    { id: "e", w: Number.NaN },
+  ];
+  const ids = (r: "af" | "op") => sorteerOpWaarde(lijst, (x) => x.w, r).map((x) => x.id).join("");
+  assert.equal(ids("af"), "cadbe");
+  assert.equal(ids("op"), "adcbe");
+  assert.deepEqual(lijst.map((x) => x.id).join(""), "abcde");
 });

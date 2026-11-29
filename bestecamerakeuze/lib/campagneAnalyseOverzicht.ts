@@ -103,3 +103,52 @@ export function samenvatting(campagnes: readonly SamenvattingInvoer[], vandaag: 
     leads: som(cijfers.map((o) => o.ga4Leads)),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Weergave: campagnes als kolommen (verticaal) of als rijen (horizontaal)
+// ---------------------------------------------------------------------------
+
+/**
+ * Verticaal = campagnes als kolommen naast elkaar, de cijfers als rijen (de standaard).
+ * Horizontaal = elke campagne één rij, de cijfers als kolommen (29 november 2026, op verzoek).
+ */
+export type Weergave = "verticaal" | "horizontaal";
+
+export const WEERGAVE_SLEUTEL = "campagne-analyse-weergave";
+
+/** Een opgeslagen keuze terug naar een weergave; alles wat geen geldige keuze is, is verticaal. */
+export function leesWeergave(waarde: string | null | undefined): Weergave {
+  return waarde === "horizontaal" ? "horizontaal" : "verticaal";
+}
+
+export type Sortering = { sleutel: string; richting: "af" | "op" } | null;
+
+/**
+ * Klik op een kolomkop: eerst hoog naar laag, dan laag naar hoog, dan weer de standaardvolgorde.
+ * Een andere kolom begint opnieuw bij hoog naar laag.
+ */
+export function volgendeSortering(huidig: Sortering, sleutel: string): Sortering {
+  if (!huidig || huidig.sleutel !== sleutel) return { sleutel, richting: "af" };
+  return huidig.richting === "af" ? { sleutel, richting: "op" } : null;
+}
+
+/**
+ * Sorteer op een getal. Zonder waarde (nog geen analyse, n.v.t.) altijd onderaan, in welke richting
+ * ook: een streepje is geen nul. Gelijke waarden houden hun volgorde (dus live eerst).
+ */
+export function sorteerOpWaarde<T>(
+  lijst: readonly T[],
+  waarde: (x: T) => number | null,
+  richting: "af" | "op",
+): T[] {
+  return lijst
+    .map((x, i) => ({ x, i, w: waarde(x) }))
+    .sort((a, b) => {
+      const aLeeg = a.w === null || !Number.isFinite(a.w);
+      const bLeeg = b.w === null || !Number.isFinite(b.w);
+      if (aLeeg || bLeeg) return aLeeg === bLeeg ? a.i - b.i : aLeeg ? 1 : -1;
+      const verschil = richting === "af" ? (b.w as number) - (a.w as number) : (a.w as number) - (b.w as number);
+      return verschil !== 0 ? verschil : a.i - b.i;
+    })
+    .map((r) => r.x);
+}
