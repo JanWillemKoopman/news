@@ -759,6 +759,7 @@ export const SEMANTIEK_BLOKKEN = [
   { sleutel: "instagram", naam: "Instagram (organisch)" },
   { sleutel: "linkedin_organisch", naam: "LinkedIn (organisch)" },
   { sleutel: "ga4", naam: "Google Analytics 4" },
+  { sleutel: "kanaalgroepering", naam: "Kanaalgroepering (GA4)" },
   { sleutel: "data_leads", naam: "Data leads (Syntec)" },
   { sleutel: "data_orders", naam: "Syntec orders" },
   { sleutel: "kanaalkosten", naam: "Extra kanaalkosten" },
