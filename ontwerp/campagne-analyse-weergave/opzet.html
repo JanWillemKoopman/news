@@ -1,0 +1,417 @@
+<title>Campagne analyse weergave</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: een nagebouwd scherm van Campagne analyse in de huisstijl van Udenhout, met rechtsboven de schakelaar
+   Verticaal / Horizontaal, en daaronder in het kort wat er verandert. Tokens gelijk aan app/globals.css. */
+:root {
+  --page: #f7f6f3;
+  --card: #ffffff;
+  --surface: #f6f4f0;
+  --tint: #fbfaf8;
+  --ink: #0f1115;
+  --ink-muted: color-mix(in srgb, var(--ink) 74%, transparent);
+  --ink-faint: color-mix(in srgb, var(--ink) 60%, transparent);
+  --line: rgba(15, 23, 42, 0.08);
+  --line-soft: color-mix(in srgb, var(--ink) 8%, transparent);
+  --primary: #003da5;
+  --positive: #15803d;
+  --negative: #b91c1c;
+  --orange: #ed6935;
+  --orange-dark: #c24e1b;
+  --open: #15803d;
+  --open-light: #dcfce7;
+  --closed: #9aa0a6;
+  --closed-light: #eef0f2;
+  --track: rgba(15, 23, 42, 0.08);
+  --fill: #19243b;
+  --note: #fff7e6;
+  --note-ink: #7a4b00;
+  --font: "TheSansB", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0f1115; --card: #171a20; --surface: #20242c; --tint: #1c2027; --ink: #eef0f3;
+    --line: rgba(255,255,255,0.10); --primary: #7fa6ff; --positive: #4ade80; --negative: #f87171;
+    --orange: #f59e6b; --orange-dark: #f8a77a; --open: #4ade80; --open-light: rgba(74,222,128,0.14);
+    --closed: #8a9099; --closed-light: rgba(255,255,255,0.08); --track: rgba(255,255,255,0.12); --fill: #dfe4ee;
+    --note: rgba(245,158,11,0.12); --note-ink: #f6c77a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #0f1115; --card: #171a20; --surface: #20242c; --tint: #1c2027; --ink: #eef0f3;
+  --line: rgba(255,255,255,0.10); --primary: #7fa6ff; --positive: #4ade80; --negative: #f87171;
+  --orange: #f59e6b; --orange-dark: #f8a77a; --open: #4ade80; --open-light: rgba(74,222,128,0.14);
+  --closed: #8a9099; --closed-light: rgba(255,255,255,0.08); --track: rgba(255,255,255,0.12); --fill: #dfe4ee;
+  --note: rgba(245,158,11,0.12); --note-ink: #f6c77a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--page); color: var(--ink); font-family: var(--font); font-size: 14px; }
+.wrap { max-width: 1680px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+.notitie { display: flex; gap: 10px; align-items: flex-start; background: var(--note); color: var(--note-ink); border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.5; }
+.notitie b { font-weight: 600; }
+
+/* Paginakop */
+.kop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.kop h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.kop p { margin: 6px 0 0; color: var(--ink-muted); max-width: 640px; line-height: 1.5; }
+.rechts { display: flex; align-items: center; gap: 10px; }
+.oog { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-muted); border: 1px solid var(--line); background: var(--card); }
+
+/* De nieuwe schakelaar */
+.schakel { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); font-weight: 500; }
+.segment { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.segment button { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 8px; padding: 6px 12px; background: transparent; color: var(--ink-muted); cursor: pointer; transition: background-color .15s, color .15s; }
+.segment button:hover { color: var(--ink); }
+.segment button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.segment button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.segment svg { width: 16px; height: 16px; }
+.wijs { position: relative; }
+.wijs::after { content: "Nieuw"; position: absolute; top: -9px; left: -10px; font-size: 10px; font-weight: 600; color: #fff; background: var(--primary); border-radius: 999px; padding: 1px 6px; }
+
+/* Filterbalk */
+.filterbalk { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 16px; }
+.aantal { display: flex; align-items: center; gap: 12px; }
+.aantal .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--surface); display: grid; place-items: center; color: var(--ink-muted); }
+.aantal b { display: block; font-weight: 600; font-size: 14px; }
+.aantal span { font-size: 12px; color: var(--ink-faint); }
+.filters { display: flex; flex-wrap: wrap; }
+.filter { padding: 4px 14px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; }
+.filter:first-child { border-left: 0; }
+.nep { font-size: 13px; color: var(--ink-muted); display: inline-flex; gap: 6px; align-items: center; }
+.mini-seg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--surface); }
+.mini-seg span { font-size: 13px; padding: 2px 10px; border-radius: 8px; color: var(--ink-muted); display: inline-flex; gap: 6px; align-items: center; }
+.mini-seg span.aan { background: var(--ink); color: var(--card); font-weight: 500; }
+.mini-seg i { font-style: normal; font-size: 12px; color: var(--ink-faint); }
+.mini-seg span.aan i { color: color-mix(in srgb, var(--card) 70%, transparent); }
+
+/* Paneel en tabellen */
+.paneel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.scroll { overflow-x: auto; }
+table { border-collapse: separate; border-spacing: 0; text-align: left; font-variant-numeric: tabular-nums; }
+th, td { vertical-align: top; }
+.sticky { position: sticky; left: 0; background: var(--card); z-index: 2; }
+.groepkop { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); font-weight: 500; }
+.groot { font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: -0.01em; }
+.leeg { color: color-mix(in srgb, var(--ink-faint) 60%, transparent); }
+.meta { font-size: 12px; line-height: 1.4; color: var(--ink-faint); }
+.meta.neg { color: var(--negative); } .meta.pos { color: var(--positive); }
+.cel { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.meter { position: relative; height: 6px; width: 100%; border-radius: 999px; background: var(--track); }
+.meter > i { display: block; height: 100%; border-radius: 999px; background: var(--fill); }
+.meter.neg > i { background: var(--negative); } .meter.pos > i { background: var(--positive); } .meter.warn > i { background: var(--orange); }
+.meter .verw { position: absolute; top: -7px; bottom: -3px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.meter .verw::before { content: ""; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid color-mix(in srgb, var(--ink) 60%, transparent); }
+.meter .verw::after { content: ""; width: 1px; flex: 1; background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.chip.on { background: var(--open-light); color: var(--positive); } .chip.on::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--open); }
+.chip.off { background: var(--closed-light); color: var(--ink-muted); } .chip.off::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--closed); }
+.pil { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pil.op { background: color-mix(in srgb, var(--positive) 10%, transparent); color: var(--positive); }
+.pil.snel { background: color-mix(in srgb, var(--negative) 10%, transparent); color: var(--negative); }
+.pil.traag { background: color-mix(in srgb, var(--orange) 12%, transparent); color: var(--orange-dark); }
+a.link { color: var(--ink-muted); text-decoration: none; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; }
+a.link:hover { color: var(--primary); }
+.na { font-size: 13px; color: var(--ink-faint); }
+
+/* Verticaal (zoals nu): campagnes als kolommen */
+.v th, .v td { border-left: 1px dashed var(--line-soft); }
+.v .lbl { width: 196px; min-width: 196px; border-left: 0; border-right: 1px solid var(--line-soft); padding: 20px; font-size: 13px; font-weight: 500; color: var(--ink-muted); border-bottom: 1px solid var(--line-soft); }
+.v .lbl.groep { border-bottom: 0; padding: 24px 20px 4px; }
+.v td.c { width: 280px; min-width: 280px; padding: 20px; border-bottom: 1px solid var(--line-soft); }
+.v td.g { border-bottom: 0; }
+.v .kk { padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 280px; font-weight: 400; }
+.v thead th { border-bottom: 1px solid var(--line); }
+.v .kk h3 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.35; min-height: 2.7em; }
+.v tr.hov td.c, .v th.hov, .v td.hov { background: color-mix(in srgb, var(--ink) 2.2%, var(--card)); }
+.subregel { font-size: 12px; color: var(--ink-muted); display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.rij2 { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-muted); gap: 8px; }
+
+/* Horizontaal (nieuw): campagnes als rijen */
+.h { width: 100%; min-width: 1500px; }
+.h tbody td:not(.sticky) .meta { max-width: 150px; }
+.h thead th { background: var(--card); }
+.h .gk th { padding: 16px 16px 4px; border-bottom: 0; }
+.h .gk th + th { border-left: 1px solid var(--line-soft); }
+.h .mk th { padding: 4px 16px 12px; font-size: 13px; font-weight: 500; color: var(--ink-muted); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.h .mk th.eerste { border-left: 1px solid var(--line-soft); }
+.h .mk th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+.h .mk th button:hover { color: var(--ink); }
+.h .mk th button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.h .mk th .pijl { opacity: .35; font-size: 11px; }
+.h .mk th.gesorteerd button { color: var(--ink); } .h .mk th.gesorteerd .pijl { opacity: 1; }
+.h th.camp { width: 280px; min-width: 280px; border-right: 1px solid var(--line-soft); vertical-align: bottom; }
+.h tbody td { padding: 16px 14px; border-bottom: 1px solid var(--line-soft); }
+.h tbody td.eerste { border-left: 1px solid var(--line-soft); }
+.h tbody td.sticky { border-right: 1px solid var(--line-soft); padding: 14px 16px; }
+.h tbody tr:last-child td { border-bottom: 0; }
+.h tbody tr.hov td { background: color-mix(in srgb, var(--ink) 2.2%, var(--card)); }
+.h .groot { font-size: 18px; }
+.h .cel { gap: 6px; }
+.h .meter { max-width: 160px; }
+.ck { display: flex; flex-direction: column; gap: 6px; }
+.ck .top { display: flex; gap: 8px; align-items: center; }
+.ck a.naam { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.ck a.naam:hover { color: var(--primary); }
+.ck .looptijd { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-faint); }
+.ck .looptijd .meter { width: 72px; height: 4px; }
+.h td.actie { white-space: nowrap; vertical-align: middle; }
+
+.weergave { transition: opacity .18s ease; }
+.weergave.wissel { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .weergave, .segment button { transition: none; } }
+
+/* Toelichting */
+.uitleg { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.uitleg section { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.uitleg h2 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+.uitleg ul { margin: 0; padding-left: 18px; color: var(--ink-muted); line-height: 1.6; font-size: 13px; }
+</style>
+
+<div class="wrap">
+  <div class="notitie" role="note">
+    <span aria-hidden="true">✎</span>
+    <span><b>Visuele opzet, nog geen code.</b> Voorbeeldcampagnes met verzonnen cijfers. Klik rechtsboven op <b>Horizontaal</b> en weer terug op <b>Verticaal</b> om te wisselen.</span>
+  </div>
+
+  <header class="kop">
+    <div>
+      <h1>Campagne analyse</h1>
+      <p>Alle campagne-analyses naast elkaar: uitgaven, bereik, leads en doel in één oogopslag. Klik op een campagne voor de volledige analyse.</p>
+    </div>
+    <div class="rechts">
+      <div class="schakel">
+        <span class="label" id="wl">Weergave</span>
+        <div class="segment wijs" role="group" aria-labelledby="wl">
+          <button type="button" id="knop-v" data-w="v" aria-pressed="true" data-tip="Campagnes als kolommen naast elkaar, cijfers als rijen">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="2.25" width="3.5" height="11.5" rx="1"/><rect x="6.25" y="2.25" width="3.5" height="11.5" rx="1"/><rect x="10.75" y="2.25" width="3.5" height="11.5" rx="1"/></svg>
+            Verticaal
+          </button>
+          <button type="button" id="knop-h" data-w="h" aria-pressed="false" data-tip="Campagnes als rijen onder elkaar, cijfers als kolommen">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.25" y="1.75" width="11.5" height="3.5" rx="1"/><rect x="2.25" y="6.25" width="11.5" height="3.5" rx="1"/><rect x="2.25" y="10.75" width="11.5" height="3.5" rx="1"/></svg>
+            Horizontaal
+          </button>
+        </div>
+      </div>
+      <span class="oog" aria-label="Thema kiezen (bestaand)" data-tip="Bestaande themaknop">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z"/><circle cx="10" cy="10" r="2.5"/></svg>
+      </span>
+    </div>
+  </header>
+
+  <div class="filterbalk">
+    <div class="aantal">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 6.5v3l8 3.5V3L2 6.5ZM10 5.5h2.5a1.5 1.5 0 0 1 0 5H10M4 10l1 4"/></svg></span>
+      <div><b id="aantal">6 campagnes</b><span>Alle campagnes</span></div>
+    </div>
+    <div class="filters">
+      <div class="filter"><span class="label">Bedrijf</span><span class="nep">Alle ▾</span></div>
+      <div class="filter"><span class="label">Merk</span><span class="nep">Alle ▾</span></div>
+      <div class="filter"><span class="label">Status</span>
+        <div class="mini-seg"><span class="aan">Alle <i>6</i></span><span>Online <i>4</i></span><span>Offline <i>2</i></span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="paneel" aria-label="Campagnes">
+    <div class="scroll weergave" id="weergave"></div>
+  </section>
+
+  <div class="uitleg">
+    <section>
+      <h2>De knop</h2>
+      <ul>
+        <li>Rechtsboven in de paginakop, links naast het oogje: een schakelaar met twee standen, <b>Verticaal</b> (zoals nu) en <b>Horizontaal</b>.</li>
+        <li>De gekozen stand is een vol vlak in de inktkleur, net als de andere schakelaars in de huisstijl.</li>
+        <li>De keuze wordt per browser onthouden. Verticaal blijft de standaard.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Horizontaal</h2>
+      <ul>
+        <li>Elke campagne is één rij. De cijfers staan als kolommen, gegroepeerd in Budget, Bereik, Leads en orders, Efficiëntie en Doel.</li>
+        <li>De campagnekolom blijft links staan bij horizontaal scrollen, met status, merk en looptijd.</li>
+        <li>Klik op een kolomkop om op dat cijfer te sorteren, bijvoorbeeld de hoogste kosten per lead bovenaan.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Wat gelijk blijft</h2>
+      <ul>
+        <li>Dezelfde cijfers, filters en hover-kaartjes. De twee standen tonen precies dezelfde gegevens.</li>
+        <li>Een klik op de campagnenaam opent de analyse. Bekijk analyse en Dataverantwoording staan aan het eind van de rij.</li>
+        <li>Valt de rij onder de muis zacht op, zoals nu de kolom.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+const C = [
+  { id: "a2", naam: "Audi A2 e-tron introductie", merk: "Audi", bedrijf: "Van den Udenhout", online: true, looptijd: "3 nov – 14 dec 2026", dag: 27, dagen: 42,
+    kosten: 14850, budget: 22000, ctr: 1.84, bezoekers: 6412, ga4: 118, ga4Soort: "Proefrit en offerte", syn: 96, ord: 11, klik: 9420, doel: 160, bron: "GA4", analyse: "Analyse v3 · 27 nov · tussentijds" },
+  { id: "polo", naam: "Volkswagen ID.Polo voorverkoop", merk: "Volkswagen", bedrijf: "Van den Udenhout", online: true, looptijd: "13 okt – 31 dec 2026", dag: 48, dagen: 80,
+    kosten: 31200, budget: 40000, ctr: 2.31, bezoekers: 15930, ga4: 402, ga4Soort: "Reservering", syn: 351, ord: 38, klik: 21870, doel: 500, bron: "Syntec", analyse: "Analyse v5 · 27 nov · tussentijds" },
+  { id: "elroq", naam: "Škoda Elroq private lease", merk: "Škoda", bedrijf: "Van den Udenhout", online: true, looptijd: "1 nov – 31 jan 2027", dag: 29, dagen: 92,
+    kosten: 4120, budget: 18000, ctr: 1.12, bezoekers: 2210, ga4: 31, ga4Soort: "Private lease", syn: 22, ord: 2, klik: 3150, doel: 150, bron: "GA4", analyse: "Analyse v2 · 27 nov · tussentijds" },
+  { id: "taycan", naam: "Porsche Taycan modeljaar 2027", merk: "Porsche", bedrijf: "Porsche Centrum Brabant", online: true, looptijd: "20 okt – 15 dec 2026", dag: 41, dagen: 57,
+    kosten: 9870, budget: 12000, ctr: 0.94, bezoekers: 3120, ga4: 46, ga4Soort: "Proefrit", syn: null, ord: null, klik: 4330, doel: 40, bron: "GA4", analyse: "Analyse v4 · 27 nov · tussentijds" },
+  { id: "raval", naam: "CUPRA Raval lancering", merk: "CUPRA", bedrijf: "Van den Udenhout", online: false, looptijd: "1 sep – 31 okt 2026", dag: null, dagen: 61,
+    kosten: 16420, budget: 16000, ctr: 1.67, bezoekers: 8940, ga4: 189, ga4Soort: "Proefrit en offerte", syn: 164, ord: 21, klik: 11280, doel: 180, bron: "GA4", analyse: "Analyse v6 · 3 nov", eind: true },
+  { id: "bentley", naam: "Bentley Bentayga winterevent", merk: "Bentley", bedrijf: "Bentley Maastricht", online: false, looptijd: "8 jan – 28 feb 2027", dag: null, dagen: 52,
+    kosten: null, budget: 6500, ctr: null, bezoekers: null, ga4: null, syn: null, ord: null, klik: null, doel: 12, bron: "GA4", analyse: null },
+];
+const VANDAAG_PCT = c => c.online && c.dag ? (c.dag / c.dagen) * 100 : (c.dag === null && c.kosten !== null ? 100 : 0);
+
+const nl = new Intl.NumberFormat("nl-NL");
+const eur0 = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const eur2 = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = n => nl.format(Math.round(n * 10) / 10) + "%";
+const leeg = '<span class="groot leeg">—</span>';
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+function afgeleid(c) {
+  const tijd = c.online ? (c.dag / c.dagen) * 100 : null;
+  const besteed = c.kosten !== null && c.budget ? (c.kosten / c.budget) * 100 : null;
+  let tempo = null;
+  if (besteed !== null && tijd !== null) tempo = besteed - tijd > 10 ? "snel" : tijd - besteed > 10 ? "traag" : "op";
+  if (besteed !== null && besteed > 100) tempo = "snel";
+  const leads = c.bron === "Syntec" ? c.syn : c.ga4;
+  const gehaald = leads !== null && c.doel ? (leads / c.doel) * 100 : null;
+  return {
+    tijd, besteed, tempo, leads, gehaald,
+    kpk: c.kosten !== null && c.klik ? c.kosten / c.klik : null,
+    kpl: c.kosten !== null && c.ga4 ? c.kosten / c.ga4 : null,
+  };
+}
+C.forEach(c => (c.a = afgeleid(c)));
+
+const TEMPO = { op: ["op", "✓", "Op schema"], snel: ["snel", "↑", "Sneller dan de looptijd"], traag: ["traag", "↓", "Achter op de looptijd"] };
+function meter(p, toon, verw) {
+  const k = Math.min(100, Math.max(0, p));
+  return `<div class="meter ${toon || ""}" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${k}%"></i>${verw != null ? `<span class="verw" style="left:${Math.min(100, verw)}%"></span>` : ""}</div>`;
+}
+const chip = on => on ? '<span class="chip on">Online</span>' : '<span class="chip off">Offline</span>';
+
+/* Eén renderer per cijfer, gebruikt door beide weergaven: zo tonen ze altijd hetzelfde. */
+const METRIEKEN = [
+  { groep: "Budget", id: "uitgaven", label: "Uitgaven", waarde: c => c.kosten, cel: (c, a, kort) => {
+      const boven = a.besteed !== null && a.besteed > 100;
+      const toon = boven || a.tempo === "snel" ? "neg" : a.tempo === "traag" ? "warn" : "";
+      const t = a.tempo ? TEMPO[boven ? "snel" : a.tempo] : null;
+      return `<div class="cel">${c.kosten !== null ? `<span class="groot" ${boven ? 'style="color:var(--negative)"' : ""}>${eur0.format(c.kosten)}</span>` : leeg}
+        ${a.besteed !== null ? meter(a.besteed, toon, a.tijd) : ""}
+        <span class="meta ${boven ? "neg" : ""}">${a.besteed !== null ? `${pct(a.besteed)} van ${eur0.format(c.budget)}` : `Budget ${eur0.format(c.budget)}`}${a.tijd !== null && a.besteed !== null && !kort ? ` · ▾ verwacht ${Math.round(a.tijd)}%` : ""}</span>
+        ${t ? `<span class="pil ${t[0]}"><span aria-hidden="true">${t[1]}</span>${kort ? t[2].replace(" dan de looptijd", "").replace(" op de looptijd", "") : t[2]}</span>` : ""}</div>`;
+  } },
+  { groep: "Bereik", id: "ctr", label: "CTR", waarde: c => c.ctr, cel: c => `<div class="cel">${c.ctr !== null ? `<span class="groot">${pct(c.ctr)}</span>` : leeg}<span class="meta">Google, Meta en LinkedIn</span></div>` },
+  { groep: "Bereik", id: "bezoekers", label: "Bezoekers", waarde: c => c.bezoekers, cel: c => `<div class="cel">${c.bezoekers !== null ? `<span class="groot">${nl.format(c.bezoekers)}</span>` : leeg}<span class="meta">Op de campagnepagina</span></div>` },
+  { groep: "Leads en orders", id: "ga4", label: "Google Analytics", waarde: c => c.ga4, cel: c => `<div class="cel">${c.ga4 !== null ? `<span class="groot">${nl.format(c.ga4)}</span>` : leeg}<span class="meta">${c.ga4Soort || "Leads"}</span></div>` },
+  { groep: "Leads en orders", id: "syn", label: "Syntec internet", waarde: c => c.syn, cel: c => c.syn === null && c.bedrijf !== "Van den Udenhout" ? `<div class="cel"><span class="na">n.v.t.</span><span class="meta">Geen Syntec-data</span></div>` : `<div class="cel">${c.syn !== null ? `<span class="groot">${nl.format(c.syn)}</span>` : leeg}<span class="meta">Internetleads</span></div>` },
+  { groep: "Leads en orders", id: "ord", label: "Syntec orders", waarde: c => c.ord, cel: c => c.ord === null && c.bedrijf !== "Van den Udenhout" ? `<div class="cel"><span class="na">n.v.t.</span><span class="meta">Geen Syntec-data</span></div>` : `<div class="cel">${c.ord !== null ? `<span class="groot">${nl.format(c.ord)}</span>` : leeg}<span class="meta">Orders</span></div>` },
+  { groep: "Efficiëntie", id: "kpk", label: "Kosten per klik", waarde: c => c.a.kpk, cel: (c, a) => `<div class="cel">${a.kpk !== null ? `<span class="groot">${eur2.format(a.kpk)}</span>` : leeg}<span class="meta">Mediakosten ÷ klikken</span></div>` },
+  { groep: "Efficiëntie", id: "kpl", label: "Kosten per lead", waarde: c => c.a.kpl, cel: (c, a) => `<div class="cel">${a.kpl !== null ? `<span class="groot">${eur2.format(a.kpl)}</span>` : leeg}<span class="meta">${a.kpl !== null ? "Per lead · GA4" : "Mediakosten ÷ leads"}</span></div>` },
+  { groep: "Doel", id: "doel", label: "Doel leads", waarde: c => c.a.gehaald, cel: (c, a) => {
+      const gehaald = a.gehaald !== null && a.gehaald >= 100;
+      const achter = !gehaald && a.gehaald !== null && a.tijd !== null && a.tijd - a.gehaald > 10;
+      return `<div class="cel">${a.gehaald !== null ? `<span class="groot" ${gehaald ? 'style="color:var(--positive)"' : ""}>${pct(a.gehaald)}</span>` : leeg}
+        ${a.gehaald !== null ? meter(a.gehaald, gehaald ? "pos" : achter ? "warn" : "") : ""}
+        <span class="meta ${gehaald ? "pos" : ""}">${a.gehaald !== null ? `${nl.format(a.leads)} van ${nl.format(c.doel)} leads · ${c.bron}` : `Doel ${nl.format(c.doel)} leads · nog niet gemeten`}</span></div>`;
+  } },
+];
+const GROEPEN = [...new Set(METRIEKEN.map(m => m.groep))];
+const pijl = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+const acties = c => `<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><a class="link" href="#" onclick="return false">Bekijk analyse ${pijl}</a>${c.analyse ? '<a class="link meta" style="font-weight:400" href="#" onclick="return false">Dataverantwoording</a>' : ""}</div>`;
+
+function verticaal(lijst) {
+  let h = `<table class="v"><thead><tr><th class="lbl sticky groepkop" style="border-bottom:1px solid var(--line)">Campagne</th>`;
+  lijst.forEach(c => {
+    h += `<th data-k="${c.id}" style="padding:0"><div class="kk">
+      <div>${chip(c.online)}</div>
+      <div><h3>${esc(c.naam)}</h3><div class="subregel"><span>${c.merk}</span><span aria-hidden="true">·</span><span>${c.bedrijf}</span></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="rij2"><span>${c.looptijd}</span>${c.online ? `<span style="color:var(--ink-faint)">dag ${c.dag} van ${c.dagen}</span>` : ""}</div>${c.online ? meter(c.a.tijd) : c.kosten !== null ? meter(100) : ""}</div>
+      <div class="meta">${c.analyse ? esc(c.analyse) : "Nog niet geanalyseerd"}${c.eind ? ' <span class="pil op" style="margin-left:4px">Eindevaluatie</span>' : ""}</div>
+    </div></th>`;
+  });
+  h += `</tr></thead><tbody>`;
+  GROEPEN.forEach(g => {
+    h += `<tr><th class="lbl groep sticky groepkop">${g}</th>${lijst.map(c => `<td class="c g" data-k="${c.id}"></td>`).join("")}</tr>`;
+    METRIEKEN.filter(m => m.groep === g).forEach(m => {
+      h += `<tr><th class="lbl sticky" scope="row">${m.label}</th>${lijst.map(c => `<td class="c" data-k="${c.id}">${m.cel(c, c.a, false)}</td>`).join("")}</tr>`;
+    });
+  });
+  h += `<tr><th class="lbl sticky" style="border-bottom:0"></th>${lijst.map(c => `<td class="c" data-k="${c.id}" style="border-bottom:0">${acties(c)}</td>`).join("")}</tr>`;
+  return h + `</tbody></table>`;
+}
+
+let sortering = { id: null, af: true };
+function horizontaal(lijst) {
+  if (sortering.id) {
+    const m = METRIEKEN.find(x => x.id === sortering.id);
+    lijst = [...lijst].sort((x, y) => {
+      const a = m.waarde(x), b = m.waarde(y);
+      if (a === null && b === null) return 0; if (a === null) return 1; if (b === null) return -1;
+      return sortering.af ? b - a : a - b;
+    });
+  }
+  let h = `<table class="h"><thead><tr class="gk"><th class="camp sticky groepkop" rowspan="2" style="padding:16px;border-bottom:1px solid var(--line)">Campagne</th>`;
+  GROEPEN.forEach(g => { h += `<th class="groepkop" colspan="${METRIEKEN.filter(m => m.groep === g).length}">${g}</th>`; });
+  h += `<th rowspan="2" style="border-bottom:1px solid var(--line);border-left:1px solid var(--line-soft)"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Analyse</span></th></tr><tr class="mk">`;
+  GROEPEN.forEach(g => METRIEKEN.filter(m => m.groep === g).forEach((m, i) => {
+    const s = sortering.id === m.id;
+    h += `<th class="${i === 0 ? "eerste" : ""} ${s ? "gesorteerd" : ""}" aria-sort="${s ? (sortering.af ? "descending" : "ascending") : "none"}"><button type="button" data-sort="${m.id}">${m.label}<span class="pijl" aria-hidden="true">${s ? (sortering.af ? "▼" : "▲") : "↕"}</span></button></th>`;
+  }));
+  h += `</tr></thead><tbody>`;
+  lijst.forEach(c => {
+    h += `<tr data-k="${c.id}"><td class="sticky"><div class="ck">
+      <div class="top">${chip(c.online)}<span class="meta">${c.merk} · ${c.bedrijf}</span></div>
+      <a class="naam" href="#" onclick="return false">${esc(c.naam)}</a>
+      <div class="looptijd"><span>${c.looptijd}</span>${c.online ? `${meter(c.a.tijd)}<span>dag ${c.dag}/${c.dagen}</span>` : ""}</div>
+      <div class="meta">${c.analyse ? esc(c.analyse) : "Nog niet geanalyseerd"}${c.eind ? ' <span class="pil op" style="margin-left:4px">Eindevaluatie</span>' : ""}</div>
+    </div></td>`;
+    GROEPEN.forEach(g => METRIEKEN.filter(m => m.groep === g).forEach((m, i) => {
+      h += `<td class="${i === 0 ? "eerste" : ""}">${m.cel(c, c.a, true)}</td>`;
+    }));
+    h += `<td class="actie eerste">${acties(c)}</td></tr>`;
+  });
+  return h + `</tbody></table>`;
+}
+
+const doos = document.getElementById("weergave");
+let weergave = "v";
+try { const w = localStorage.getItem("campagne-analyse-weergave"); if (w === "h" || w === "v") weergave = w; } catch (e) {}
+
+function teken() {
+  doos.innerHTML = weergave === "v" ? verticaal(C) : horizontaal(C);
+  document.querySelectorAll(".segment button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.w === weergave)));
+}
+function kies(w) {
+  if (w === weergave) return;
+  weergave = w;
+  try { localStorage.setItem("campagne-analyse-weergave", w); } catch (e) {}
+  const stil = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (stil) return teken();
+  doos.classList.add("wissel");
+  setTimeout(() => { teken(); doos.scrollLeft = 0; doos.classList.remove("wissel"); }, 160);
+}
+document.querySelectorAll(".segment button").forEach(b => b.addEventListener("click", () => kies(b.dataset.w)));
+
+doos.addEventListener("click", e => {
+  const b = e.target.closest("[data-sort]");
+  if (!b) return;
+  const id = b.dataset.sort;
+  sortering = sortering.id === id ? (sortering.af ? { id, af: false } : { id: null, af: true }) : { id, af: true };
+  teken();
+});
+/* Zacht oplichten: de kolom in Verticaal, de rij in Horizontaal. */
+doos.addEventListener("mouseover", e => {
+  const el = e.target.closest("[data-k]");
+  doos.querySelectorAll(".hov").forEach(x => x.classList.remove("hov"));
+  if (!el) return;
+  if (weergave === "v") doos.querySelectorAll(`[data-k="${el.dataset.k}"]`).forEach(x => x.classList.add("hov"));
+  else el.classList.add("hov");
+});
+doos.addEventListener("mouseleave", () => doos.querySelectorAll(".hov").forEach(x => x.classList.remove("hov")));
+teken();
+</script>
