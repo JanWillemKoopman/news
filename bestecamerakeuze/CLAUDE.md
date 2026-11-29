@@ -2168,6 +2168,12 @@ de sidebar en bovenaan de groep Campagnes op het startscherm.
   Campagne analyse; na Aanmaken staat hij meteen als kolom in de tabel (nog zonder analyse) en loopt hij verder mee
   zoals elke campagne-analyse. De keuzelijst Bedrijf komt uit de semantic layer, net als op Marketing analyse.
 
+- **Balk "Voorgestelde campagne analyses" bovenaan** (verzoek van de eigenaar, 29 november 2026): dezelfde
+  `VoorstellenBalk` als op Marketing analyse, boven de filterbalk (ook als er nog geen campagnes zijn), standaard
+  ingeklapt. Zelfde bron (`GET /api/marketing-analyse/voorstellen`) en hetzelfde gedrag: Negeren/terugzetten met
+  melding en "Ongedaan maken"; Toevoegen opent de zijbalk van de plusknop met het voorstel ingevuld, en na Aanmaken
+  verdwijnt het voorstel uit de balk en staat de campagne als kolom in de tabel.
+
 - **Bron**: `GET /api/marketing-analyse` en `overzichtCijfers`, dus dezelfde getallen als het overzicht in
   Marketing analyse. Alleen opzetten met formulier `campagne` (`isCampagneAnalyse`, gedeeld met Campagne timeline).
 - **Kolomkop** = link naar de analyse (`/?tab=marketing-analyse&analyse=<id>`): status (Online/Offline), naam,

@@ -7,6 +7,8 @@ import Inlogprompt from "@/components/Inlogprompt";
 import { getBrandLogo } from "@/components/brandLogos";
 import { IconArrowDown, IconArrowRight, IconArrowUp, IconCheck, IconPlus } from "@/components/icons";
 import CampagneZijbalk from "@/components/marketingAnalyse/CampagneZijbalk";
+import VoorstellenBalk from "@/components/marketingAnalyse/VoorstellenBalk";
+import { toonMelding } from "@/lib/meldingen";
 import HoverKaart from "@/components/campagneAnalyse/HoverKaart";
 import {
   analyseDatumLabel,
@@ -47,7 +49,7 @@ import {
   type OverzichtCijfers,
 } from "@/lib/marketingAnalyse/rekenen";
 import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
-import type { MaCampagne, MaOpzet, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
+import type { MaCampagne, MaOpzet, MaOverzichtRegel, MaVoorstel, MaZoekronde } from "@/lib/marketingAnalyse/types";
 import { kostenPer, leesUitsplitsing } from "@/lib/marketingAnalyse/uitsplitsing";
 import { SkeletTabel } from "@/components/Skelet";
 
@@ -548,13 +550,16 @@ function OnlineSchakelaar({
 // De pagina
 // ---------------------------------------------------------------------------
 
+type Voorstellen = { open: MaVoorstel[]; genegeerd: MaVoorstel[]; laatsteZoekronde: MaZoekronde | null };
+
 /**
  * Campagnes → Campagne analyse: de Campagne analyses uit Marketing analyse als campagnes
  * naast elkaar (kolommen) met de cijfers uit de laatste analyse als rijen, zoals het tabblad
  * Campagnes. Alleen lezen: geen briefing bewerken, geen planning, e-mailinstellingen of nieuwe
  * analyse — dat blijft in Marketing analyse. Een klik op de kop van een campagne opent de
  * volledige analyse. Dezelfde bron en dezelfde cijfers (`overzichtCijfers`) als het overzicht
- * in Marketing analyse.
+ * in Marketing analyse. Bovenaan staat dezelfde balk "Voorgestelde campagne analyses" als op
+ * Marketing analyse (`VoorstellenBalk`); Toevoegen opent de briefing met het voorstel ingevuld.
  */
 export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const [regels, setRegels] = useState<MaOverzichtRegel[] | null>(null);
@@ -565,6 +570,11 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const [onlineFilter, setOnlineFilter] = useState<OnlineFilter | null>(null);
   // De plusknop rechtsonder: een nieuwe briefing, altijd een Campagne analyse (zie CampagneZijbalk).
   const [nieuwOpen, setNieuwOpen] = useState(false);
+  // De balk "Voorgestelde campagne analyses", dezelfde als op Marketing analyse. Toevoegen opent de
+  // plusknop-zijbalk met het voorstel ingevuld.
+  const [voorstellen, setVoorstellen] = useState<Voorstellen | null>(null);
+  const [voorstelBezig, setVoorstelBezig] = useState<Set<string>>(new Set());
+  const [voorstel, setVoorstel] = useState<MaVoorstel | null>(null);
   // Ontwerp 2 "Uitschuiflabel": rond in rust, schuift bij hover open tot een pil met tekst. Bij het
   // laden laat hij zijn tekst één keer even zien, zodat duidelijk is waar de knop voor is.
   const [labelPiek, setLabelPiek] = useState(false);
@@ -600,6 +610,13 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
         setFout(null);
       })
       .catch((err) => setFout(err instanceof Error ? err.message : String(err)));
+    // De voorgestelde analyses staan los: lukt dat niet, dan staat de balk er gewoon niet.
+    fetch("/api/marketing-analyse/voorstellen")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Voorstellen | null) => {
+        if (data) setVoorstellen({ open: data.open ?? [], genegeerd: data.genegeerd ?? [], laatsteZoekronde: data.laatsteZoekronde ?? null });
+      })
+      .catch(() => {});
     // De keuzelijst Bedrijf in de briefing komt uit de semantic layer, net als op Marketing analyse.
     fetch("/api/marketing-analyse/semantiek")
       .then((res) => (res.ok ? res.json() : null))
@@ -616,6 +633,52 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
       { ...c, laatsteAnalyse: null, aantalAnalyses: 0, aantalVolgers: 0 },
       ...(lijst ?? []).filter((x) => x.id !== c.id),
     ]);
+  }
+
+  /** Negeren of terugzetten: meteen in beeld, terug als het niet lukt (zoals op Marketing analyse). */
+  async function zetVoorstel(v: MaVoorstel, actie: "negeren" | "terugzetten") {
+    const vorige = voorstellen;
+    setVoorstelBezig((s) => new Set(s).add(v.id));
+    setVoorstellen((h) => {
+      if (!h) return h;
+      const open = h.open.filter((x) => x.id !== v.id);
+      const genegeerd = h.genegeerd.filter((x) => x.id !== v.id);
+      return actie === "negeren"
+        ? { ...h, open, genegeerd: [{ ...v, status: "genegeerd" }, ...genegeerd] }
+        : { ...h, open: [{ ...v, status: "open" }, ...open], genegeerd };
+    });
+    try {
+      const res = await fetch(`/api/marketing-analyse/voorstellen?id=${encodeURIComponent(v.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actie }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { fout?: string };
+      if (!res.ok) throw new Error(data.fout ?? "Kon het voorstel niet aanpassen.");
+      toonMelding(
+        actie === "negeren"
+          ? {
+              titel: "Voorstel genegeerd",
+              regel: v.naam,
+              actie: { label: "Ongedaan maken", onClick: () => zetVoorstel({ ...v, status: "genegeerd" }, "terugzetten") },
+            }
+          : { titel: "Voorstel teruggezet", regel: v.naam },
+      );
+    } catch (err) {
+      setVoorstellen(vorige);
+      toonMelding({ titel: "Voorstel niet aangepast", regel: err instanceof Error ? err.message : String(err), soort: "fout" });
+    } finally {
+      setVoorstelBezig((s) => {
+        const n = new Set(s);
+        n.delete(v.id);
+        return n;
+      });
+    }
+  }
+
+  function sluitZijbalk() {
+    setNieuwOpen(false);
+    setVoorstel(null);
   }
 
   // De plusknop staat op dezelfde plek als op de andere tabbladen (fixed rechtsonder). Hij staat in
@@ -638,18 +701,39 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           Nieuwe campagne-analyse
         </span>
       </button>
-      {nieuwOpen && (
+      {(nieuwOpen || voorstel) && (
         <CampagneZijbalk
+          key={voorstel?.id ?? "nieuw"}
           campagne={null}
+          voorstel={voorstel}
           opzetten={opzetten}
           bedrijven={bedrijven}
           isEigenaar={isEigenaar}
-          onClose={() => setNieuwOpen(false)}
-          onOpgeslagen={toegevoegd}
+          onClose={sluitZijbalk}
+          onOpgeslagen={(c) => {
+            toegevoegd(c);
+            const uit = voorstel?.id;
+            if (uit) setVoorstellen((h) => (h ? { ...h, open: h.open.filter((x) => x.id !== uit) } : h));
+          }}
           onVerwijderd={() => {}}
         />
       )}
     </>
+  );
+
+  const balk = voorstellen && (
+    <VoorstellenBalk
+      open={voorstellen.open}
+      genegeerd={voorstellen.genegeerd}
+      laatsteZoekronde={voorstellen.laatsteZoekronde}
+      bezig={voorstelBezig}
+      onToevoegen={(v) => {
+        setNieuwOpen(false);
+        setVoorstel(v);
+      }}
+      onNegeren={(v) => zetVoorstel(v, "negeren")}
+      onTerugzetten={(v) => zetVoorstel(v, "terugzetten")}
+    />
   );
 
   const campagnes = useMemo(() => {
@@ -719,14 +803,17 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
 
   if (campagnes.length === 0) {
     return (
-      <div className="rounded-panel border border-line bg-card px-5 py-6 shadow-subtle">
-        <p className="text-sm text-ink-muted">
-          Er zijn nog geen campagne-analyses. Maak er een aan met de plusknop rechtsonder.
-        </p>
-        <a href="/?tab=marketing-analyse" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
-          Naar Marketing analyse
-        </a>
-        {nieuw}
+      <div className="flex flex-col gap-5">
+        {balk}
+        <div className="rounded-panel border border-line bg-card px-5 py-6 shadow-subtle">
+          <p className="text-sm text-ink-muted">
+            Er zijn nog geen campagne-analyses. Maak er een aan met de plusknop rechtsonder.
+          </p>
+          <a href="/?tab=marketing-analyse" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+            Naar Marketing analyse
+          </a>
+          {nieuw}
+        </div>
       </div>
     );
   }
@@ -745,6 +832,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
 
   return (
     <div className="flex flex-col gap-5">
+      {balk}
       <FilterBar
         totalCount={campagnes.length}
         filteredCount={kolommen.length}
