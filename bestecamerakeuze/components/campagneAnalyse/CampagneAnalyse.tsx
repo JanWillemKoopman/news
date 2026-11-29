@@ -32,6 +32,7 @@ import {
   kaartSyntecOrders,
   kaartUitgaven,
   kaartAlleLeadEvents,
+  kaartFrequentie,
   kaartVertoningen,
   type Kaart,
   type KaartBron,
@@ -75,7 +76,14 @@ import {
 } from "@/lib/marketingAnalyse/rekenen";
 import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
 import type { MaCampagne, MaOpzet, MaOverzichtRegel, MaVoorstel, MaZoekronde } from "@/lib/marketingAnalyse/types";
-import { aandeel, kostenPer, leesUitsplitsing, prognoseBijHuidigTempo, vergelijkNaam } from "@/lib/marketingAnalyse/uitsplitsing";
+import {
+  aandeel,
+  frequentieUit,
+  kostenPer,
+  leesUitsplitsing,
+  prognoseBijHuidigTempo,
+  vergelijkNaam,
+} from "@/lib/marketingAnalyse/uitsplitsing";
 import { SkeletTabel } from "@/components/Skelet";
 
 const LABELKOLOM = 196;
@@ -742,6 +750,35 @@ const RIJ_VERTONINGEN: Rij = {
   },
 };
 
+const RIJ_FREQUENTIE: Rij = {
+  label: "Frequentie",
+  standaard: false,
+  uitleg:
+    "Hoe vaak iemand gemiddeld een advertentie zag: vertoningen ÷ unieke mensen, gewogen over Google Ads, Meta Ads en LinkedIn Ads. Per platform bij de mouse-over.",
+  waarde: (k) => (k.geanalyseerd ? (frequentieUit(k.kaartBron.u.bereik, k.kaartBron.k?.vertoningenAds)?.gemiddeld ?? null) : null),
+  render: ({ geanalyseerd, kaartBron }) => {
+    const f = geanalyseerd ? frequentieUit(kaartBron.u.bereik, kaartBron.k?.vertoningenAds) : null;
+    return (
+      <Cel kaart={kaartFrequentie(kaartBron)}>
+        {f ? (
+          <Groot>
+            {new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(f.gemiddeld)}×
+          </Groot>
+        ) : (
+          <Leeg />
+        )}
+        <Meta>
+          {f
+            ? `Per persoon · ${f.perPlatform.length === 1 ? f.perPlatform[0].naam : `${f.perPlatform.length} platforms`}`
+            : geanalyseerd
+              ? "Bij de volgende analyse"
+              : "Per persoon"}
+        </Meta>
+      </Cel>
+    );
+  },
+};
+
 const RIJ_ALLE_LEAD_EVENTS: Rij = {
   label: "Alle lead-events",
   standaard: false,
@@ -951,6 +988,7 @@ const GROEPEN: Groep[] = [
         ),
       },
       ...PLATFORMS.map(ctrPlatform),
+      RIJ_FREQUENTIE,
       {
         label: "Bezoekers",
         waarde: (k) => alsGeanalyseerd(k, k.o.bezoekers),

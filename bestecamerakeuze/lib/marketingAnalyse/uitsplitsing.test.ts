@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aandeel, kostenPer, leesUitsplitsing, prognoseBijHuidigTempo, vergelijkNaam } from "./uitsplitsing.ts";
+import { aandeel, frequentieUit, kostenPer, leesUitsplitsing, prognoseBijHuidigTempo, vergelijkNaam } from "./uitsplitsing.ts";
 import type { MaKerncijfers } from "./types.ts";
 
 /** De cijfers van Audi A2 (versie 5), met de uitsplitsing zoals de analyse hem hoort mee te geven. */
@@ -136,4 +136,38 @@ test("aandeel, kostenPer en prognoseBijHuidigTempo", () => {
   // Te kort bezig om iets te zeggen.
   assert.equal(prognoseBijHuidigTempo(5, 2, 30), null);
   assert.equal(prognoseBijHuidigTempo(5, null, 30), null);
+});
+
+test("bereik: alleen kloppende regels, anders valt het blok weg", () => {
+  const met = (bereik: unknown) => leesUitsplitsing(audi({ uitsplitsing: { ...audi().uitsplitsing, bereik } as never })).bereik;
+  const goed = [
+    { naam: "Meta Ads", vertoningen: 191674, bereik: 80000 },
+    { naam: "Google Ads", vertoningen: 150000, bereik: 43987, toelichting: "zonder Search en Performance Max" },
+  ];
+  assert.equal(met(goed)?.length, 2);
+  assert.equal(met(goed)?.[1].toelichting, "zonder Search en Performance Max");
+  // Meer mensen dan vertoningen, nul bereik, of meer vertoningen dan het platform heeft: weg.
+  assert.equal(met([{ naam: "Meta Ads", vertoningen: 100, bereik: 200 }]), null);
+  assert.equal(met([{ naam: "Meta Ads", vertoningen: 100, bereik: 0 }]), null);
+  assert.equal(met([{ naam: "Meta Ads", vertoningen: 191675, bereik: 80000 }]), null);
+  assert.equal(met([goed[0], goed[0]]), null);
+  assert.equal(met(undefined), null);
+});
+
+test("frequentieUit: gewogen over de platforms, met per platform en de dekking", () => {
+  const f = frequentieUit(
+    [
+      { naam: "Meta Ads", vertoningen: 69480, bereik: 32385 },
+      { naam: "Google Ads", vertoningen: 158064, bereik: 43987, toelichting: "alleen Demand Gen" },
+    ],
+    300000,
+  );
+  assert.ok(f);
+  assert.equal(Math.round(f.gemiddeld * 1000) / 1000, Math.round((227544 / 76372) * 1000) / 1000);
+  assert.deepEqual(f.perPlatform.map((p) => p.naam), ["Google Ads", "Meta Ads"]);
+  assert.equal(Math.round(f.perPlatform[1].frequentie * 100) / 100, 2.15);
+  assert.equal(Math.round(f.dekking ?? 0), 76);
+  assert.equal(frequentieUit(null, 10), null);
+  assert.equal(frequentieUit([], 10), null);
+  assert.equal(frequentieUit([{ naam: "Meta Ads", vertoningen: 10, bereik: 5 }], null)?.dekking, null);
 });

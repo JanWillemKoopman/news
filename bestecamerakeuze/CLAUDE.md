@@ -2192,7 +2192,7 @@ de sidebar en bovenaan de groep Campagnes op het startscherm.
 - **Extra kolommen** (29 november 2026, door de eigenaar gekozen; **standaard verborgen**, `standaard: false`),
   allemaal uit dezelfde analyse, geen nieuwe data: **Modellen** (nieuwe groep Briefing, uit de briefing),
   **Uitgaven Google Ads / Meta Ads / LinkedIn Ads** en **Prognose uitgaven** (Budget), **Vertoningen** met de
-  uitsplitsing betaald en organisch (balk in twee delen, `vertoningenVerdeling`: organisch = `vertoningen` −
+  uitsplitsing betaald en organisch, **Frequentie** (zie hieronder) (balk in twee delen, `vertoningenVerdeling`: organisch = `vertoningen` −
   `vertoningenAds`) en **CTR Google Ads / Meta Ads / LinkedIn Ads** (Bereik), **Alle lead-events** (Leads en orders),
   **CPM** en **Kosten per bezoeker** (Efficiëntie) en **Prognose leads** (Doel).
   - **Alle lead-events zegt duidelijk wat niet in Doel leads telt** (verzoek van de eigenaar): onder het getal "x in
@@ -2204,6 +2204,17 @@ de sidebar en bovenaan de groep Campagnes op het startscherm.
     ingezet" (en sorteert als € 0).
   - De prognoses zijn dezelfde rechte lijn als in de hover-kaartjes (`prognoseBijHuidigTempo` over de dagen t/m de
     dag vóór de analyse, pas vanaf drie dagen); na de einddatum het eindcijfer met "looptijd voorbij".
+  - **Frequentie** (29 november 2026, op verzoek; groep Bereik, ook standaard verborgen): hoe vaak iemand
+    gemiddeld een advertentie zag. **Gewogen gemiddelde** (keuze van de eigenaar): alle vertoningen ÷ alle unieke
+    mensen over de platforms met bereik (`frequentieUit` in `uitsplitsing.ts`, getest); per platform in de
+    mouse-over (`kaartFrequentie`). Wie op twee platforms zat telt als twee mensen, dus het echte gemiddelde ligt
+    iets hoger; dat staat in het kaartje, net als welk deel van de vertoningen erin zit (Google Ads levert geen
+    bereik voor Search en Performance Max; Google en LinkedIn hooguit 92 dagen). **Dit is geen terugkeer van het
+    dagbereik** (zie Kanalen: bereik nooit over dagen optellen): de analyse vraagt het bereik per platform over de
+    hele periode in één keer op, zonder `date`, en levert het in `kerncijfers.uitsplitsing.bereik`
+    (`MaUitsplitsingBereik`; skill `marketing-analyse`, "Uitsplitsing voor de hover"). `leesBereik` controleert
+    het (bereik > 0, niet meer mensen dan vertoningen, niet meer vertoningen dan het platform heeft), anders valt
+    het blok weg. Bestaande analyses krijgen het bij hun volgende versie; tot dan "Bij de volgende analyse".
   - Bewust níet opgenomen: kosten per Syntec-order of orders per lead (Syntec telt alle orders voor merk en model,
     niet alleen die van de campagne) en bereik (zie Kanalen).
 - **Balk "Voorgestelde campagne analyses" bovenaan** (verzoek van de eigenaar, 29 november 2026): dezelfde

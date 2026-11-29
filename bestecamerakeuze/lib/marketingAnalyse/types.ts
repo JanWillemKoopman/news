@@ -238,6 +238,22 @@ export interface MaUitsplitsingPlatform {
   klikken: number | null;
 }
 
+/**
+ * Het bereik van één advertentieplatform over de hele periode in één opvraging (unieke mensen, niet per
+ * dag opgeteld), voor de frequentie (29 november 2026). `vertoningen` zijn alleen de vertoningen van de
+ * campagnes waarvan het platform het bereik levert (Google Ads niet bij Search en Performance Max), dus
+ * hoogstens de vertoningen van dat platform in `platforms`.
+ */
+export interface MaUitsplitsingBereik {
+  /** "Google Ads", "Meta Ads" of "LinkedIn Ads", net als in `platforms`. */
+  naam: string;
+  vertoningen: number;
+  /** Unieke mensen (Meta `reach`, Google `unique_users`, LinkedIn `approximate_unique_impressions`). */
+  bereik: number;
+  /** Wat er niet in zit of anders is, in gewone taal ("zonder Search en Performance Max"). */
+  toelichting?: string | null;
+}
+
 /** Een lead-event in GA4; `telt` = hoort bij de soort uit het doel, dus bij `leadsGa4`. */
 export interface MaUitsplitsingEvent extends MaUitsplitsingRegel {
   telt: boolean;
@@ -256,6 +272,11 @@ export interface MaUitsplitsing {
    * `platforms`, zodat het dashboard de mediakosten per lead per platform kan uitrekenen.
    */
   leadsKanaal?: MaUitsplitsingRegel[] | null;
+  /**
+   * Per platform het bereik over de hele periode, voor de kolom Frequentie (vertoningen ÷ bereik). Tellen
+   * niet op tot iets: iemand op twee platforms is twee keer bereikt, en Google levert niet alles.
+   */
+  bereik?: MaUitsplitsingBereik[] | null;
   /** De Syntec-internetleads per soort; tellen op tot `leadsInternet`. */
   leadsInternet?: MaUitsplitsingRegel[] | null;
   /** De Syntec-orders per klantgroep; tellen op tot `ordersSyntec`. */

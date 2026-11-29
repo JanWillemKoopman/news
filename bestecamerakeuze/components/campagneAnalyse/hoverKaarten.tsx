@@ -4,6 +4,7 @@ import { datumKort, formatWaarde, type OverzichtCijfers } from "@/lib/marketingA
 import type { MaKerncijfers, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
 import {
   aandeel,
+  frequentieUit,
   kostenPer,
   prognoseBijHuidigTempo,
   vergelijkNaam,
@@ -307,6 +308,38 @@ export function kaartVertoningen(b: KaartBron): Kaart | null {
           </Sectie>
         )}
         <Voet b={b} />
+      </>
+    ),
+  };
+}
+
+/** Frequentie: per advertentieplatform hoe vaak iemand een advertentie zag, en waarom het gemiddelde een benadering is. */
+export function kaartFrequentie(b: KaartBron): Kaart | null {
+  const f = frequentieUit(b.u.bereik, b.k?.vertoningenAds);
+  if (!f) return null;
+  const keer = (n: number) => `${new Intl.NumberFormat("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)}×`;
+  return {
+    titel: "Frequentie per platform",
+    inhoud: (
+      <>
+        <Lijst
+          regels={f.perPlatform.map((p) => ({
+            label: p.naam,
+            detail: `${aantal(p.vertoningen)} vertoningen · ${aantal(p.bereik)} mensen${p.toelichting ? ` · ${p.toelichting}` : ""}`,
+            waarde: keer(p.frequentie),
+          }))}
+        />
+        <Sectie>
+          <Lijst regels={[{ label: "Gewogen gemiddelde", waarde: keer(f.gemiddeld) }]} />
+        </Sectie>
+        <Voet
+          b={b}
+          extra={`Vertoningen ÷ unieke mensen over de hele periode. Wie op twee platforms een advertentie zag, telt twee keer als persoon, dus het echte gemiddelde ligt iets hoger.${
+            f.dekking !== null && f.dekking < 99.5
+              ? ` Dit gaat over ${formatWaarde(f.dekking, "procent")} van de vertoningen: niet elk campagnetype levert bereik (Google Search en Performance Max niet).`
+              : ""
+          }`}
+        />
       </>
     ),
   };

@@ -14,6 +14,7 @@
 
 import type {
   MaKerncijfers,
+  MaUitsplitsingBereik,
   MaUitsplitsingEvent,
   MaUitsplitsingPlatform,
   MaUitsplitsingRegel,
@@ -74,6 +75,27 @@ function leesPlatforms(ruw: unknown): MaUitsplitsingPlatform[] | null {
   return platforms;
 }
 
+/**
+ * Het bereik per platform. Een regel telt alleen als hij klopt in zichzelf (bereik > 0, niet meer mensen
+ * dan vertoningen) en niet meer vertoningen heeft dan dat platform in totaal (`platforms`, als die er
+ * is); anders valt het hele blok weg, net als bij de andere blokken.
+ */
+function leesBereik(ruw: unknown, platforms: MaUitsplitsingPlatform[] | null): MaUitsplitsingBereik[] | null {
+  if (!Array.isArray(ruw) || ruw.length === 0 || ruw.length > MAX_REGELS) return null;
+  const regels: MaUitsplitsingBereik[] = [];
+  for (const r of ruw) {
+    const naam = tekst((r as { naam?: unknown })?.naam);
+    const vertoningen = getal((r as { vertoningen?: unknown })?.vertoningen);
+    const bereik = getal((r as { bereik?: unknown })?.bereik);
+    if (!naam || vertoningen === null || bereik === null || bereik <= 0 || bereik > vertoningen) return null;
+    const platform = platforms?.find((p) => vergelijkNaam(p.naam) === vergelijkNaam(naam));
+    if (platform?.vertoningen != null && vertoningen > platform.vertoningen) return null;
+    if (regels.some((x) => vergelijkNaam(x.naam) === vergelijkNaam(naam))) return null;
+    regels.push({ naam, vertoningen, bereik, toelichting: tekst((r as { toelichting?: unknown }).toelichting) });
+  }
+  return regels;
+}
+
 /** Tellen de regels precies op tot het cijfer? Zonder cijfer is er niets om tegen te controleren. */
 function klopt(regels: readonly { aantal: number }[], totaal: number | null | undefined): boolean {
   return typeof totaal === "number" && Number.isFinite(totaal) && som(regels.map((r) => r.aantal)) === totaal;
@@ -93,6 +115,8 @@ export interface GeldigeUitsplitsing {
   leadsKanaal: MaUitsplitsingRegel[] | null;
   leadsInternet: MaUitsplitsingRegel[] | null;
   orders: MaUitsplitsingRegel[] | null;
+  /** Het bereik per platform, voor de frequentie. */
+  bereik: MaUitsplitsingBereik[] | null;
 }
 
 export const GEEN_UITSPLITSING: GeldigeUitsplitsing = {
@@ -103,6 +127,7 @@ export const GEEN_UITSPLITSING: GeldigeUitsplitsing = {
   leadsKanaal: null,
   leadsInternet: null,
   orders: null,
+  bereik: null,
 };
 
 /**
@@ -160,6 +185,7 @@ export function leesUitsplitsing(k: MaKerncijfers | null | undefined): GeldigeUi
     leadsKanaal: leadsKanaal && klopt(leadsKanaal, k.leadsGa4) ? sorteer(leadsKanaal) : null,
     leadsInternet: leadsInternet && klopt(leadsInternet, k.leadsInternet) ? sorteer(leadsInternet) : null,
     orders: orders && klopt(orders, k.ordersSyntec) ? sorteer(orders) : null,
+    bereik: leesBereik(u.bereik, platforms),
   };
 }
 
@@ -192,4 +218,34 @@ export function prognoseBijHuidigTempo(
 ): number | null {
   if (typeof waarde !== "number" || !dag || !dagen || dag < 3 || dagen <= 0) return null;
   return (waarde / dag) * dagen;
+}
+
+export type Frequentie = {
+  /** Alle vertoningen ÷ alle bereikte mensen, over de platforms met een bekend bereik. */
+  gemiddeld: number;
+  perPlatform: { naam: string; frequentie: number; vertoningen: number; bereik: number; toelichting: string | null }[];
+  /** Welk deel van de advertentievertoningen (`vertoningenAds`) in de frequentie zit, 0–100; null als onbekend. */
+  dekking: number | null;
+};
+
+/**
+ * De frequentie: hoe vaak iemand een advertentie gemiddeld zag. Gewogen over de platforms (besluit van
+ * de eigenaar, 29 november 2026): alle vertoningen ÷ alle bereikte mensen. Iemand die op twee platforms
+ * zat telt daarbij als twee mensen, dus het echte gemiddelde ligt iets hoger.
+ */
+export function frequentieUit(
+  bereik: readonly MaUitsplitsingBereik[] | null | undefined,
+  vertoningenAds: number | null | undefined,
+): Frequentie | null {
+  if (!bereik || bereik.length === 0) return null;
+  const vertoningen = som(bereik.map((r) => r.vertoningen));
+  const mensen = som(bereik.map((r) => r.bereik));
+  if (mensen <= 0) return null;
+  return {
+    gemiddeld: vertoningen / mensen,
+    perPlatform: [...bereik]
+      .map((r) => ({ naam: r.naam, frequentie: r.vertoningen / r.bereik, vertoningen: r.vertoningen, bereik: r.bereik, toelichting: r.toelichting ?? null }))
+      .sort((a, b) => b.vertoningen - a.vertoningen),
+    dekking: typeof vertoningenAds === "number" && vertoningenAds > 0 ? Math.min(100, (vertoningen / vertoningenAds) * 100) : null,
+  };
 }

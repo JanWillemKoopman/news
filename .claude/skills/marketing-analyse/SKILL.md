@@ -657,7 +657,10 @@ levert **jij** mee, uit dezelfde tabellen en dezelfde queries als de stappen in 
   "leadsKanaal": [ { "naam": "Meta Ads", "aantal": 3 }, { "naam": "Google Ads", "aantal": 2 },
                    { "naam": "Direct en e-mail", "aantal": 8 }, { "naam": "Overig", "aantal": 7 } ],
   "leadsInternet": [ { "naam": "Offerte", "aantal": 6 }, { "naam": "Private lease", "aantal": 6 } ],
-  "orders": [ { "naam": "Koop Particulier (BM)", "aantal": 10 }, { "naam": "Private Groeilease", "aantal": 8 } ]
+  "orders": [ { "naam": "Koop Particulier (BM)", "aantal": 10 }, { "naam": "Private Groeilease", "aantal": 8 } ],
+  "bereik": [ { "naam": "Meta Ads", "vertoningen": 191674, "bereik": 84512 },
+              { "naam": "Google Ads", "vertoningen": 158064, "bereik": 43987,
+                "toelichting": "alleen Demand Gen; Search en Performance Max leveren geen bereik" } ]
 }
 ```
 **De regel: de regels tellen precies op tot het cijfer waar ze bij horen, met dezelfde definitie
@@ -687,6 +690,18 @@ iets bij elkaar raadt.
   samen `leadsInternet`. Alleen als dat cijfer er is.
 - `orders`: de Syntec-orders per klantgroep, samen `ordersSyntec` (dus **alleen de klantgroepen die
   de briefing laat meetellen**, zoals in `ordersSoort`; Rent staat er niet bij als die niet meetelt).
+- `bereik` (29 november 2026, voor de kolom **Frequentie**): per advertentieplatform het aantal **unieke
+  mensen over de hele periode**, in **één opvraging zonder `date`** (net als het periodebereik in een
+  rapportage), met dezelfde campagnes als in `platforms`. **Nooit dagbereik optellen**: dan komt het veel te
+  hoog uit. Velden: Meta `reach` (+ `impressions`); Google Ads `unique_users` (+ `impressions`, alleen
+  Display, Video, Demand Gen en App: Search en Performance Max leveren geen bereik); LinkedIn
+  `approximate_unique_impressions` (+ `impressions`). Google en LinkedIn leveren bereik over hooguit 92
+  dagen: duurt de periode langer, vraag dan de laatste 92 dagen (t/m de laatste dag van de analyse) en zet dat
+  in `toelichting`. `vertoningen` zijn **alleen** de vertoningen van de campagnes waarvan het bereik er is,
+  over dezelfde dagen (dus bij Google zonder Search en Performance Max), en nooit meer dan de vertoningen
+  van dat platform in `platforms`. Zet in `toelichting` in gewone taal wat er niet in zit. Geen bereik
+  terug (of 0) bij een platform: laat dat platform weg; geen enkel platform met bereik: laat `bereik` weg.
+  Het dashboard rekent de frequentie zelf uit (vertoningen ÷ bereik, gewogen over de platforms).
 Bij een **rapportage** toont het overzicht geen kerncijfers: geef `{}` mee (of vul in wat
 vanzelf meekomt), laat `doel` weg en geef `funnel: []` mee.
 
