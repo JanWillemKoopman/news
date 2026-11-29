@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { leadEventsVerdeling, vertoningenVerdeling, type TijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
 import { datumKort, formatWaarde, type OverzichtCijfers } from "@/lib/marketingAnalyse/rekenen";
-import type { MaKerncijfers, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
+import { DOEL_STATUS_NAAM, type MaKerncijfers, type MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
 import {
   aandeel,
   frequentieUit,
@@ -501,9 +501,35 @@ export function kaartKostenPerLead(b: KaartBron): Kaart | null {
 }
 
 /** Doel leads: hoeveel er nog nodig is en waar het bij het huidige tempo op uitkomt. */
+/** Het oordeel van de analyse over het doel (status en toelichting), als de analyse er een gaf. */
+function DoelOordeel({ b }: { b: KaartBron }) {
+  const d = b.k?.doel;
+  if (!d || !d.toelichting?.trim()) return null;
+  const kleur = d.status === "voor" ? "text-positive" : d.status === "achter" ? "text-negative" : "text-ink-muted";
+  return (
+    <Sectie titel="Oordeel van de analyse">
+      <p className={`text-sm font-medium ${kleur}`}>{DOEL_STATUS_NAAM[d.status] ?? "Niet te beoordelen"}</p>
+      <p className="mt-1 text-sm leading-snug text-ink">{d.toelichting}</p>
+    </Sectie>
+  );
+}
+
 export function kaartDoel(b: KaartBron): Kaart | null {
   const { o, dataTot } = b;
-  if (o.doelLeads === null || o.leads === null) return null;
+  const metOordeel = Boolean(b.k?.doel?.toelichting?.trim());
+  // Zonder aantal in het doel of zonder leadcijfer: alleen het oordeel van de analyse, als dat er is.
+  if (o.doelLeads === null || o.leads === null) {
+    if (!metOordeel) return null;
+    return {
+      titel: "Doel leads",
+      inhoud: (
+        <>
+          <DoelOordeel b={b} />
+          <Voet b={b} extra={o.doelLeads === null ? "Het doel in de briefing noemt geen aantal leads." : null} />
+        </>
+      ),
+    };
+  }
   const regels: Regel[] = [
     { label: "Gehaald", waarde: `${aantal(o.leads)} van ${aantal(o.doelLeads)}` },
     { label: "Nog nodig", waarde: o.leads >= o.doelLeads ? "Doel gehaald" : aantal(o.doelLeads - o.leads) },
@@ -513,7 +539,10 @@ export function kaartDoel(b: KaartBron): Kaart | null {
     titel: "Doel leads",
     inhoud: (
       <>
-        <Lijst regels={regels} />
+        <DoelOordeel b={b} />
+        <Sectie>
+          <Lijst regels={regels} />
+        </Sectie>
         {prognose !== null && (
           <Sectie titel="Bij het huidige tempo">
             <Lijst regels={[{ label: "Einde looptijd", waarde: `± ${aantal(Math.round(prognose))} leads` }]} />
@@ -532,6 +561,288 @@ export function kaartDoel(b: KaartBron): Kaart | null {
 }
 
 /** De datum van de analyse voor onderaan een kaartje. */
+// ---------------------------------------------------------------------------
+// Mouse-overs voor de extra kolommen (29 november 2026, op verzoek)
+// ---------------------------------------------------------------------------
+
+/** "€ 12,34 per dag", "3,2 per dag". */
+const perDag = (n: number, eenheid: "euro" | "aantal") =>
+  `${eenheid === "euro" ? euro(n) : klein(n)} per dag`;
+
+/**
+ * Prognose uitgaven: de rekensom uitgeschreven, en wat er nog per dag kan om precies op budget te
+ * eindigen.
+ */
+export function kaartPrognoseUitgaven(b: KaartBron): Kaart | null {
+  const { o, dataTot: t } = b;
+  if (o.kosten === null || !t) return null;
+  const voorbij = t.dag >= t.dagen;
+  const rest = t.dagen - t.dag;
+  const tempo = t.dag > 0 ? o.kosten / t.dag : null;
+  const prognose = voorbij ? o.kosten : prognoseBijHuidigTempo(o.kosten, t.dag, t.dagen);
+  if (!voorbij && (prognose === null || tempo === null)) return null;
+  const regels: Regel[] = [
+    { label: `Uitgegeven t/m dag ${t.dag} van ${t.dagen}`, waarde: euro(o.kosten) },
+  ];
+  if (tempo !== null && !voorbij) regels.push({ label: "Tempo tot nu toe", waarde: perDag(tempo, "euro") });
+  if (prognose !== null && !voorbij) regels.push({ label: `Bij dit tempo na ${t.dagen} dagen`, waarde: `± ${euro(Math.round(prognose))}` });
+  const budgetRegels: Regel[] = [];
+  if (o.budget !== null) {
+    budgetRegels.push({ label: "Budget", waarde: euro(o.budget) });
+    if (!voorbij && rest > 0) {
+      const ruimte = (o.budget - o.kosten) / rest;
+      budgetRegels.push({
+        label: `Ruimte voor de laatste ${rest} ${rest === 1 ? "dag" : "dagen"}`,
+        waarde: ruimte > 0 ? perDag(ruimte, "euro") : "Budget op",
+      });
+    }
+  }
+  const verschil = o.budget && prognose !== null ? prognose - o.budget : null;
+  return {
+    titel: "Prognose uitgaven",
+    inhoud: (
+      <>
+        <Lijst regels={regels} />
+        {budgetRegels.length > 0 && (
+          <Sectie titel="Tegen het budget">
+            <Lijst regels={budgetRegels} />
+            {verschil !== null && Math.abs(verschil) >= 1 && (
+              <p className={`mt-2 text-meta ${verschil > 0 ? "text-negative" : "text-ink-muted"}`}>
+                {voorbij
+                  ? verschil > 0
+                    ? `${euro(Math.round(verschil))} over het budget.`
+                    : `${euro(Math.round(-verschil))} onder het budget gebleven.`
+                  : verschil > 0
+                    ? `Bij dit tempo ± ${euro(Math.round(verschil))} over het budget.`
+                    : `Bij dit tempo blijft er ± ${euro(Math.round(-verschil))} over.`}
+              </p>
+            )}
+          </Sectie>
+        )}
+        <Voet
+          b={b}
+          extra={voorbij ? "De looptijd is voorbij: dit is het eindcijfer." : "Rechte lijn: uitgaven tot nu toe ÷ verstreken dagen × alle dagen."}
+        />
+      </>
+    ),
+  };
+}
+
+/** Prognose leads: de rekensom uitgeschreven, en hoeveel leads er per dag nodig zijn voor het doel. */
+export function kaartPrognoseLeads(b: KaartBron): Kaart | null {
+  const { o, dataTot: t } = b;
+  if (o.leads === null || !t) return null;
+  const voorbij = t.dag >= t.dagen;
+  const rest = t.dagen - t.dag;
+  const tempo = t.dag > 0 ? o.leads / t.dag : null;
+  const prognose = voorbij ? o.leads : prognoseBijHuidigTempo(o.leads, t.dag, t.dagen);
+  if (!voorbij && (prognose === null || tempo === null)) return null;
+  const regels: Regel[] = [{ label: `Leads t/m dag ${t.dag} van ${t.dagen}`, waarde: aantal(o.leads) }];
+  if (tempo !== null && !voorbij) regels.push({ label: "Tempo tot nu toe", waarde: perDag(tempo, "aantal") });
+  if (prognose !== null && !voorbij) regels.push({ label: `Bij dit tempo na ${t.dagen} dagen`, waarde: `± ${aantal(Math.round(prognose))}` });
+  const doelRegels: Regel[] = [];
+  if (o.doelLeads !== null) {
+    doelRegels.push({ label: "Doel", waarde: aantal(o.doelLeads) });
+    if (!voorbij && rest > 0) {
+      const nodig = (o.doelLeads - o.leads) / rest;
+      doelRegels.push({
+        label: `Nodig in de laatste ${rest} ${rest === 1 ? "dag" : "dagen"}`,
+        waarde: nodig > 0 ? perDag(nodig, "aantal") : "Doel al gehaald",
+      });
+    }
+  }
+  const haalt = o.doelLeads !== null && prognose !== null ? prognose >= o.doelLeads : null;
+  return {
+    titel: "Prognose leads",
+    inhoud: (
+      <>
+        <Lijst regels={regels} />
+        {doelRegels.length > 0 && (
+          <Sectie titel="Tegen het doel">
+            <Lijst regels={doelRegels} />
+            {haalt !== null && (
+              <p className={`mt-2 text-meta ${haalt ? "text-positive" : "text-negative"}`}>
+                {voorbij
+                  ? haalt
+                    ? "Doel gehaald."
+                    : "Doel niet gehaald."
+                  : haalt
+                    ? "Bij dit tempo wordt het doel gehaald."
+                    : tempo !== null && tempo > 0 && o.doelLeads !== null && rest > 0
+                      ? `Bij dit tempo niet: daarvoor moet het tempo ${klein((o.doelLeads - o.leads) / rest / tempo)}× zo hoog.`
+                      : "Bij dit tempo wordt het doel niet gehaald."}
+              </p>
+            )}
+          </Sectie>
+        )}
+        <Voet
+          b={b}
+          extra={`${voorbij ? "De looptijd is voorbij: dit is het eindcijfer." : "Rechte lijn: leads tot nu toe ÷ verstreken dagen × alle dagen."} Gemeten in ${o.bron === "syntec" ? "Syntec" : "Google Analytics"}.`}
+        />
+      </>
+    ),
+  };
+}
+
+/** De platforms met kosten én vertoningen en klikken (beide blokken nagerekend), op naam. */
+function platformCijfers(u: GeldigeUitsplitsing) {
+  if (!u.kosten || !u.ctr) return null;
+  return u.kosten.map((p) => {
+    const c = u.ctr?.find((x) => vergelijkNaam(x.naam) === vergelijkNaam(p.naam));
+    return {
+      naam: p.naam,
+      kosten: p.kosten,
+      vertoningen: c?.vertoningen ?? null,
+      klikken: c?.klikken ?? null,
+      ctr: c?.ctr ?? null,
+    };
+  });
+}
+
+/** CPM: per platform de mediakosten per 1.000 vertoningen. */
+export function kaartCpm(b: KaartBron): Kaart | null {
+  const p = platformCijfers(b.u);
+  if (!p) return null;
+  const regels: Regel[] = p
+    .map((x) => {
+      const per = kostenPer(x.kosten, x.vertoningen);
+      return per === null
+        ? null
+        : { label: x.naam, detail: `${euro(x.kosten)} · ${aantal(x.vertoningen)} vertoningen`, waarde: euro(per * 1000) };
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null);
+  if (regels.length === 0) return null;
+  return {
+    titel: "CPM per platform",
+    inhoud: (
+      <>
+        <Lijst regels={regels} />
+        <Voet b={b} extra="Mediakosten per 1.000 vertoningen van de advertenties." />
+      </>
+    ),
+  };
+}
+
+/**
+ * Kosten per bezoeker per platform: de mediakosten van een platform ÷ de bezoekers uit het kanaal met
+ * precies dezelfde naam (net als bij kosten per lead). Bezoekers uit andere kanalen kosten geen
+ * mediageld en staan er apart onder.
+ */
+export function kaartKostenPerBezoeker(b: KaartBron): Kaart | null {
+  const { u, o } = b;
+  if (!u.kosten || !u.sessies) return null;
+  const perPlatform: Regel[] = [];
+  let betaaldeBezoekers = 0;
+  for (const p of u.kosten) {
+    const kanaal = u.sessies.find((s) => vergelijkNaam(s.naam) === vergelijkNaam(p.naam));
+    if (!kanaal) continue;
+    betaaldeBezoekers += kanaal.aantal;
+    const per = kostenPer(p.kosten, kanaal.aantal);
+    if (per !== null) perPlatform.push({ label: p.naam, detail: `${euro(p.kosten)} · ${aantal(kanaal.aantal)} bezoekers`, waarde: euro(per) });
+  }
+  if (perPlatform.length === 0) return null;
+  const overig = o.bezoekers !== null ? o.bezoekers - betaaldeBezoekers : null;
+  return {
+    titel: "Kosten per bezoeker per platform",
+    inhoud: (
+      <>
+        <Lijst regels={perPlatform} />
+        {overig !== null && overig > 0 && (
+          <Sectie>
+            <Lijst regels={[{ label: "Bezoekers uit andere kanalen", detail: "Organisch, direct, e-mail …: geen mediakosten", waarde: aantal(overig), gedempt: true }]} />
+          </Sectie>
+        )}
+        <Voet b={b} extra="Mediakosten van het platform ÷ bezoekers uit dat kanaal (GA4)." />
+      </>
+    ),
+  };
+}
+
+/** Uitgaven van één platform: het profiel van dat platform naast elkaar. */
+export function kaartPlatform(b: KaartBron, naam: string): Kaart | null {
+  const p = platformCijfers(b.u)?.find((x) => vergelijkNaam(x.naam) === vergelijkNaam(naam));
+  if (!p) return null;
+  const regels: Regel[] = [];
+  if (p.vertoningen !== null) regels.push({ label: "Vertoningen", waarde: aantal(p.vertoningen) });
+  if (p.klikken !== null) regels.push({ label: vergelijkNaam(naam) === "meta ads" ? "Linkklikken" : "Klikken", waarde: aantal(p.klikken) });
+  if (p.ctr !== null) regels.push({ label: "CTR", waarde: procent(p.ctr) });
+  const cpc = kostenPer(p.kosten, p.klikken);
+  if (cpc !== null) regels.push({ label: "Kosten per klik", waarde: euro(cpc) });
+  const cpm = kostenPer(p.kosten, p.vertoningen);
+  if (cpm !== null) regels.push({ label: "CPM", waarde: euro(cpm * 1000) });
+  const bezoekers = b.u.sessies?.find((s) => vergelijkNaam(s.naam) === vergelijkNaam(naam));
+  if (bezoekers) {
+    regels.push({ label: "Bezoekers uit dit kanaal", waarde: aantal(bezoekers.aantal) });
+    const per = kostenPer(p.kosten, bezoekers.aantal);
+    if (per !== null) regels.push({ label: "Kosten per bezoeker", waarde: euro(per) });
+  }
+  const bereik = b.u.bereik?.find((r) => vergelijkNaam(r.naam) === vergelijkNaam(naam));
+  if (bereik) regels.push({ label: "Frequentie", detail: bereik.toelichting, waarde: `${klein(bereik.vertoningen / bereik.bereik)}×` });
+  if (regels.length === 0) return null;
+  return {
+    titel: naam,
+    inhoud: (
+      <>
+        <Lijst regels={regels} />
+        <Voet b={b} />
+      </>
+    ),
+  };
+}
+
+/** De briefing in het kort, bij de campagnenaam. */
+export function kaartBriefing(c: MaOverzichtRegel): Kaart | null {
+  const regels: Regel[] = [];
+  if (c.budget !== null) regels.push({ label: "Budget", waarde: euro(c.budget) });
+  if (c.modellen.length > 0) regels.push({ label: "Modellen", waarde: c.modellen.join(", ") });
+  const doel = c.doel?.trim();
+  const omschrijving = c.omschrijving?.trim();
+  if (!doel && !omschrijving && regels.length === 0 && c.campagnePaginas.length === 0) return null;
+  const pad = (url: string) => {
+    try {
+      const u = new URL(url);
+      return `${u.hostname.replace(/^www\./, "")}${u.pathname === "/" ? "" : u.pathname}`;
+    } catch {
+      return url;
+    }
+  };
+  return {
+    titel: "Briefing",
+    inhoud: (
+      <>
+        {doel && (
+          <Sectie titel="Doel">
+            <p className="text-sm leading-snug text-ink">{doel}</p>
+          </Sectie>
+        )}
+        {regels.length > 0 && (
+          <Sectie>
+            <Lijst regels={regels} />
+          </Sectie>
+        )}
+        {c.campagnePaginas.length > 0 && (
+          <Sectie titel={c.campagnePaginas.length === 1 ? "Campagnepagina" : "Campagnepagina's"}>
+            <ul className="flex flex-col gap-1">
+              {c.campagnePaginas.slice(0, 4).map((u) => (
+                <li key={u} className="truncate text-meta text-ink-muted">
+                  {pad(u)}
+                </li>
+              ))}
+              {c.campagnePaginas.length > 4 && <li className="text-meta text-ink-faint">en nog {c.campagnePaginas.length - 4}</li>}
+            </ul>
+          </Sectie>
+        )}
+        {omschrijving && (
+          <Sectie titel="Omschrijving">
+            <p className="line-clamp-4 text-sm leading-snug text-ink-muted">{omschrijving}</p>
+          </Sectie>
+        )}
+        <p className="mt-3 text-meta text-ink-faint">Klik om de analyse te openen.</p>
+      </>
+    ),
+  };
+}
+
 export function analyseDatumLabel(geanalyseerdOp: string | null | undefined): string | null {
   return geanalyseerdOp ? datumKort(geanalyseerdOp) : null;
 }

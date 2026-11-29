@@ -663,6 +663,15 @@ levert **jij** mee, uit dezelfde tabellen en dezelfde queries als de stappen in 
                 "toelichting": "alleen Demand Gen; Search en Performance Max leveren geen bereik" } ]
 }
 ```
+**Verplicht bij elke campagne (29 november 2026): `platforms`, `sessies` en `leadsKanaal`.** In de
+analyses van eind november ontbraken `sessies` (Multimerk Actieshow, Audi A2) en `leadsKanaal` (alle vier),
+waardoor de mouse-overs Bezoekers per kanaal, Kosten per bezoeker per platform en Kosten per lead per
+platform leeg bleven. Die cijfers heb je al: de analyse bevat altijd een tabel met sessies per kanaal en met
+leads per kanaal. Lever ze dus mee; laat een blok alleen weg als je het echt niet kunt laten optellen, en
+zeg dat dan in de meetnotities. Alleen bij 0 leads laat je `leadsKanaal` weg (er valt niets uit te
+splitsen). Heeft een blok meer dan twaalf regels, geef ze dan gewoon allemaal (hooguit 60): het
+dashboard voegt de kleinste zelf samen tot "Overig".
+
 **De regel: de regels tellen precies op tot het cijfer waar ze bij horen, met dezelfde definitie
 en dezelfde periode.** Het dashboard rekent dat na en laat een blok dat niet klopt gewoon weg (geen
 hover, geen foutmelding); een blok dat je niet kunt laten kloppen, laat je dus liever weg dan dat je
@@ -672,7 +681,9 @@ iets bij elkaar raadt.
   `vertoningenAds` en de `klikken` tot `klikken` (Meta: linkklikken). Altijd uit de tabel **Per
   platform en campagne**. Wat een platform niet levert is `null`, nooit 0.
 - `sessies`: sessies op de campagnepagina per kanaal (de tabel **Sessies per kanaal**), samen
-  `sessies`. Hooguit twaalf regels: de staart samenvoegen tot "Overig".
+  `sessies`. **Betaald verkeer krijgt precies de naam van het platform in `platforms`** ("Meta Ads",
+  "Google Ads", "LinkedIn Ads"), net als bij `leadsKanaal`: alleen dan rekent het dashboard de kosten per
+  bezoeker per platform uit.
 - `leadsGa4`: de lead-events op de campagnepagina, per soort (`naam`, met de eventnaam in `detail`).
   `telt: true` bij de events van de soort uit het doel: die tellen samen op tot `leadsGa4`. Andere
   lead-events op de campagnepagina zet je erbij met `telt: false`; staat `leadEvents` in de

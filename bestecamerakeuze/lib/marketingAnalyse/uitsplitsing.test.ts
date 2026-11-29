@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aandeel, frequentieUit, kostenPer, leesUitsplitsing, prognoseBijHuidigTempo, vergelijkNaam } from "./uitsplitsing.ts";
+import { aandeel, frequentieUit, samenvatten, kostenPer, leesUitsplitsing, prognoseBijHuidigTempo, vergelijkNaam } from "./uitsplitsing.ts";
 import type { MaKerncijfers } from "./types.ts";
 
 /** De cijfers van Audi A2 (versie 5), met de uitsplitsing zoals de analyse hem hoort mee te geven. */
@@ -170,4 +170,28 @@ test("frequentieUit: gewogen over de platforms, met per platform en de dekking",
   assert.equal(frequentieUit(null, 10), null);
   assert.equal(frequentieUit([], 10), null);
   assert.equal(frequentieUit([{ naam: "Meta Ads", vertoningen: 10, bereik: 5 }], null)?.dekking, null);
+});
+
+test("samenvatten: meer dan twaalf regels worden elf plus Overig, de som blijft gelijk", () => {
+  const regels = Array.from({ length: 18 }, (_, i) => ({ naam: `Groep ${i + 1}`, aantal: 100 - i }));
+  const kort = samenvatten(regels);
+  assert.equal(kort.length, 12);
+  assert.equal(kort[11].naam, "Overig");
+  assert.equal(kort[11].detail, "7 kleinere groepen samen");
+  assert.equal(kort.reduce((a, r) => a + r.aantal, 0), regels.reduce((a, r) => a + r.aantal, 0));
+  // Een bestaande Overig-regel gaat erin op, ook als hij groot is.
+  const metOverig = [...regels, { naam: "Overig (kleine bronnen)", aantal: 500 }];
+  const k2 = samenvatten(metOverig);
+  assert.equal(k2.length, 12);
+  assert.equal(k2.filter((r) => r.naam.startsWith("Overig")).length, 1);
+  assert.equal(k2.reduce((a, r) => a + r.aantal, 0), metOverig.reduce((a, r) => a + r.aantal, 0));
+  // Twaalf of minder: alleen gesorteerd.
+  assert.deepEqual(samenvatten([{ naam: "a", aantal: 1 }, { naam: "b", aantal: 2 }]).map((r) => r.naam), ["b", "a"]);
+});
+
+test("orders met achttien klantgroepen: het blok blijft staan, samengevat", () => {
+  const orders = Array.from({ length: 18 }, (_, i) => ({ naam: `Klantgroep ${i + 1}`, aantal: 10 }));
+  const u = leesUitsplitsing(audi({ ordersSyntec: 180, uitsplitsing: { ...audi().uitsplitsing, orders } }));
+  assert.equal(u.orders?.length, 12);
+  assert.equal(u.orders?.reduce((a, r) => a + r.aantal, 0), 180);
 });

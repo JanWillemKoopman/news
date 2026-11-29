@@ -32,6 +32,12 @@ import {
   kaartSyntecOrders,
   kaartUitgaven,
   kaartAlleLeadEvents,
+  kaartBriefing,
+  kaartCpm,
+  kaartKostenPerBezoeker,
+  kaartPlatform,
+  kaartPrognoseLeads,
+  kaartPrognoseUitgaven,
   kaartFrequentie,
   kaartVertoningen,
   type Kaart,
@@ -264,13 +270,30 @@ function MerkRegel({ merk }: { merk: string | null }) {
 // De kop van een kolom: de hele kop is een link naar de analyse
 // ---------------------------------------------------------------------------
 
+/**
+ * De briefing in het kort (doel, budget, modellen, campagnepagina's) als kaartje bij de campagne. Zonder
+ * briefing alleen de tooltip "Open de analyse". Het kaartje omhult de link en is zelf geen tabstop: het
+ * opent ook als de link de toetsfocus krijgt.
+ */
+function MetBriefing({ k, className = "", children }: { k: Kolom; className?: string; children: ReactNode }) {
+  const kaart = kaartBriefing(k.c);
+  if (!kaart) return <>{children}</>;
+  return (
+    <HoverKaart titel={kaart.titel} kaart={kaart.inhoud} focusbaar={false} className={className}>
+      {children}
+    </HoverKaart>
+  );
+}
+
 function KolomKop({ k }: { k: Kolom }) {
   const { c, geanalyseerd, online, tijd } = k;
   const a = c.laatsteAnalyse;
+  const briefing = kaartBriefing(c) !== null;
   return (
+    <MetBriefing k={k} className="h-full rounded-none">
     <a
       href={analyseHref(c.id)}
-      data-tip={`Open de analyse van ${c.naam}`}
+      data-tip={briefing ? undefined : `Open de analyse van ${c.naam}`}
       className="group/kop flex h-full flex-col gap-3 px-5 pb-5 pt-5 text-left transition-colors duration-[var(--duur-snel)] hover:bg-surface-tint"
     >
       <div className="flex items-center justify-between gap-2">
@@ -317,6 +340,7 @@ function KolomKop({ k }: { k: Kolom }) {
         )}
       </div>
     </a>
+    </MetBriefing>
   );
 }
 
@@ -354,13 +378,15 @@ function RijKop({ k }: { k: Kolom }) {
         {c.merk && <span aria-hidden="true" className="text-ink-faint">·</span>}
         <span className="truncate">{bedrijvenLabel(c.bedrijven)}</span>
       </div>
-      <a
-        href={analyseHref(c.id)}
-        data-tip={`Open de analyse van ${c.naam}`}
-        className="text-[15px] font-semibold leading-snug text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:text-primary"
-      >
-        {c.naam}
-      </a>
+      <MetBriefing k={k} className="self-start">
+        <a
+          href={analyseHref(c.id)}
+          data-tip={kaartBriefing(c) ? undefined : `Open de analyse van ${c.naam}`}
+          className="text-[15px] font-semibold leading-snug text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:text-primary"
+        >
+          {c.naam}
+        </a>
+      </MetBriefing>
       <div className="flex items-center gap-2 text-meta text-ink-faint">
         <span className="text-ink-muted">{looptijdLabel(c.startdatum, c.einddatum)}</span>
         {tijd && online && (
@@ -674,7 +700,7 @@ function uitgavenPlatform(naam: Platform): Rij {
       const p = zoekPlatform(kaartBron.u.kosten, naam);
       if (geanalyseerd && p === null) return <Cel><NietIngezet /></Cel>;
       return (
-        <Cel>
+        <Cel kaart={geanalyseerd ? kaartPlatform(kaartBron, naam) : null}>
           {geanalyseerd && p ? <Groot>{formatWaarde(p.kosten, "euro")}</Groot> : <Leeg />}
           <Meta>
             {!geanalyseerd
@@ -820,7 +846,7 @@ const RIJ_CPM: Rij = {
   render: (k) => {
     const w = k.geanalyseerd ? cpm(k) : null;
     return (
-      <Cel>
+      <Cel kaart={w !== null ? kaartCpm(k.kaartBron) : null}>
         {w !== null ? <Groot>{formatWaarde(w, "euro")}</Groot> : <Leeg />}
         <Meta>{k.geanalyseerd && w === null ? "Nog geen vertoningen" : "Per 1.000 vertoningen"}</Meta>
       </Cel>
@@ -841,7 +867,7 @@ const RIJ_KOSTEN_PER_BEZOEKER: Rij = {
   render: (k) => {
     const w = k.geanalyseerd ? kostenPer(k.o.kosten, k.o.bezoekers) : null;
     return (
-      <Cel>
+      <Cel kaart={w !== null ? kaartKostenPerBezoeker(k.kaartBron) : null}>
         {w !== null ? <Groot>{formatWaarde(w, "euro")}</Groot> : <Leeg />}
         <Meta>{k.geanalyseerd && w === null ? "Nog geen bezoekers" : "Mediakosten ÷ bezoekers"}</Meta>
       </Cel>
@@ -876,7 +902,7 @@ const RIJ_PROGNOSE_UITGAVEN: Rij = {
     const pct = k.o.budget ? (p.waarde / k.o.budget) * 100 : null;
     const boven = pct !== null && pct > 100;
     return (
-      <Cel>
+      <Cel kaart={kaartPrognoseUitgaven(k.kaartBron)}>
         <Groot toon={boven ? "negatief" : "neutraal"}>
           {p.eind ? "" : "± "}
           {formatWaarde(Math.round(p.waarde), "euro")}
@@ -901,7 +927,7 @@ const RIJ_PROGNOSE_LEADS: Rij = {
     const doel = k.o.doelLeads;
     const gehaald = doel !== null && p.waarde >= doel;
     return (
-      <Cel>
+      <Cel kaart={kaartPrognoseLeads(k.kaartBron)}>
         <Groot toon={gehaald ? "positief" : "neutraal"}>
           {p.eind ? "" : "± "}
           {formatWaarde(Math.round(p.waarde))}

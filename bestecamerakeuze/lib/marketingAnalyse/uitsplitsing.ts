@@ -20,8 +20,14 @@ import type {
   MaUitsplitsingRegel,
 } from "@/lib/marketingAnalyse/types";
 
-/** Hoeveel regels een blok hoogstens krijgt; meer is niet te lezen in een popover. */
+/** Hoeveel regels een blok hoogstens toont; meer is niet te lezen in een popover. */
 const MAX_REGELS = 12;
+/**
+ * Hoeveel regels een blok van de analyse mag hebben. Meer dan `MAX_REGELS` mag: na de controle dat ze
+ * optellen voegt het dashboard de kleinste samen tot "Overig" (`samenvatten`). Daarboven wantrouwen we
+ * het blok.
+ */
+const MAX_RUW = 60;
 const MAX_TEKST = 80;
 
 /** Een bedrag mag een euro afwijken (afronding in de analyse), aantallen niet. */
@@ -50,12 +56,13 @@ function leesRegels(ruw: unknown): MaUitsplitsingRegel[] | null {
     if (!naam || aantal === null || aantal < 0) return null;
     regels.push({ naam, detail: tekst((r as { detail?: unknown }).detail), aantal });
   }
-  return regels.length > 0 && regels.length <= MAX_REGELS ? regels : null;
+  return regels.length > 0 && regels.length <= MAX_RUW ? regels : null;
 }
 
 function leesEvents(ruw: unknown): MaUitsplitsingEvent[] | null {
   const regels = leesRegels(ruw);
-  if (!regels || !Array.isArray(ruw)) return null;
+  // Events worden niet samengevoegd (dan gaat `telt` verloren), dus hier blijft de grens hard.
+  if (!regels || !Array.isArray(ruw) || regels.length > MAX_REGELS) return null;
   return regels.map((r, i) => ({ ...r, telt: (ruw[i] as { telt?: unknown })?.telt === true }));
 }
 
@@ -162,6 +169,7 @@ export function leesUitsplitsing(k: MaKerncijfers | null | undefined): GeldigeUi
 
   const sorteer = <T extends { aantal: number }>(regels: T[] | null) =>
     regels ? [...regels].sort((a, b) => b.aantal - a.aantal) : null;
+  const kort = (regels: MaUitsplitsingRegel[] | null) => (regels ? samenvatten(regels) : null);
 
   const sessies = leesRegels(u.sessies);
   const events = leesEvents(u.leadsGa4);
@@ -180,13 +188,28 @@ export function leesUitsplitsing(k: MaKerncijfers | null | undefined): GeldigeUi
   return {
     kosten,
     ctr,
-    sessies: sessies && klopt(sessies, k.sessies) ? sorteer(sessies) : null,
+    sessies: sessies && klopt(sessies, k.sessies) ? kort(sessies) : null,
     leadsGa4: sorteer(leadsGa4),
-    leadsKanaal: leadsKanaal && klopt(leadsKanaal, k.leadsGa4) ? sorteer(leadsKanaal) : null,
-    leadsInternet: leadsInternet && klopt(leadsInternet, k.leadsInternet) ? sorteer(leadsInternet) : null,
-    orders: orders && klopt(orders, k.ordersSyntec) ? sorteer(orders) : null,
+    leadsKanaal: leadsKanaal && klopt(leadsKanaal, k.leadsGa4) ? kort(leadsKanaal) : null,
+    leadsInternet: leadsInternet && klopt(leadsInternet, k.leadsInternet) ? kort(leadsInternet) : null,
+    orders: orders && klopt(orders, k.ordersSyntec) ? kort(orders) : null,
     bereik: leesBereik(u.bereik, platforms),
   };
+}
+
+/**
+ * Grootste eerst, en hooguit `max` regels: de kleinste gaan samen in "Overig" (een regel die al zo heet,
+ * ook "Overig (kleine bronnen)", gaat daarin op). De som blijft gelijk, dus de controle blijft gelden.
+ */
+export function samenvatten(regels: readonly MaUitsplitsingRegel[], max = MAX_REGELS): MaUitsplitsingRegel[] {
+  const gesorteerd = [...regels].sort((a, b) => b.aantal - a.aantal);
+  if (gesorteerd.length <= max) return gesorteerd;
+  const isOverig = (r: MaUitsplitsingRegel) => vergelijkNaam(r.naam).startsWith("overig");
+  const echt = gesorteerd.filter((r) => !isOverig(r));
+  const houden = echt.slice(0, max - 1);
+  const rest = som(gesorteerd.filter((r) => !houden.includes(r)).map((r) => r.aantal));
+  const samengevoegd = gesorteerd.length - houden.length;
+  return [...houden, { naam: "Overig", detail: `${samengevoegd} kleinere groepen samen`, aantal: rest }];
 }
 
 /** Een naam om platform en kanaal mee te vergelijken: zonder hoofdletters en overtollige spaties. */

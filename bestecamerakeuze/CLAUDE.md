@@ -2288,6 +2288,27 @@ de sidebar en bovenaan de groep Campagnes op het startscherm.
     lijn (`prognoseBijHuidigTempo`: waarde ÷ verstreken dagen × alle dagen, pas vanaf drie dagen), over de dagen
     tot en met de dag vóór de analyse.
   Onderaan elk kaartje staat de datum van de analyse: de cijfers zijn die van de laatste versie, niet van nu.
+- **Mouse-overs nagelopen en uitgebreid** (29 november 2026, op verzoek; per kolom bekeken waar verdieping of
+  uitsplitsing iets toevoegt, getest op de vier campagne-analyses):
+  - **Lange blokken vallen niet meer weg**: een blok van de analyse mag tot 60 regels hebben; na de optelcontrole
+    voegt `samenvatten` (`uitsplitsing.ts`, getest) alles voorbij de elfde regel samen tot "Overig" (de orders van
+    Multimerk Actieshow hadden 18 klantgroepen en vielen daardoor helemaal weg). Lead-events niet: daar gaat `telt`
+    verloren, dus daar blijft twaalf de grens.
+  - **Doel leads** toont altijd het oordeel van de analyse (`kerncijfers.doel`: status en toelichting), ook als het
+    doel geen aantal noemt; dat oordeel stond nergens op deze pagina.
+  - **Nieuwe kaartjes** (`hoverKaarten.tsx`): Prognose uitgaven (de rekensom en de ruimte per dag om op budget te
+    eindigen), Prognose leads (de rekensom, nodig per dag en hoeveel keer zo hoog het tempo moet), CPM per platform,
+    Kosten per bezoeker per platform (kosten van het platform ÷ bezoekers uit het kanaal met precies dezelfde naam),
+    per platform bij Uitgaven Google Ads / Meta Ads / LinkedIn Ads een profiel (vertoningen, klikken, CTR, kosten per
+    klik, CPM, bezoekers, kosten per bezoeker, frequentie) en bij de **campagnenaam** de briefing in het kort (doel,
+    budget, modellen, campagnepagina's, omschrijving; `kaartBriefing`). Dat laatste kaartje omhult de link
+    (`HoverKaart` met `focusbaar={false}`): het opent ook bij toetsfocus op de link, zonder extra tabstop, en
+    vervangt dan de tooltip "Open de analyse".
+  - **Geen** mouse-over bij CTR per platform (klikken en vertoningen staan al onder het getal), Modellen, status en
+    looptijd.
+  - De skill eist nu `sessies` en `leadsKanaal` bij elke campagne, met betaald verkeer onder precies de
+    platformnaam: zonder die blokken blijven Bezoekers per kanaal, Kosten per bezoeker per platform en Kosten per
+    lead per platform leeg (eind november ontbrak `leadsKanaal` bij alle vier).
 
 ### Campagnes → Campagne timeline
 

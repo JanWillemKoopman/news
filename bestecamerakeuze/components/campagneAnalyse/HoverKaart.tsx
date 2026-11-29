@@ -20,11 +20,17 @@ export default function HoverKaart({
   kaart,
   children,
   className = "",
+  focusbaar = true,
 }: {
   titel: string;
   kaart: ReactNode;
   children: ReactNode;
   className?: string;
+  /**
+   * Zelf een tabstop. Uit als het kaartje om een link heen staat: dan opent het als de link de focus
+   * krijgt (focus borrelt op), zonder een tweede tabstop voor hetzelfde.
+   */
+  focusbaar?: boolean;
 }) {
   const anker = useRef<HTMLDivElement>(null);
   const kaartRef = useRef<HTMLDivElement>(null);
@@ -76,9 +82,9 @@ export default function HoverKaart({
   return (
     <div
       ref={anker}
-      tabIndex={0}
-      role="group"
-      aria-label={titel}
+      tabIndex={focusbaar ? 0 : undefined}
+      role={focusbaar ? "group" : undefined}
+      aria-label={focusbaar ? titel : undefined}
       onMouseEnter={plan}
       onMouseLeave={sluit}
       onFocus={plan}
