@@ -218,8 +218,9 @@ het blok Google Analytics 4 van de semantic layer zegt hoe je e-mail en lead-eve
 - **Bronnen**: alleen Windsor live, GA4-property 255949462. Geen Syntec, geen advertentieplatformen.
 - **Periode**: elke maand vanaf 1 juni 2025 t/m de focusmaand (zie stap 2). Eenmalig t/m gisteren
   mag; de lopende maand heet dan "t/m <dag>" en telt niet mee in oordelen.
-- **E-mail is één kanaal** (besluit van de eigenaar): vraag deel A (`session_default_channel_group`
-  = "Email") en deel B (`session_source_medium` = "(direct) / (none)" en
+- **E-mail is één kanaal** (besluit van de eigenaar): vraag deel A (het kanaal E-mail uit het blok
+  Kanaalgroepering, op `session_source_medium`: medium email, nieuwsbrief, mailarchieven en webmail; niet
+  GA4's `session_default_channel_group`, semantic layer versie 18) en deel B (`session_source_medium` = "(direct) / (none)" en
   `landing_page_plus_query_string` bevat "M_BT=") apart op, beide met de hostnamefilter
   (`hostname` is udenhout.nl of www.udenhout.nl), en tel ze op. Nergens in het resultaat, ook niet
   in `bronnen`, `datakwaliteit`, `herkenning` of de acties, staat dat e-mail uit delen bestaat:
@@ -230,9 +231,11 @@ het blok Google Analytics 4 van de semantic layer zegt hoe je e-mail en lead-eve
     ervoor en de hele periode);
   - sessies met een concrete lead: `is_conversion_event` = "true" met de niet-autoleads als `neq`
     (generate_lead_vacature, _HMODH, _nieuwsbrief, _snelsolliciteren, _meeloopdagen, het algemene
-    generate_lead, snelsolliciteren_verzonden, sollicitatie_verzonden), zonder `event_name` als dimensie; met een
-    werkplaatsafspraak: `event_name` = bedanktpagina_werkplaatsplanner; autolead = concrete lead min
-    werkplaatsafspraak. Een filter met bevat, in of of op `event_name` splitst per event en telt
+    generate_lead, snelsolliciteren_verzonden, sollicitatie_verzonden), zonder `event_name` als dimensie; dit
+    rapport telt werkplaatsafspraken daar bewust mee. Met een autolead: dezelfde opvraging met ook
+    bedanktpagina_werkplaatsplanner als `neq` (semantic layer versie 18, "Tellen in Windsor"; exact, geen
+    aftreksom meer, besluit van de eigenaar, 29 november 2026). Met een werkplaatsafspraak: `event_name` =
+    bedanktpagina_werkplaatsplanner. Een filter met bevat, in of of op `event_name` splitst per event en telt
     sessies dubbel (semantic layer, "Tellen in Windsor");
   - `landing_page` × `event_name` × `sessions`/`event_count` met een filter op de lead-events, voor
     de focusmaand en de maand ervoor;
@@ -278,7 +281,8 @@ het bereik en de uitgaven telt en wat het tijdelijke jaarbudget is.
   jij levert de maandcijfers.
 - **Ophalen** (velden eerst met `get_fields` controleren; een pull die "pending" geeft opnieuw doen):
   - GA4 per bedrijf, één opvraging `year_month` × `event_name` × `event_count` met `event_name` bevat
-    "generate_lead" over twaalf maanden (Bentley: ook `Contactaanvraag` met `page_path`); tel zelf de soorten
+    "generate_lead" over twaalf maanden (Porsche: ook `leadformulier_productpage`; Bentley: ook `Contactaanvraag`
+    met `page_path`); welke events tellen staat in de tabel "Lead-events per website" (blok GA4); tel zelf de soorten
     uit het semantic-layerblok. Sessies: `year_month` × `sessions` met het hostfilter. Kanalen:
     `session_source_medium` × `sessions` voor de rapportmaand en de maand ervoor (een hostfilter kan rijen
     dubbel geven: komt de som niet bij de sessies van de maand, haal het dan zonder hostfilter op; filter op

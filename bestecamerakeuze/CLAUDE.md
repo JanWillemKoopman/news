@@ -1816,6 +1816,13 @@ lees dat eerst voordat je hier iets verandert.
   Verwijzingen, Intern & test (telt mee, staat apart) en Onbekend. Opgesteld op twaalf maanden verkeer; de top 20
   per website is met de eigenaar nagelopen. "JP.cars clicks" (469094476) meet porschecentrumbrabant.nl dubbel en
   wordt niet gebruikt. Het **Maandrapport Jana** en de kanaalgrafiek op KPI's 2027 houden `lib/kpi2027/kanalen.ts`.
+- **Semantic layer versie 18** (29 november 2026, migratie 0061, review met de eigenaar, zonder inhoud weg te halen):
+  elk blok begint met "Geldt voor"; Algemeen begint met Begrippen en eindigt met Nog te bevestigen; de lead-events
+  staan in **één tabel per website** in het blok GA4 (ook VELOO: `Info_aanvraag`, `Lease_aanvraag`,
+  `Lease_via_werk_aanvragen`, `purchase`); e-mail = kanaal E-mail uit Kanaalgroepering + M_BT (niet GA4's
+  standaardkanaalgroep); "Syntec-kanaalgroep" en "GA4-kanaalgroep" voluit. De database liep vóór deze versie
+  op vier blokken uit de pas met `standaardSemantiek.ts`; die zijn nu weer gelijk. Wijzig je de semantic layer in
+  het dashboard, werk dan ook `standaardSemantiek.ts` bij (of andersom), anders lopen ze weer uiteen.
 - **E-mail VDU** (26 november 2026, verzoek van de eigenaar, §23 van het plan): een opzet `rapportage`
   voor de e-mailmarketeers, maandelijks, met drie stappen in de groepen E-mail, Website en Resultaat
   (`Sectie.groep` zet bij een rapportage kopjes in de navigatie). **E-mail is altijd één kanaal**: het
