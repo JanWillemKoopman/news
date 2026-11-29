@@ -513,6 +513,18 @@ export function IconColumns({ className }: IconProps) {
   );
 }
 
+/** Knop Kolommen op Campagne analyse: schuifjes, kies welke cijfers in de tabel staan. */
+export function IconKolomKeuze({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+      <circle cx="15" cy="6" r="2" />
+      <circle cx="9" cy="12" r="2" />
+      <circle cx="17" cy="18" r="2" />
+    </svg>
+  );
+}
+
 /** Weergave Verticaal op Campagne analyse: campagnes als kolommen naast elkaar. */
 export function IconWeergaveVerticaal({ className }: IconProps) {
   return (

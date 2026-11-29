@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import FilterBar from "@/components/FilterBar";
 import FilterSelect from "@/components/FilterSelect";
 import Inlogprompt from "@/components/Inlogprompt";
@@ -11,6 +11,7 @@ import {
   IconArrowUp,
   IconCheck,
   IconChevronUpDown,
+  IconKolomKeuze,
   IconPlus,
   IconWeergaveHorizontaal,
   IconWeergaveVerticaal,
@@ -30,6 +31,8 @@ import {
   kaartSyntecLeads,
   kaartSyntecOrders,
   kaartUitgaven,
+  kaartAlleLeadEvents,
+  kaartVertoningen,
   type Kaart,
   type KaartBron,
 } from "@/components/campagneAnalyse/hoverKaarten";
@@ -37,13 +40,20 @@ import { LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 import {
   filterOpOnline,
   isCampagneAnalyse,
+  kolomZichtbaar,
+  KOLOMMEN_SLEUTEL,
+  leadEventsVerdeling,
+  leesKolomKeuzes,
   leesWeergave,
   ONLINE_FILTERS,
   sorteerOpWaarde,
   telOnline,
   tijdVoortgang,
+  vertoningenVerdeling,
   volgendeSortering,
   WEERGAVE_SLEUTEL,
+  zetKolom,
+  type KolomKeuzes,
   type OnlineFilter,
   type Sortering,
   type TijdVoortgang,
@@ -65,7 +75,7 @@ import {
 } from "@/lib/marketingAnalyse/rekenen";
 import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
 import type { MaCampagne, MaOpzet, MaOverzichtRegel, MaVoorstel, MaZoekronde } from "@/lib/marketingAnalyse/types";
-import { kostenPer, leesUitsplitsing } from "@/lib/marketingAnalyse/uitsplitsing";
+import { aandeel, kostenPer, leesUitsplitsing, prognoseBijHuidigTempo, vergelijkNaam } from "@/lib/marketingAnalyse/uitsplitsing";
 import { SkeletTabel } from "@/components/Skelet";
 
 const LABELKOLOM = 196;
@@ -399,6 +409,114 @@ function AnalyseLinks({ k, actief, onderElkaar = false }: { k: Kolom; actief: bo
 }
 
 /**
+ * De knop Kolommen (links naast Verticaal / Horizontaal): een lijstje met vinkjes per groep, om
+ * kolommen (in Verticaal: rijen) te tonen of te verbergen. Minstens één blijft er altijd staan.
+ */
+function KolomKiezer({
+  groepen,
+  keuzes,
+  onChange,
+}: {
+  groepen: Groep[];
+  keuzes: KolomKeuzes;
+  onChange: (k: KolomKeuzes) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const klik = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const toets = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", klik);
+    document.addEventListener("keydown", toets);
+    return () => {
+      document.removeEventListener("mousedown", klik);
+      document.removeEventListener("keydown", toets);
+    };
+  }, [open]);
+
+  const alle = groepen.flatMap((g) => g.rijen);
+  const zichtbaar = (r: Rij) => kolomZichtbaar(keuzes, r.label, r.standaard !== false);
+  const aantal = alle.filter(zichtbaar).length;
+  const afwijkend = alle.some((r) => zichtbaar(r) !== (r.standaard !== false));
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        data-tip="Kies welke cijfers in de tabel staan"
+        className={`flex h-9 items-center gap-1.5 rounded-control border bg-surface px-3 text-sm transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink vdu:hover:border-ink-faint ${
+          open ? "border-ink-faint text-ink" : "border-line text-ink-muted"
+        }`}
+      >
+        <IconKolomKeuze className="h-4 w-4" />
+        Kolommen
+        <span className="text-meta tabular-nums text-ink-faint">
+          {aantal}/{alle.length}
+        </span>
+      </button>
+      {open && (
+        <div
+          role="group"
+          aria-label="Kolommen tonen of verbergen"
+          className="absolute right-0 top-full mt-2 max-h-[min(70vh,560px)] w-[280px] overflow-y-auto rounded-card border border-line bg-card p-2 shadow-dropdown"
+        >
+          {groepen.map((g) => (
+            <fieldset key={g.titel} className="px-1 pb-1 pt-2 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line-soft">
+              <legend className="label-theme px-2 pb-1 text-label text-ink-faint">{g.titel}</legend>
+              {g.rijen.map((r) => {
+                const aan = zichtbaar(r);
+                const laatste = aan && aantal === 1;
+                return (
+                  <label
+                    key={r.label}
+                    data-tip={laatste ? "Er moet minstens één kolom blijven staan" : r.uitleg}
+                    data-tip-plaats="links"
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-sm hover:bg-surface ${
+                      laatste ? "cursor-not-allowed opacity-60" : ""
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={aan}
+                      disabled={laatste}
+                      onChange={(e) => onChange(zetKolom(keuzes, r.label, r.standaard !== false, e.target.checked))}
+                      className="h-4 w-4 shrink-0 accent-ink"
+                    />
+                    <span className={aan ? "text-ink" : "text-ink-muted"}>{r.label}</span>
+                    {r.standaard === false && <span className="ml-auto text-meta text-ink-faint">extra</span>}
+                  </label>
+                );
+              })}
+            </fieldset>
+          ))}
+          <div className="mt-1 flex items-center justify-between border-t border-line-soft px-2 pb-1 pt-2">
+            <span className="text-meta text-ink-faint">
+              {aantal} van {alle.length} in beeld
+            </span>
+            <button
+              type="button"
+              disabled={!afwijkend}
+              onClick={() => onChange({})}
+              className="text-meta font-medium text-ink-muted underline-offset-2 hover:text-ink hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-50"
+            >
+              Standaard herstellen
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Rechtsboven in het scherm, links naast het oogje (zelfde vaste plek als het lampje op de
  * Kanalen-pagina's): wissel tussen campagnes als kolommen en campagnes als rijen. Staat in het
  * paneel zelf, dus alleen zichtbaar op dit tabblad.
@@ -422,7 +540,7 @@ function WeergaveSchakelaar({ waarde, onChange }: { waarde: Weergave; onChange: 
     <div
       role="group"
       aria-label="Weergave"
-      className="fixed right-16 top-4 z-50 flex h-9 items-center gap-0.5 rounded-control border border-line bg-surface p-0.5"
+      className="flex h-9 items-center gap-0.5 rounded-control border border-line bg-surface p-0.5"
     >
       {opties.map((o) => {
         const actief = o.id === waarde;
@@ -451,11 +569,14 @@ function WeergaveSchakelaar({ waarde, onChange }: { waarde: Weergave; onChange: 
 // ---------------------------------------------------------------------------
 
 type Rij = {
+  /** Ook de sleutel voor sorteren en voor de knop Kolommen (localStorage), dus uniek en liefst stabiel. */
   label: string;
   uitleg: string;
   render: (k: Kolom) => ReactNode;
-  /** Het getal waarop de weergave Horizontaal sorteert; null = geen waarde (onderaan). */
-  waarde: (k: Kolom) => number | null;
+  /** Het getal waarop de weergave Horizontaal sorteert; null = geen waarde (onderaan). Zonder: niet sorteerbaar. */
+  waarde?: (k: Kolom) => number | null;
+  /** Staat de kolom standaard in beeld? Standaard wel; de extra kolommen van 29 november 2026 niet. */
+  standaard?: boolean;
 };
 
 /** Alleen een cijfer als er een analyse is: zonder analyse toont de cel ook een streepje. */
@@ -511,7 +632,272 @@ function SyntecCel({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Extra kolommen (29 november 2026, op verzoek): standaard verborgen, aan te zetten met de knop
+// Kolommen. Alles komt uit dezelfde analyse (kerncijfers en de nagerekende uitsplitsing).
+// ---------------------------------------------------------------------------
+
+const PLATFORMS = ["Google Ads", "Meta Ads", "LinkedIn Ads"] as const;
+type Platform = (typeof PLATFORMS)[number];
+
+/**
+ * Een platform uit een uitsplitsing. `undefined` = de analyse heeft geen (kloppende) uitsplitsing;
+ * `null` = wel een uitsplitsing, maar dit platform is niet ingezet.
+ */
+function zoekPlatform<T extends { naam: string }>(lijst: readonly T[] | null, naam: Platform): T | null | undefined {
+  if (!lijst) return undefined;
+  return lijst.find((p) => vergelijkNaam(p.naam) === vergelijkNaam(naam)) ?? null;
+}
+
+function NietIngezet() {
+  return <span className="text-sm text-ink-faint">Niet ingezet</span>;
+}
+
+function uitgavenPlatform(naam: Platform): Rij {
+  return {
+    label: `Uitgaven ${naam}`,
+    standaard: false,
+    uitleg: `Mediakosten in ${naam}, uit de uitsplitsing van de analyse (telt met de andere platforms op tot Uitgaven).`,
+    waarde: (k) => {
+      const p = zoekPlatform(k.kaartBron.u.kosten, naam);
+      return k.geanalyseerd && p !== undefined ? (p?.kosten ?? 0) : null;
+    },
+    render: ({ o, geanalyseerd, kaartBron }) => {
+      const p = zoekPlatform(kaartBron.u.kosten, naam);
+      if (geanalyseerd && p === null) return <Cel><NietIngezet /></Cel>;
+      return (
+        <Cel>
+          {geanalyseerd && p ? <Groot>{formatWaarde(p.kosten, "euro")}</Groot> : <Leeg />}
+          <Meta>
+            {!geanalyseerd
+              ? naam
+              : p
+                ? `${formatWaarde(aandeel(p.kosten, o.kosten), "procent")} van de uitgaven`
+                : "Geen uitsplitsing in deze analyse"}
+          </Meta>
+        </Cel>
+      );
+    },
+  };
+}
+
+function ctrPlatform(naam: Platform): Rij {
+  return {
+    label: `CTR ${naam}`,
+    standaard: false,
+    uitleg: `Klikken ÷ vertoningen in ${naam}.${naam === "Meta Ads" ? " Meta telt linkklikken." : ""}`,
+    waarde: (k) => (k.geanalyseerd ? (zoekPlatform(k.kaartBron.u.ctr, naam)?.ctr ?? null) : null),
+    render: ({ geanalyseerd, kaartBron }) => {
+      const p = zoekPlatform(kaartBron.u.ctr, naam);
+      if (geanalyseerd && p === null) return <Cel><NietIngezet /></Cel>;
+      return (
+        <Cel>
+          {geanalyseerd && p && p.ctr !== null ? <Groot>{formatWaarde(p.ctr, "procent")}</Groot> : <Leeg />}
+          <Meta>
+            {!geanalyseerd
+              ? naam
+              : p
+                ? `${formatWaarde(p.klikken)} ${naam === "Meta Ads" ? "linkklikken" : "klikken"} · ${formatWaarde(p.vertoningen)} vertoningen`
+                : "Geen uitsplitsing in deze analyse"}
+          </Meta>
+        </Cel>
+      );
+    },
+  };
+}
+
+/** Een balk in twee delen: betaald (donker) en organisch (licht). */
+function SplitBalk({ betaald, totaal }: { betaald: number; totaal: number }) {
+  const pct = totaal > 0 ? Math.min(100, Math.max(0, (betaald / totaal) * 100)) : 0;
+  return (
+    <div aria-hidden="true" className="flex h-1.5 w-full overflow-hidden rounded-pill bg-progress-track">
+      <div className="h-full bg-progress-fill" style={{ width: `${pct}%` }} />
+      <div className="h-full flex-1 bg-progress-fill/30" />
+    </div>
+  );
+}
+
+const RIJ_VERTONINGEN: Rij = {
+  label: "Vertoningen",
+  standaard: false,
+  uitleg: "Alle vertoningen, betaald (Google Ads, Meta Ads en LinkedIn Ads) en organisch. De balk: donker betaald, licht organisch.",
+  waarde: (k) => alsGeanalyseerd(k, k.kaartBron.k?.vertoningen),
+  render: ({ geanalyseerd, kaartBron }) => {
+    const v = geanalyseerd ? vertoningenVerdeling(kaartBron.k?.vertoningen, kaartBron.k?.vertoningenAds) : null;
+    return (
+      <Cel kaart={kaartVertoningen(kaartBron)}>
+        {v ? <Groot>{formatWaarde(v.totaal)}</Groot> : <Leeg />}
+        {v && v.betaald !== null && <SplitBalk betaald={v.betaald} totaal={v.totaal} />}
+        <Meta>
+          {v && v.betaald !== null && v.organisch !== null
+            ? `Betaald ${formatWaarde(v.betaald)} · organisch ${formatWaarde(v.organisch)}`
+            : geanalyseerd && v
+              ? "Betaald en organisch samen"
+              : geanalyseerd
+                ? "Bij de volgende analyse"
+                : "Betaald en organisch"}
+        </Meta>
+      </Cel>
+    );
+  },
+};
+
+const RIJ_ALLE_LEAD_EVENTS: Rij = {
+  label: "Alle lead-events",
+  standaard: false,
+  uitleg:
+    "Alle lead-events in sessies die op de campagnepagina('s) begonnen (GA4), ook van een andere soort dan het doel. Alleen de soort uit het doel telt in Doel leads; het deel dat niet meetelt staat er apart onder.",
+  waarde: (k) => alsGeanalyseerd(k, k.kaartBron.k?.leadEvents),
+  render: ({ o, geanalyseerd, kaartBron }) => {
+    const v = geanalyseerd ? leadEventsVerdeling(kaartBron.k?.leadEvents, o) : null;
+    return (
+      <Cel kaart={kaartAlleLeadEvents(kaartBron)}>
+        {v ? <Groot>{formatWaarde(v.alle)}</Groot> : <Leeg />}
+        {!v ? (
+          <Meta>{geanalyseerd ? "Bij de volgende analyse" : "Alle soorten lead"}</Meta>
+        ) : v.doelUitSyntec ? (
+          <span className="rounded-pill bg-surface px-2 py-0.5 text-meta font-semibold text-ink-muted">
+            Telt niet mee in Doel leads (gemeten in Syntec)
+          </span>
+        ) : (
+          <>
+            {v.voorDoel !== null && <Meta>{formatWaarde(v.voorDoel)} in Doel leads</Meta>}
+            {v.nietVoorDoel !== null && v.nietVoorDoel > 0 && (
+              <span className="rounded-pill bg-surface px-2 py-0.5 text-meta font-semibold text-ink-muted">
+                {formatWaarde(v.nietVoorDoel)} niet in Doel leads
+              </span>
+            )}
+            {v.voorDoel === null && <Meta>Deel voor Doel leads onbekend</Meta>}
+          </>
+        )}
+      </Cel>
+    );
+  },
+};
+
+const RIJ_CPM: Rij = {
+  label: "CPM",
+  standaard: false,
+  uitleg: "Mediakosten per 1.000 vertoningen van de advertenties (Google Ads, Meta Ads en LinkedIn Ads samen).",
+  waarde: (k) => alsGeanalyseerd(k, cpm(k)),
+  render: (k) => {
+    const w = k.geanalyseerd ? cpm(k) : null;
+    return (
+      <Cel>
+        {w !== null ? <Groot>{formatWaarde(w, "euro")}</Groot> : <Leeg />}
+        <Meta>{k.geanalyseerd && w === null ? "Nog geen vertoningen" : "Per 1.000 vertoningen"}</Meta>
+      </Cel>
+    );
+  },
+};
+
+function cpm(k: Kolom): number | null {
+  const per = kostenPer(k.o.kosten, k.kaartBron.k?.vertoningenAds);
+  return per === null ? null : per * 1000;
+}
+
+const RIJ_KOSTEN_PER_BEZOEKER: Rij = {
+  label: "Kosten per bezoeker",
+  standaard: false,
+  uitleg: "Mediakosten ÷ sessies die op de campagnepagina('s) begonnen (uit elk kanaal, GA4).",
+  waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.o.bezoekers)),
+  render: (k) => {
+    const w = k.geanalyseerd ? kostenPer(k.o.kosten, k.o.bezoekers) : null;
+    return (
+      <Cel>
+        {w !== null ? <Groot>{formatWaarde(w, "euro")}</Groot> : <Leeg />}
+        <Meta>{k.geanalyseerd && w === null ? "Nog geen bezoekers" : "Mediakosten ÷ bezoekers"}</Meta>
+      </Cel>
+    );
+  },
+};
+
+/**
+ * Prognose bij het huidige tempo, over de dagen waarover de analyse cijfers heeft (t/m de dag vóór de
+ * analyse), net als in de hover-kaartjes. Na de einddatum is het het eindcijfer; in de eerste drie
+ * dagen nog niets.
+ */
+type Prognose = { waarde: number; eind: boolean } | { waarde: null; reden: string };
+
+function prognose(waarde: number | null, k: Kolom): Prognose {
+  const t = k.kaartBron.dataTot;
+  if (!k.geanalyseerd || waarde === null) return { waarde: null, reden: "Bij de volgende analyse" };
+  if (!t) return { waarde: null, reden: "Geen looptijd" };
+  if (t.dag >= t.dagen) return { waarde, eind: true };
+  const p = prognoseBijHuidigTempo(waarde, t.dag, t.dagen);
+  return p === null ? { waarde: null, reden: "Te vroeg: minder dan 3 dagen" } : { waarde: p, eind: false };
+}
+
+const RIJ_PROGNOSE_UITGAVEN: Rij = {
+  label: "Prognose uitgaven",
+  standaard: false,
+  uitleg: "Waar de uitgaven op de einddatum uitkomen als het tempo tot nu toe gelijk blijft (een rechte lijn), tegen het budget.",
+  waarde: (k) => prognose(k.o.kosten, k).waarde,
+  render: (k) => {
+    const p = prognose(k.o.kosten, k);
+    if (p.waarde === null) return <Cel><Leeg /><Meta>{p.reden}</Meta></Cel>;
+    const pct = k.o.budget ? (p.waarde / k.o.budget) * 100 : null;
+    const boven = pct !== null && pct > 100;
+    return (
+      <Cel>
+        <Groot toon={boven ? "negatief" : "neutraal"}>
+          {p.eind ? "" : "± "}
+          {formatWaarde(Math.round(p.waarde), "euro")}
+        </Groot>
+        <Meta toon={boven ? "negatief" : "neutraal"}>
+          {pct !== null ? `${formatWaarde(pct, "procent")} van ${formatWaarde(k.o.budget, "euro")}` : "Geen budget opgegeven"}
+          {p.eind ? " · looptijd voorbij" : ""}
+        </Meta>
+      </Cel>
+    );
+  },
+};
+
+const RIJ_PROGNOSE_LEADS: Rij = {
+  label: "Prognose leads",
+  standaard: false,
+  uitleg: "Waar Doel leads op de einddatum uitkomt als het tempo tot nu toe gelijk blijft (een rechte lijn), tegen het doel.",
+  waarde: (k) => prognose(k.o.leads, k).waarde,
+  render: (k) => {
+    const p = prognose(k.o.leads, k);
+    if (p.waarde === null) return <Cel><Leeg /><Meta>{p.reden}</Meta></Cel>;
+    const doel = k.o.doelLeads;
+    const gehaald = doel !== null && p.waarde >= doel;
+    return (
+      <Cel>
+        <Groot toon={gehaald ? "positief" : "neutraal"}>
+          {p.eind ? "" : "± "}
+          {formatWaarde(Math.round(p.waarde))}
+        </Groot>
+        <Meta toon={gehaald ? "positief" : "neutraal"}>
+          {doel !== null ? `Doel ${formatWaarde(doel)} leads` : "Geen aantal in het doel"} · {k.o.bron === "syntec" ? "Syntec" : "GA4"}
+          {p.eind ? " · looptijd voorbij" : ""}
+        </Meta>
+      </Cel>
+    );
+  },
+};
+
+const RIJ_MODELLEN: Rij = {
+  label: "Modellen",
+  standaard: false,
+  uitleg: "De modellen uit de briefing.",
+  render: ({ c }) => (
+    <Cel>
+      {c.modellen.length > 0 ? (
+        <span className="text-sm leading-snug text-ink">{c.modellen.join(", ")}</span>
+      ) : (
+        <Meta>Geen model in de briefing</Meta>
+      )}
+    </Cel>
+  ),
+};
+
 const GROEPEN: Groep[] = [
+  {
+    titel: "Briefing",
+    rijen: [RIJ_MODELLEN],
+  },
   {
     titel: "Budget",
     rijen: [
@@ -545,11 +931,14 @@ const GROEPEN: Groep[] = [
           );
         },
       },
+      ...PLATFORMS.map(uitgavenPlatform),
+      RIJ_PROGNOSE_UITGAVEN,
     ],
   },
   {
     titel: "Bereik",
     rijen: [
+      RIJ_VERTONINGEN,
       {
         label: "CTR",
         waarde: (k) => alsGeanalyseerd(k, k.o.ctr),
@@ -561,6 +950,7 @@ const GROEPEN: Groep[] = [
           </Cel>
         ),
       },
+      ...PLATFORMS.map(ctrPlatform),
       {
         label: "Bezoekers",
         waarde: (k) => alsGeanalyseerd(k, k.o.bezoekers),
@@ -588,6 +978,7 @@ const GROEPEN: Groep[] = [
           </Cel>
         ),
       },
+      RIJ_ALLE_LEAD_EVENTS,
       {
         label: "Syntec internet",
         waarde: (k) => syntecWaarde(k, "leads"),
@@ -605,6 +996,7 @@ const GROEPEN: Groep[] = [
   {
     titel: "Efficiëntie",
     rijen: [
+      RIJ_CPM,
       {
         label: "Kosten per klik",
         waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.kaartBron.k?.klikken)),
@@ -621,6 +1013,7 @@ const GROEPEN: Groep[] = [
           );
         },
       },
+      RIJ_KOSTEN_PER_BEZOEKER,
       {
         label: "Kosten per lead",
         waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.o.ga4Leads)),
@@ -678,6 +1071,7 @@ const GROEPEN: Groep[] = [
           );
         },
       },
+      RIJ_PROGNOSE_LEADS,
     ],
   },
 ];
@@ -779,13 +1173,24 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   // Pas na het laden uit localStorage: de server rendert altijd verticaal.
   const [weergave, setWeergave] = useState<Weergave>("verticaal");
   const [sortering, setSortering] = useState<Sortering>(null);
+  // Welke kolommen in beeld staan (knop Kolommen): alleen wat afwijkt van de standaard, per browser.
+  const [kolomKeuzes, setKolomKeuzes] = useState<KolomKeuzes>({});
   useEffect(() => {
     try {
       setWeergave(leesWeergave(window.localStorage.getItem(WEERGAVE_SLEUTEL)));
+      setKolomKeuzes(leesKolomKeuzes(window.localStorage.getItem(KOLOMMEN_SLEUTEL)));
     } catch {
-      // Geen opslag (privévenster): gewoon verticaal.
+      // Geen opslag (privévenster): gewoon verticaal en de standaardkolommen.
     }
   }, []);
+  function kiesKolommen(k: KolomKeuzes) {
+    setKolomKeuzes(k);
+    try {
+      window.localStorage.setItem(KOLOMMEN_SLEUTEL, JSON.stringify(k));
+    } catch {
+      // Niet te bewaren: de keuze geldt dan alleen tot herladen.
+    }
+  }
   function kiesWeergave(w: Weergave) {
     setWeergave(w);
     setKolomHover(null);
@@ -1029,18 +1434,29 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   };
   const licht = (k: Kolom) => (kolomHover === k.c.id ? "bg-ink/[0.022]" : "");
   const toonSyntec = kolommen.some((k) => k.o.syntec.stand === "cijfers");
-  const groepen = GROEPEN.map((g) =>
-    g.titel === "Leads en orders" && !toonSyntec ? { ...g, rijen: g.rijen.filter((r) => r.label === "Google Analytics") } : g,
+  // Wat er te kiezen is: de Syntec-kolommen alleen als minstens één campagne er cijfers voor heeft.
+  const beschikbaar = GROEPEN.map((g) =>
+    g.titel === "Leads en orders" && !toonSyntec ? { ...g, rijen: g.rijen.filter((r) => !r.label.startsWith("Syntec")) } : g,
   );
+  // Wat er in beeld staat: de keuze uit de knop Kolommen, anders de standaard. Een groep zonder
+  // zichtbare kolom verdwijnt helemaal.
+  const groepen = beschikbaar
+    .map((g) => ({ ...g, rijen: g.rijen.filter((r) => kolomZichtbaar(kolomKeuzes, r.label, r.standaard !== false)) }))
+    .filter((g) => g.rijen.length > 0);
   // Weergave Horizontaal: sorteren op een kolom. Staat die kolom niet (meer) in beeld, dan de
   // standaardvolgorde (live eerst).
   const sorteerRij = sortering ? groepen.flatMap((g) => g.rijen).find((r) => r.label === sortering.sleutel) : undefined;
-  const rijvolgorde = sorteerRij && sortering ? sorteerOpWaarde(kolommen, sorteerRij.waarde, sortering.richting) : kolommen;
+  const rijvolgorde =
+    sorteerRij?.waarde && sortering ? sorteerOpWaarde(kolommen, sorteerRij.waarde, sortering.richting) : kolommen;
   const metriekAantal = groepen.reduce((n, g) => n + g.rijen.length, 0);
 
   return (
     <div className="flex flex-col gap-5">
-      <WeergaveSchakelaar waarde={weergave} onChange={kiesWeergave} />
+      {/* Rechtsboven, links naast het oogje: de knop Kolommen en de schakelaar Verticaal / Horizontaal. */}
+      <div className="fixed right-16 top-4 z-50 flex items-start gap-2">
+        <KolomKiezer groepen={beschikbaar} keuzes={kolomKeuzes} onChange={kiesKolommen} />
+        <WeergaveSchakelaar waarde={weergave} onChange={kiesWeergave} />
+      </div>
       {balk}
       <FilterBar
         totalCount={campagnes.length}
@@ -1112,6 +1528,11 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                             i === 0 ? "border-l border-l-line-soft" : ""
                           }`}
                         >
+                          {!rij.waarde ? (
+                            <span data-tip={rij.uitleg} className="text-ink-muted">
+                              {rij.label}
+                            </span>
+                          ) : (
                           <button
                             type="button"
                             onClick={() => setSortering((s) => volgendeSortering(s, rij.label))}
@@ -1131,6 +1552,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                               <IconChevronUpDown className="h-3 w-3 opacity-40" />
                             )}
                           </button>
+                          )}
                         </th>
                       );
                     }),

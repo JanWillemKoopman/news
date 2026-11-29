@@ -152,3 +152,89 @@ export function sorteerOpWaarde<T>(
     })
     .map((r) => r.x);
 }
+
+// ---------------------------------------------------------------------------
+// Kolommen tonen of verbergen (knop Kolommen, 29 november 2026, op verzoek)
+// ---------------------------------------------------------------------------
+
+export const KOLOMMEN_SLEUTEL = "campagne-analyse-kolommen";
+
+/**
+ * Wat de gebruiker heeft aangezet of uitgezet, per kolomsleutel. Alleen afwijkingen van de standaard
+ * staan erin: een kolom die later standaard aan of uit komt te staan, volgt dan vanzelf de nieuwe
+ * standaard bij iedereen die hem niet zelf heeft omgezet.
+ */
+export type KolomKeuzes = Readonly<Record<string, boolean>>;
+
+/** De opgeslagen keuzes terug; alles wat geen geldig object met ja/nee-waarden is, telt niet. */
+export function leesKolomKeuzes(tekst: string | null | undefined): KolomKeuzes {
+  if (!tekst) return {};
+  try {
+    const data: unknown = JSON.parse(tekst);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    const uit: Record<string, boolean> = {};
+    for (const [sleutel, waarde] of Object.entries(data)) if (typeof waarde === "boolean") uit[sleutel] = waarde;
+    return uit;
+  } catch {
+    return {};
+  }
+}
+
+export function kolomZichtbaar(keuzes: KolomKeuzes, sleutel: string, standaard: boolean): boolean {
+  return keuzes[sleutel] ?? standaard;
+}
+
+/** Zet één kolom aan of uit; valt de keuze samen met de standaard, dan verdwijnt hij uit de keuzes. */
+export function zetKolom(keuzes: KolomKeuzes, sleutel: string, standaard: boolean, zichtbaar: boolean): KolomKeuzes {
+  const uit: Record<string, boolean> = { ...keuzes };
+  if (zichtbaar === standaard) delete uit[sleutel];
+  else uit[sleutel] = zichtbaar;
+  return uit;
+}
+
+// ---------------------------------------------------------------------------
+// Extra kolommen: vertoningen betaald/organisch en alle lead-events tegen Doel leads
+// ---------------------------------------------------------------------------
+
+export type VertoningenVerdeling = { totaal: number; betaald: number | null; organisch: number | null };
+
+/**
+ * Vertoningen totaal (betaald + organisch, `vertoningen`) met het betaalde deel (`vertoningenAds`,
+ * Google Ads, Meta Ads en LinkedIn Ads) en het organische deel als verschil. Klopt het verschil niet
+ * (betaald groter dan totaal), dan geen uitsplitsing: liever geen getal dan een negatief.
+ */
+export function vertoningenVerdeling(
+  totaal: number | null | undefined,
+  betaald: number | null | undefined,
+): VertoningenVerdeling | null {
+  if (typeof totaal !== "number") return null;
+  if (typeof betaald !== "number" || betaald > totaal) return { totaal, betaald: null, organisch: null };
+  return { totaal, betaald, organisch: totaal - betaald };
+}
+
+export type LeadEventsVerdeling = {
+  alle: number;
+  /** Hoeveel er meetellen in Doel leads; null als dat niet te zeggen is. */
+  voorDoel: number | null;
+  /** Hoeveel er niet meetellen in Doel leads. */
+  nietVoorDoel: number | null;
+  /** Doel leads wordt in Syntec gemeten: geen enkel lead-event telt mee. */
+  doelUitSyntec: boolean;
+};
+
+/**
+ * Alle lead-events op de campagnepagina (`leadEvents`), en welk deel daarvan in Doel leads zit. Bij
+ * een doel in Google Analytics zijn dat de leads van de soort uit het doel (`leads`); bij een doel in
+ * Syntec telt geen enkel event mee; bij een oude analyse (vóór 25 november 2026) waren de leads tegen
+ * het doel juist alle lead-events.
+ */
+export function leadEventsVerdeling(
+  alle: number | null | undefined,
+  o: { bron: "ga4" | "syntec"; leads: number | null; oudeTelling: boolean },
+): LeadEventsVerdeling | null {
+  if (typeof alle !== "number") return null;
+  if (o.bron === "syntec") return { alle, voorDoel: 0, nietVoorDoel: alle, doelUitSyntec: true };
+  if (o.oudeTelling) return { alle, voorDoel: alle, nietVoorDoel: 0, doelUitSyntec: false };
+  if (o.leads === null || o.leads > alle) return { alle, voorDoel: null, nietVoorDoel: null, doelUitSyntec: false };
+  return { alle, voorDoel: o.leads, nietVoorDoel: alle - o.leads, doelUitSyntec: false };
+}

@@ -2180,7 +2180,32 @@ de sidebar en bovenaan de groep Campagnes op het startscherm.
   Horizontaal: klik op een kolomkop (hoog → laag → laag → hoog → weer de standaardvolgorde, `volgendeSortering`),
   op het getal uit `rij.waarde`; een campagne zonder waarde (streepje, n.v.t.) staat altijd onderaan
   (`sorteerOpWaarde`, getest). De keuze wordt per browser onthouden in localStorage (`campagne-analyse-weergave`,
-  `leesWeergave`); de sortering niet. Een nieuwe rij in `GROEPEN` heeft dus ook een `waarde` nodig.
+  `leesWeergave`); de sortering niet. Een nieuwe rij in `GROEPEN` heeft dus ook een `waarde` nodig (zonder
+  `waarde`, zoals Modellen, is de kolomkop niet klikbaar).
+- **Knop Kolommen** (29 november 2026, op verzoek): links naast Verticaal / Horizontaal (`KolomKiezer`). Een
+  uitklaplijstje met per groep vinkjes om kolommen (in Verticaal: rijen) te tonen of te verbergen, met
+  "Standaard herstellen"; minstens één blijft staan. Een groep zonder zichtbare kolom verdwijnt helemaal. Per browser
+  in localStorage (`campagne-analyse-kolommen`), en alleen wat afwijkt van de standaard (`zetKolom`,
+  `kolomZichtbaar`, getest), zodat een latere andere standaard vanzelf doorwerkt. De sleutel is het `label` van de
+  rij: een label hernoemen zet die kolom bij iedereen terug op de standaard. De Syntec-kolommen staan alleen in het
+  lijstje als minstens één campagne er cijfers voor heeft.
+- **Extra kolommen** (29 november 2026, door de eigenaar gekozen; **standaard verborgen**, `standaard: false`),
+  allemaal uit dezelfde analyse, geen nieuwe data: **Modellen** (nieuwe groep Briefing, uit de briefing),
+  **Uitgaven Google Ads / Meta Ads / LinkedIn Ads** en **Prognose uitgaven** (Budget), **Vertoningen** met de
+  uitsplitsing betaald en organisch (balk in twee delen, `vertoningenVerdeling`: organisch = `vertoningen` −
+  `vertoningenAds`) en **CTR Google Ads / Meta Ads / LinkedIn Ads** (Bereik), **Alle lead-events** (Leads en orders),
+  **CPM** en **Kosten per bezoeker** (Efficiëntie) en **Prognose leads** (Doel).
+  - **Alle lead-events zegt duidelijk wat niet in Doel leads telt** (verzoek van de eigenaar): onder het getal "x in
+    Doel leads" en een grijs label "y niet in Doel leads"; bij een doel in Syntec "Telt niet mee in Doel leads
+    (gemeten in Syntec)". Het hover-kaartje (`kaartAlleLeadEvents`) zet de events onder "Telt mee in Doel leads"
+    en "Telt niet mee in Doel leads". Rekenwerk in `leadEventsVerdeling` (getest).
+  - Per platform komt uit de nagerekende uitsplitsing (`leesUitsplitsing`): zonder kloppende uitsplitsing een
+    streepje met "Geen uitsplitsing in deze analyse"; een platform dat niet in de uitsplitsing staat is "Niet
+    ingezet" (en sorteert als € 0).
+  - De prognoses zijn dezelfde rechte lijn als in de hover-kaartjes (`prognoseBijHuidigTempo` over de dagen t/m de
+    dag vóór de analyse, pas vanaf drie dagen); na de einddatum het eindcijfer met "looptijd voorbij".
+  - Bewust níet opgenomen: kosten per Syntec-order of orders per lead (Syntec telt alle orders voor merk en model,
+    niet alleen die van de campagne) en bereik (zie Kanalen).
 - **Balk "Voorgestelde campagne analyses" bovenaan** (verzoek van de eigenaar, 29 november 2026): dezelfde
   `VoorstellenBalk` als op Marketing analyse, boven de filterbalk (ook als er nog geen campagnes zijn), standaard
   ingeklapt. Zelfde bron (`GET /api/marketing-analyse/voorstellen`) en hetzelfde gedrag: Negeren/terugzetten met

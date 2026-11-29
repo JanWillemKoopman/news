@@ -3,12 +3,17 @@ import { test } from "node:test";
 import {
   filterOpOnline,
   isCampagneAnalyse,
+  kolomZichtbaar,
+  leadEventsVerdeling,
+  leesKolomKeuzes,
   leesWeergave,
   samenvatting,
   sorteerOpWaarde,
   telOnline,
   tijdVoortgang,
+  vertoningenVerdeling,
   volgendeSortering,
+  zetKolom,
 } from "./campagneAnalyseOverzicht.ts";
 import { STANDAARD_OPZET_ID } from "./marketingAnalyse/types.ts";
 
@@ -124,4 +129,42 @@ test("sorteerOpWaarde: zonder waarde altijd onderaan, gelijke waarden houden hun
   assert.equal(ids("af"), "cadbe");
   assert.equal(ids("op"), "adcbe");
   assert.deepEqual(lijst.map((x) => x.id).join(""), "abcde");
+});
+
+test("leesKolomKeuzes: alleen ja/nee-waarden in een object tellen", () => {
+  assert.deepEqual(leesKolomKeuzes(null), {});
+  assert.deepEqual(leesKolomKeuzes("geen json"), {});
+  assert.deepEqual(leesKolomKeuzes("[true]"), {});
+  assert.deepEqual(leesKolomKeuzes('{"cpm":true,"ctr":false,"raar":"ja"}'), { cpm: true, ctr: false });
+});
+
+test("zetKolom en kolomZichtbaar: alleen afwijkingen van de standaard blijven bewaard", () => {
+  let k = zetKolom({}, "cpm", false, true);
+  assert.deepEqual(k, { cpm: true });
+  assert.equal(kolomZichtbaar(k, "cpm", false), true);
+  k = zetKolom(k, "cpm", false, false);
+  assert.deepEqual(k, {});
+  k = zetKolom(k, "ctr", true, false);
+  assert.equal(kolomZichtbaar(k, "ctr", true), false);
+  // Zonder keuze volgt een kolom de standaard.
+  assert.equal(kolomZichtbaar(k, "nieuw", true), true);
+  assert.equal(kolomZichtbaar(k, "nieuw", false), false);
+});
+
+test("vertoningenVerdeling: organisch is totaal min betaald, nooit negatief", () => {
+  assert.equal(vertoningenVerdeling(null, 10), null);
+  assert.deepEqual(vertoningenVerdeling(1000, 800), { totaal: 1000, betaald: 800, organisch: 200 });
+  assert.deepEqual(vertoningenVerdeling(1000, 1200), { totaal: 1000, betaald: null, organisch: null });
+  assert.deepEqual(vertoningenVerdeling(1000, null), { totaal: 1000, betaald: null, organisch: null });
+});
+
+test("leadEventsVerdeling: wat wel en niet in Doel leads zit", () => {
+  const ga4 = { bron: "ga4" as const, leads: 40, oudeTelling: false };
+  assert.equal(leadEventsVerdeling(null, ga4), null);
+  assert.deepEqual(leadEventsVerdeling(100, ga4), { alle: 100, voorDoel: 40, nietVoorDoel: 60, doelUitSyntec: false });
+  assert.deepEqual(leadEventsVerdeling(100, { ...ga4, bron: "syntec" }), { alle: 100, voorDoel: 0, nietVoorDoel: 100, doelUitSyntec: true });
+  assert.deepEqual(leadEventsVerdeling(100, { ...ga4, oudeTelling: true }), { alle: 100, voorDoel: 100, nietVoorDoel: 0, doelUitSyntec: false });
+  // Meer doelleads dan events of geen leadcijfer: niet te zeggen.
+  assert.deepEqual(leadEventsVerdeling(30, ga4), { alle: 30, voorDoel: null, nietVoorDoel: null, doelUitSyntec: false });
+  assert.deepEqual(leadEventsVerdeling(30, { ...ga4, leads: null }), { alle: 30, voorDoel: null, nietVoorDoel: null, doelUitSyntec: false });
 });

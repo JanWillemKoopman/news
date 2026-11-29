@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { type TijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
+import { leadEventsVerdeling, vertoningenVerdeling, type TijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
 import { datumKort, formatWaarde, type OverzichtCijfers } from "@/lib/marketingAnalyse/rekenen";
 import type { MaKerncijfers, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
 import {
@@ -228,6 +228,85 @@ export function kaartLeadsGa4(b: KaartBron): Kaart | null {
           </Sectie>
         )}
         <Voet b={b} extra="Lead-events in sessies die op de campagnepagina begonnen." />
+      </>
+    ),
+  };
+}
+
+/**
+ * Alle lead-events op de campagnepagina: welke meetellen in Doel leads en welke niet (verzoek van de
+ * eigenaar: duidelijk zeggen wat er niet bij Doel leads hoort).
+ */
+export function kaartAlleLeadEvents(b: KaartBron): Kaart | null {
+  const { u, o, k } = b;
+  const v = leadEventsVerdeling(k?.leadEvents, o);
+  if (!v) return null;
+  const events = u.leadsGa4;
+  const telt = v.doelUitSyntec ? [] : (events?.filter((e) => e.telt) ?? []);
+  const overig = v.doelUitSyntec ? (events ?? []) : (events?.filter((e) => !e.telt) ?? []);
+  const regel = (e: NonNullable<typeof events>[number], gedempt = false): Regel => ({
+    label: e.naam,
+    detail: e.detail,
+    waarde: aantal(e.aantal),
+    gedempt,
+  });
+  const samen: Regel[] = [];
+  if (v.voorDoel !== null) samen.push({ label: "Telt mee in Doel leads", waarde: aantal(v.voorDoel) });
+  if (v.nietVoorDoel !== null) samen.push({ label: "Telt niet mee in Doel leads", waarde: aantal(v.nietVoorDoel), gedempt: true });
+  if (samen.length === 0 && telt.length === 0 && overig.length === 0) return null;
+  return {
+    titel: "Alle lead-events",
+    inhoud: (
+      <>
+        {samen.length > 0 && (
+          <Sectie>
+            <Lijst regels={samen} />
+          </Sectie>
+        )}
+        {telt.length > 0 && (
+          <Sectie titel={o.ga4Soort ? `Telt mee in Doel leads: ${o.ga4Soort}` : "Telt mee in Doel leads"}>
+            <Lijst regels={telt.map((e) => regel(e))} />
+          </Sectie>
+        )}
+        {overig.length > 0 && (
+          <Sectie titel="Telt niet mee in Doel leads">
+            <Lijst regels={overig.map((e) => regel(e, true))} />
+          </Sectie>
+        )}
+        <Voet
+          b={b}
+          extra={
+            v.doelUitSyntec
+              ? "Doel leads wordt bij deze campagne in Syntec gemeten, dus geen enkel lead-event telt daarin mee."
+              : "Lead-events in sessies die op de campagnepagina begonnen. Alleen de soort uit het doel telt in Doel leads."
+          }
+        />
+      </>
+    ),
+  };
+}
+
+/** Vertoningen: betaald (per platform) en organisch. */
+export function kaartVertoningen(b: KaartBron): Kaart | null {
+  const { u, k } = b;
+  const v = vertoningenVerdeling(k?.vertoningen, k?.vertoningenAds);
+  if (!v || v.betaald === null || v.organisch === null) return null;
+  return {
+    titel: "Vertoningen",
+    inhoud: (
+      <>
+        <Lijst
+          regels={[
+            { label: "Betaald", detail: "Google Ads, Meta Ads en LinkedIn Ads", waarde: aantal(v.betaald), aandeel: aandeel(v.betaald, v.totaal) },
+            { label: "Organisch", detail: "Eigen posts en kanalen", waarde: aantal(v.organisch), aandeel: aandeel(v.organisch, v.totaal) },
+          ]}
+        />
+        {u.ctr && (
+          <Sectie titel="Betaald per platform">
+            <Lijst regels={u.ctr.map((p) => ({ label: p.naam, waarde: aantal(p.vertoningen), aandeel: aandeel(p.vertoningen, v.betaald) }))} />
+          </Sectie>
+        )}
+        <Voet b={b} />
       </>
     ),
   };
