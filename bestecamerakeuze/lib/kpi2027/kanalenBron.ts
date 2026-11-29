@@ -21,7 +21,7 @@ import { DIRECT, EMAIL_GA4, KANALEN_VANAF, verdelingUitRijen, type KanaalVerdeli
  *  3. Per event met een padvoorwaarde (Bentley: Contactaanvraag op /caw-bedankt/offerte/)
  *     een eigen opvraging, met hetzelfde filter op `page_path` als de stand.
  *  4. Alleen bij `emailCorrectie` (udenhout.nl): de twee delen van de groep E-mail, elk
- *     met het hostnamefilter erop — sessies met kanaalgroep Email per maand × bron/medium,
+ *     met het hostnamefilter erop — sessies per maand × bron/medium (de code houdt de e-mailbron/media over),
  *     en sessies op `(direct) / (none)` met `M_BT=` in `landing_page_plus_query_string`
  *     per maand. Zie de kop van `kanalen.ts`.
  *
@@ -79,7 +79,7 @@ export async function haalKanaalVerdeling(
             ["year_month", "session_source_medium", "sessions"],
             KANALEN_VANAF,
             peildatum,
-            [["session_default_channel_group", "eq", "Email"], "and", hostFilter(email.hosts)],
+            [hostFilter(email.hosts)],
             accounts,
           ),
           haal(

@@ -173,7 +173,8 @@ export interface KpiWebsite {
 }
 
 /**
- * E-mail = GA4-kanaalgroep Email, of `(direct) / (none)` met `landingBevat` in de
+ * E-mail = e-mail op bron/medium (`isEmailBronMedium` in `kanalen.ts`, het kanaal E-mail uit
+ * Kanaalgroepering), of `(direct) / (none)` met `landingBevat` in de
  * landingspagina + querystring — allebei alleen op deze hostnames.
  */
 export interface EmailCorrectie {

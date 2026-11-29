@@ -66,25 +66,32 @@ import { eventBron, type EmailCorrectie, type KpiDefinitie, type KpiWebsite } fr
  *
  * ## E-mail (alleen udenhout.nl, november 2026)
  *
- * Een negende groep, **E-mail**, en die volgt bewust níet uit bron/medium. De tracking
+ * Een negende groep, **E-mail**, en die volgt níet alleen uit de regels hieronder. De tracking
  * vanuit het e-mailprogramma (Selligent) ging mis: veel klikken uit de mailing komen in GA4
  * binnen als `(direct) / (none)`, maar met de Selligent-parameter `M_BT=` in de URL van de
  * landingspagina. Op verzoek van de eigenaar telt E-mail daarom precies dit, met de metric
  * `sessions` en alleen op de hostnames `udenhout.nl` en `www.udenhout.nl` (`EmailCorrectie`
  * in `definities.ts`; beide filters op beide delen):
  *
- *     session_default_channel_group = 'Email'
+ *     isEmailBronMedium(session_source_medium)
  *     OR (session_source_medium = '(direct) / (none)'
  *         AND landing_page_plus_query_string bevat 'M_BT=')
  *
+ * Het eerste deel is het kanaal E-mail uit het blok Kanaalgroepering van de semantic layer
+ * (versie 18, besluit van de eigenaar, 29 november 2026): medium email, een nieuwsbrief als
+ * bron, mailarchieven (campaign-archive.com, mailchi.mp) en webmail (mail.…, webmail.…,
+ * outlook.live.com). Tot dan was het GA4's eigen kanaalgroep Email; dat gaf in 2026 t/m
+ * november ±150 sessies minder (de mailarchieven en webmail staan daar onder Referral).
+ * Mailscanners (scanmail.trustwave.com, securemail.…) zijn geen e-mail.
+ *
  * M_BT telt alleen op de landingspagina van de sessie, niet op een pagina die later in de
- * sessie komt. De twee delen sluiten elkaar uit (een directe sessie zit nooit in GA4's
- * kanaalgroep Email) en worden apart opgehaald (`kanalenBron.ts`), per maand, en bewaard
+ * sessie komt. De twee delen sluiten elkaar uit (een directe sessie heeft nooit een
+ * e-mailbron/medium) en worden apart opgehaald (`kanalenBron.ts`), per maand, en bewaard
  * onder `EMAIL_GA4` en `EMAIL_MBT` in `bronnen`.
  *
  * De GA4-kanaalgroep zelf blijft ongemoeid: de correctie gebeurt bij het lezen
  * (`kanalenVoorKpi`) en **verschuift** sessies, zodat het totaal over alle kanalen gelijk
- * blijft aan de KPI. De GA4-e-mailsessies gaan van de groep van hun bron/medium (volgens de
+ * blijft aan de KPI. De e-mailsessies op bron/medium gaan van de groep van hun bron/medium (volgens de
  * regels "Verwijzingen & overig") naar E-mail, de directe sessies met M_BT van Direct naar
  * E-mail. Sessies met M_BT die GA4 aan iets anders toeschrijft (Google Ads, organisch,
  * een verwijzing) blijven waar ze staan — die worden niet opgehaald. E-mailsessies op een
@@ -137,7 +144,7 @@ export const KANALEN = [
     sleutel: "email",
     naam: "E-mail",
     uitleg:
-      "Alleen udenhout.nl, bij sessies: GA4-kanaalgroep Email plus directe sessies met M_BT= in de landingspagina (Selligent), op udenhout.nl en www.udenhout.nl.",
+      "Alleen udenhout.nl, bij sessies: e-mail op bron/medium (nieuwsbrief, mailarchief, webmail) plus directe sessies met M_BT= in de landingspagina (Selligent), op udenhout.nl en www.udenhout.nl.",
   },
   {
     sleutel: "overig",
@@ -151,10 +158,11 @@ export type KanaalSleutel = (typeof KANALEN)[number]["sleutel"];
 
 /**
  * Bronsleutels in `KanaalVerdeling.bronnen` voor de e-mailcorrectie (zie de kop): per
- * maand de GA4-e-mailsessies per bron/medium, en de directe sessies met M_BT (onder
+ * maand de e-mailsessies per bron/medium (`isEmailBronMedium`; de sleutel is nieuw sinds
+ * versie 18, zodat een rij uit de tijd van GA4's kanaalgroep Email opnieuw wordt opgehaald), en de directe sessies met M_BT (onder
  * `(direct) / (none)`). Alleen bij een website met `emailCorrectie`.
  */
-export const EMAIL_GA4 = "correctie:email-ga4";
+export const EMAIL_GA4 = "correctie:email-bronmedium";
 export const EMAIL_MBT = "correctie:email-mbt";
 export const DIRECT = "(direct) / (none)";
 
@@ -213,6 +221,25 @@ function bronIs(bron: string, namen: readonly string[]): boolean {
 function isBetaaldMedium(medium: string): boolean {
   const m = medium.replace(/[\s_-]/g, "");
   return BETAALDE_MEDIA.has(m) || m.startsWith("paid") || m.startsWith("ads");
+}
+
+const MAILARCHIEVEN = ["campaign-archive.com", "mailchi.mp"];
+
+/**
+ * Is deze `bron / medium` e-mail volgens het kanaal E-mail uit het blok Kanaalgroepering
+ * (semantic layer versie 18)? Medium email, een nieuwsbrief als bron, een mailarchief of
+ * webmail. Betaald verkeer en autoportals gaan voor (zoals in de volgorde daar), en
+ * mailscanners zijn geen e-mail. Alleen gebruikt voor de e-mailcorrectie (zie de kop).
+ */
+export function isEmailBronMedium(bronMedium: string): boolean {
+  const schoon = bronMedium.trim().toLowerCase();
+  const [bron = "", medium = ""] = schoon.split(" / ").map((d) => d.trim());
+  if (!bron || bron === "(not set)" || bron === "(direct)") return false;
+  if (isBetaaldMedium(medium) || AUTOPORTALS.some((p) => bron.includes(p))) return false;
+  if (medium === "email" || medium === "e-mail" || medium.endsWith("_email") || medium === "newsletter") return true;
+  if (bron.includes("nieuwsbrief") || bron.includes("newsletter")) return true;
+  if (bronIs(bron, MAILARCHIEVEN)) return true;
+  return bron.startsWith("mail.") || bron.startsWith("webmail.") || bron === "outlook.live.com";
 }
 
 /** Het kanaal van één `bron / medium` (zie de regels in de kop). */
@@ -360,8 +387,8 @@ export function verdelingUitRijen(
     for (const rij of rijen.email.ga4) {
       const maand = maandSleutel(rij.year_month);
       if (!maand || !emailRijTelt(rij, hosts)) continue;
-      if (rij.session_default_channel_group !== undefined && tekst(rij.session_default_channel_group) !== "Email") continue;
       const bm = tekst(rij.session_source_medium) ?? "";
+      if (!isEmailBronMedium(bm)) continue;
       const perMaand = (ga4[maand] ??= {});
       perMaand[bm] = (perMaand[bm] ?? 0) + getal(rij.sessions);
     }
@@ -558,7 +585,7 @@ export interface KanalenAntwoord {
 /** De twee delen van E-mail over één jaar (t/m de peildatum). */
 export interface EmailTotaal {
   jaar: number;
-  /** GA4-kanaalgroep Email, op de toegestane hostnames. */
+  /** E-mail op bron/medium (`isEmailBronMedium`), op de toegestane hostnames. */
   ga4: number;
   /** `(direct) / (none)` met M_BT in de landingspagina, op de toegestane hostnames. */
   mbt: number;

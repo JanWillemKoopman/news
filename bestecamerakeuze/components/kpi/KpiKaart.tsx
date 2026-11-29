@@ -148,7 +148,7 @@ export default function KpiKaart({
                     : ""}
                   {kanalen.antwoord?.emailDefinitie
                     ? kpi.sleutel === "sessies"
-                      ? ` E-mail = GA4-kanaalgroep Email plus directe sessies met ${kanalen.antwoord.emailDefinitie.landingBevat} in de landingspagina, op ${kanalen.antwoord.emailDefinitie.hosts.join(" en ")}; die schuiven van Verwijzingen & overig en Direct naar E-mail, het totaal blijft gelijk.`
+                      ? ` E-mail = e-mail op bron/medium (nieuwsbrief, mailarchief, webmail) plus directe sessies met ${kanalen.antwoord.emailDefinitie.landingBevat} in de landingspagina, op ${kanalen.antwoord.emailDefinitie.hosts.join(" en ")}; die schuiven van Verwijzingen & overig en Direct naar E-mail, het totaal blijft gelijk.`
                       : " E-mail staat alleen bij Sessies; hier valt e-mailverkeer onder Verwijzingen & overig of Direct."
                     : ""}
                   {opgeteld

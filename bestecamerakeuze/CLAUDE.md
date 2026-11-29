@@ -1209,7 +1209,8 @@ realisatie van 2027.
   - **E-mail op udenhout.nl** (november 2026, op verzoek; alleen deze website, alleen de KPI
     Sessies): een negende groep die níet uit bron/medium volgt, omdat de tracking vanuit Selligent
     misging en klikken uit de mailing als `(direct) / (none)` binnenkomen met `M_BT=` in de URL.
-    E-mail = `session_default_channel_group = 'Email'` OF (`(direct) / (none)` EN
+    E-mail = e-mail op bron/medium (`isEmailBronMedium`: het kanaal E-mail uit Kanaalgroepering, sinds semantic
+    layer versie 18; tot 29 november 2026 was het `session_default_channel_group = 'Email'`) OF (`(direct) / (none)` EN
     `landing_page_plus_query_string` bevat `M_BT=`), metric `sessions`, beide delen alleen op
     hostnames `udenhout.nl` en `www.udenhout.nl` (`emailCorrectie` in `definities.ts`). M_BT telt
     alleen op de landingspagina. Twee extra Windsor-opvragingen per maand (`kanalenBron.ts`),
@@ -1823,6 +1824,7 @@ lees dat eerst voordat je hier iets verandert.
   standaardkanaalgroep); "Syntec-kanaalgroep" en "GA4-kanaalgroep" voluit. De database liep vóór deze versie
   op vier blokken uit de pas met `standaardSemantiek.ts`; die zijn nu weer gelijk. Wijzig je de semantic layer in
   het dashboard, werk dan ook `standaardSemantiek.ts` bij (of andersom), anders lopen ze weer uiteen.
+  Versie 19 (migratie 0062) handelde de open punten af; "Nog te bevestigen" in Algemeen is nu leeg.
 - **E-mail VDU** (26 november 2026, verzoek van de eigenaar, §23 van het plan): een opzet `rapportage`
   voor de e-mailmarketeers, maandelijks, met drie stappen in de groepen E-mail, Website en Resultaat
   (`Sectie.groep` zet bij een rapportage kopjes in de navigatie). **E-mail is altijd één kanaal**: het

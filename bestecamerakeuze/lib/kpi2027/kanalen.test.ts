@@ -6,6 +6,7 @@ import {
   EMAIL_MBT,
   KANALEN,
   emailTotalen,
+  isEmailBronMedium,
   isKanaalSleutel,
   kanaalVoor,
   kanalenVoorKpi,
@@ -378,6 +379,10 @@ function emailVerdeling(bronMax?: number) {
           { year_month: "202603", session_source_medium: "Nieuwsbrief / email", hostname: "udenhout.nl", sessions: 40 },
           { year_month: "202603", session_source_medium: "Nieuwsbrief / email", hostname: "(not set)", sessions: 60 },
           { year_month: "202603", session_source_medium: "selligent / e-mail", hostname: "www.udenhout.nl", sessions: 20 },
+          // Alle bron/media komen mee; alleen e-mail op bron/medium telt.
+          { year_month: "202603", session_source_medium: "google / cpc", hostname: "www.udenhout.nl", sessions: 500 },
+          { year_month: "202603", session_source_medium: "scanmail.trustwave.com / referral", hostname: "www.udenhout.nl", sessions: 7 },
+          { year_month: "202603", session_source_medium: "(direct) / (none)", hostname: "www.udenhout.nl", sessions: 1000 },
         ],
         mbt: [
           { year_month: "202603", hostname: "www.udenhout.nl", landing_page_plus_query_string: "/?M_BT=123", sessions: 150 },
@@ -393,7 +398,34 @@ function emailVerdeling(bronMax?: number) {
   );
 }
 
-test("e-mail: GA4-kanaalgroep Email plus direct met M_BT, alleen op udenhout.nl en www.udenhout.nl", () => {
+test("e-mail op bron/medium volgt het kanaal E-mail uit Kanaalgroepering", () => {
+  for (const bm of [
+    "Nieuwsbrief / email",
+    "SAPHybris / email",
+    "selligent / e-mail",
+    "nieuwsbrief / referral",
+    "us18.campaign-archive.com / referral",
+    "mailchi.mp / referral",
+    "mail.google.com / referral",
+    "mail.telenet.be / referral",
+    "webmail.mijn.host / referral",
+    "outlook.live.com / referral",
+  ]) assert.equal(isEmailBronMedium(bm), true, bm);
+  for (const bm of [
+    "(direct) / (none)",
+    "google / cpc",
+    "optout / cpc",
+    "gaspedaal.nl / referral",
+    "scanmail.trustwave.com / referral",
+    "securemail.csngroep.nl / referral",
+    "us18.admin.mailchimp.com / referral",
+    "facebook / paid",
+    "",
+    "(not set)",
+  ]) assert.equal(isEmailBronMedium(bm), false, bm);
+});
+
+test("e-mail: bron/medium plus direct met M_BT, alleen op udenhout.nl en www.udenhout.nl", () => {
   const v = emailVerdeling();
   assert.deepEqual(v.bronnen[EMAIL_GA4]["2026-03"], { "Nieuwsbrief / email": 240, "selligent / e-mail": 20 });
   assert.deepEqual(v.bronnen[EMAIL_MBT]["2026-03"], { "(direct) / (none)": 180 });

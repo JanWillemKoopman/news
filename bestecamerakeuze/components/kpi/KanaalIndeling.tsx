@@ -190,7 +190,7 @@ export default function KanaalIndeling({
               <div className="text-meta text-ink-muted">
                 <p>
                   <span className="text-ink">E-mail</span> staat niet in deze lijst en is niet met de hand te kiezen. Bij
-                  sessies telt hij: GA4-kanaalgroep Email, plus sessies op (direct) / (none) met M_BT= in de URL van de
+                  sessies telt hij: e-mail op bron/medium (nieuwsbrief, mailarchief, webmail), plus sessies op (direct) / (none) met M_BT= in de URL van de
                   landingspagina (de Selligent-tracking ging mis) — allebei alleen op udenhout.nl en www.udenhout.nl. Die
                   sessies schuiven van hun eigen groep (Verwijzingen &amp; overig, Direct) naar E-mail; het totaal blijft
                   gelijk.
@@ -198,7 +198,7 @@ export default function KanaalIndeling({
                 <ul className="mt-1">
                   {antwoord.email.map((e) => (
                     <li key={e.jaar}>
-                      {e.jaar}: {formatteer(e.ga4, "aantal")} GA4-e-mail + {formatteer(e.mbt, "aantal")} direct met M_BT ={" "}
+                      {e.jaar}: {formatteer(e.ga4, "aantal")} e-mail op bron/medium + {formatteer(e.mbt, "aantal")} direct met M_BT ={" "}
                       <span className="text-ink">{formatteer(e.ga4 + e.mbt, "aantal")}</span> sessies
                     </li>
                   ))}

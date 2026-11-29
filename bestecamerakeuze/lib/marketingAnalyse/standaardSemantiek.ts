@@ -31,7 +31,9 @@ import type { SemantiekInhoud } from "./types";
  * één tabel "Lead-events per website" in Google Analytics 4 (ook VELOO); e-mail = kanaal E-mail uit
  * Kanaalgroepering + M_BT; portals en social eerder in de volgorde van Kanaalgroepering; Syntec- en
  * GA4-kanaalgroep voluit; platformkennis uit het Maandrapport ook in de platformblokken; besluitdata als
- * "(besluit dd-mm-jjjj)"; veldnamen tussen backticks. Deze tekst is gelijk aan versie 18 in de database.
+ * "(besluit dd-mm-jjjj)"; veldnamen tussen backticks.
+ * Versie 19 (29 november 2026, migratie 0062): de open punten bevestigd (vier lead-events zijn autolead,
+ * Instra heeft alleen Facebook, Andere interessante events in GA4). Deze tekst is gelijk aan versie 19.
  */
 export const STANDAARD_SEMANTIEK: SemantiekInhoud = {
   bedrijven: [
@@ -105,7 +107,8 @@ Hoe de woorden in deze semantic layer bedoeld zijn.
 - GA4: www.veloo.nl (381559171)
 
 **Instra**
-- Facebook: "Instra Bedrijfswagen- en Werkplaatsinrichtingen" (274218899266126) · overige accounts (controleren)
+- Facebook: "Instra Bedrijfswagen- en Werkplaatsinrichtingen" (274218899266126)
+- Geen advertentieaccount, Instagram of GA4 gekoppeld: zeg "niet gekoppeld", nooit 0. Wervingscampagnes van Instra lopen via het Meta-account van Van den Udenhout (blok Werving; besluit 29-11-2026).
 
 ## Naamgeving van campagnes
 - Actiecampagnes heten in de platforms meestal "Actie - …", "Acties - …" of "1. Acties - …", met het model erin (bijv. "1. Acties - Audi A2 e-tron -2026", "Demand Gen | Acties - Audi A2 e-tron - 2026").
@@ -157,9 +160,7 @@ Verzoek 25-11-2026. Naast het leadcijfer tegen het doel wil de eigenaar bij elke
 
 ## Nog te bevestigen
 Punten die zijn afgeleid en nog niet door de eigenaar bevestigd; gebruik ze, maar noem ze in de datakwaliteit als ze het resultaat bepalen.
-- Instra: de overige accounts (alleen Facebook is bekend).
-- Blok Google Analytics 4: of \`generate_lead_contact\`, \`generate_lead_overige\`, \`generate_lead_inruilwaarde\` en \`generate_lead_financiering\` als autolead tellen.
-- Blok Google Analytics 4: andere interessante events (bijv. klik op telefoonnummer, WhatsApp, routebeschrijving, formulier gestart): nog in te vullen door de eigenaar.`,
+- Op dit moment geen open punten: de accounts van Instra, de vier lead-events met "(controleren)" en de andere interessante events in GA4 zijn op 29-11-2026 bevestigd.`,
     google_ads: `**Geldt voor:** alle opzetten.
 
 - Campagnetypes: Search, Performance Max, Demand Gen en Display. Het type staat vaak vóór in de naam ("Demand Gen | …").
@@ -248,10 +249,10 @@ Dit is **de enige lijst** van lead-events; de blokken Algemeen, Maandrapport Jan
 | \`generate_lead_zakelijk_offerte\` | zakelijke lease | ja | telt bij een doel in offertes alleen mee als het doel over zakelijk gaat |
 | \`generate_lead_zakelijk_lease\`, \`generate_lead_leasecontact\` | zakelijke lease | ja | \`generate_lead_zakelijk_lease\` vuurde april–november 2026 niet |
 | \`generate_lead_privatelease\`, \`generate_lead_private_lease\` | private lease | ja | allebei optellen |
-| \`generate_lead_contact\` | contact | ja (controleren) | |
-| \`generate_lead_overige\` | overig | ja (controleren) | |
-| \`generate_lead_inruilwaarde\` | inruil | ja (controleren) | |
-| \`generate_lead_financiering\` | financiering | ja (controleren) | |
+| \`generate_lead_contact\` | contact | ja | |
+| \`generate_lead_overige\` | overig | ja | |
+| \`generate_lead_inruilwaarde\` | inruil | ja | |
+| \`generate_lead_financiering\` | financiering | ja | |
 | \`generate_lead_onderhoudsofferte\` | onderhoud | ja | after sales |
 | \`generate_lead_verhuur\` | verhuur | ja | |
 | \`generate_lead_werkplaats\` | werkplaats | ja | vuurde oktober–november 2026 niet |
@@ -316,6 +317,21 @@ VELOO heeft **geen** \`generate_lead\`-events; tel deze key events (besluit 29-1
 - Alle lead-events en \`bedanktpagina_werkplaatsplanner\` zijn op udenhout.nl in GA4 als key event gemarkeerd (gecontroleerd november 2026). In april 2026 waren een deel van de nieuwe namen nog geen key event (ongeveer 240 events). Tel je met \`is_conversion_event\`, dan valt april 2026 iets lager uit. Tel over de wissel heen daarom op **eventnaam**, niet op de key-eventvlag.
 - Op proefrit-, offerte-, private lease- en financieringsformulieren van udenhout.nl zitten de parameters \`customevent_car_brand\` en \`customevent_car_model\`: daarmee is te zien voor welk merk en model de lead was.
 - De meting verschilt per periode (nieuwe tracking, nieuwe events). Speelt de datum waarop een event begon mee in een vergelijking, noem hem dan.
+- \`generate_lead_contact\`, \`generate_lead_overige\`, \`generate_lead_inruilwaarde\` en \`generate_lead_financiering\` zijn autoleads (besluit 29-11-2026).
+
+## Andere interessante events (udenhout.nl)
+Geen leads, wel context (besluit 29-11-2026). Noem ze in de stap waar ze passen, bijv. "daarnaast 40 klikken op het telefoonnummer in sessies die op de campagnepagina begonnen". Tel ze met \`event_count\` op dezelfde manier als lead-events (\`landing_page\` × \`event_name\`) en tel ze nooit op bij de leads.
+
+| Event | Wat het is | September–november 2026 |
+|---|---|---|
+| \`click_telephone\` | klik op een telefoonnummer | 3.634 |
+| \`click_whatsapp\` | klik op WhatsApp | 228 |
+| \`click_email\` | klik op een e-mailadres | 862 |
+| \`click_cta_vdp\` | klik op de knop op een voorraadpagina | 3.552 |
+| \`click_stock_finder\` | gebruik van de voorraadzoeker | 3.269 |
+| \`file_download\` | download van een bestand (bijv. een brochure of prijslijst) | 509 |
+
+Events voor een routebeschrijving of een gestart formulier meet udenhout.nl niet (gecontroleerd 29-11-2026).
 
 ## Leads tegen het doel (Campagne analyse)
 Standaard komt het leadcijfer uit GA4 (zie Algemeen, "Leads bij een Campagne analyse"). Tel alleen de events van de soort uit het doel (kolom Soort in "Lead-events per website"), in sessies die op de campagnepagina('s) begonnen. Voor udenhout.nl:
