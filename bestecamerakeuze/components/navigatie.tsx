@@ -2,18 +2,16 @@ import type { DashboardView } from "@/components/Sidebar";
 import { magTabbladZien } from "@/lib/beperkteTabbladen";
 import {
   IconAdHeart,
-  IconCalendar,
+  IconBrain,
   IconCalendarRange,
   IconChartBar,
   IconColumns,
   IconCoin,
   IconGlobe,
   IconMail,
-  IconMegaphone,
   IconPhoto,
   IconPosts,
   IconSearch,
-  IconSettings,
   IconTable,
   IconTarget,
   IconTrendUp,
@@ -23,7 +21,7 @@ import {
 
 export type NavPagina = { view: DashboardView; label: string; icon: React.ReactNode };
 
-export type NavGroepId = "campagnes" | "kpis" | "kanalen" | "tools";
+export type NavGroepId = "ai-analyses" | "kpis" | "kanalen" | "tools";
 
 export type NavGroep = {
   id: NavGroepId;
@@ -39,11 +37,10 @@ export type NavGroep = {
  * `magTabbladZien` (`lib/beperkteTabbladen.ts`) toestaat, staat in de sidebar, en niets
  * anders. Volgorde = volgorde in de sidebar.
  *
- * - **Campagnes** staat bovenaan: de campagnetabel is waar het weekoverleg begint. In de
- *   sidebar staat deze groep sinds eind november 2026 niet meer als groep: daar staan alleen
- *   Campagne analyse, Marketing analyse en Campagne timeline, als tegels (`UITGELICHT` in
- *   `Sidebar.tsx`); Campagnes, Tijdlijn en Campagnebeheer zijn verborgen. De overige groepen
- *   zijn in de sidebar standaard ingeklapt.
+ * - **AI analyses** staat bovenaan en is als enige groep standaard uitgeklapt
+ *   (`STANDAARD_OPEN` in `Sidebar.tsx`): Campagne analyse, Campagne timeline en Rapportages,
+ *   als gewone links. Campagnes, Tijdlijn en Campagnebeheer zijn verborgen. De overige
+ *   groepen zijn standaard ingeklapt.
  * - **KPI's 2027**: de targets per GA4-website, per Syntec-bron en per social-account. KPI's 2026
  *   (`kpi-overzicht`) is er in november 2026 op verzoek uit gehaald en staat verborgen.
  * - **Kanalen** komt ná de KPI's: dat is waar je doorklikt om te zien waaróm een
@@ -58,16 +55,13 @@ export type NavGroep = {
  */
 export const NAV_GROEPEN: NavGroep[] = [
   {
-    id: "campagnes",
-    naam: "Campagnes",
-    icon: <IconMegaphone />,
+    id: "ai-analyses",
+    naam: "AI analyses",
+    icon: <IconBrain />,
     paginas: [
       { view: "campagne-analyse", label: "Campagne analyse", icon: <IconColumns /> },
-      { view: "campagnes", label: "Campagnes", icon: <IconMegaphone /> },
-      { view: "tijdlijn", label: "Tijdlijn", icon: <IconCalendar /> },
-      { view: "campagnebeheer", label: "Campagnebeheer", icon: <IconSettings /> },
-      { view: "marketing-analyse", label: "Rapportages", icon: <IconChartBar /> },
       { view: "campagne-timeline", label: "Campagne timeline", icon: <IconCalendarRange /> },
+      { view: "marketing-analyse", label: "Rapportages", icon: <IconChartBar /> },
     ],
   },
   {
