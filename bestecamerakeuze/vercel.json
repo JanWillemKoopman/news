@@ -49,6 +49,10 @@
       "schedule": "45 10 * * 0"
     },
     {
+      "path": "/api/totaaloverzicht/bijwerken",
+      "schedule": "15 11 * * 0"
+    },
+    {
       "path": "/api/kpi-2027-crm/bijwerken",
       "schedule": "0 11 * * 5"
     },
