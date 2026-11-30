@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import InlogFormulier from "@/components/login/InlogFormulier";
-import Swirl from "@/components/Swirl";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import { IconLock } from "@/components/icons";
 import { getGebruiker } from "@/lib/auth";
@@ -44,13 +43,15 @@ export default async function LoginPage({
       <ThemeSwitcher />
 
       <main className="w-full max-w-[26rem]">
-        {/* Alleen in de huisstijlthemes (VDU V2 en Udenhout): een navy vlak met de witte swirl helemaal erin, zoals de cover van
-            het designsysteem. Het oranje streepje staat al boven "Welkom terug". */}
+        {/* Alleen in de huisstijlthemes (VDU V2 en Udenhout): het officiële logo, wit op een navy vlak
+            (logo-staand-wit uit het designsysteem; wit op navy en blauw, nooit het kleurenlogo). Het
+            oranje streepje staat al boven "Welkom terug". */}
         <div
           aria-hidden="true"
-          className="mb-4 hidden h-36 items-center justify-center rounded-panel bg-brand vdu:flex"
+          className="mb-4 hidden h-40 items-center justify-center rounded-panel bg-brand vdu:flex"
         >
-          <Swirl className="h-28 w-28" rotatie={-18} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/merk/logo-staand-wit.svg" alt="" className="h-[84px] w-auto" />
         </div>
         <div className="kaart-accent kaart-omlijst rounded-panel border border-line bg-card px-10 py-11 shadow-card">
           <p className="label-theme text-label text-ink-faint">Marketing dashboard</p>

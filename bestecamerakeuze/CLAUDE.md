@@ -314,11 +314,12 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   uitgelichte vlakken, blauw `#003DA5` voor selectie, focusring en `Online` in grafieken. Grijs is
   een navy-grijs (`#4F5A6E`, `#5C6679`, ≥ 5:1 op alle vlakken). Groen/rood voor goed/minder is geen
   onderdeel van het systeem maar nodig voor data.
-- **Lettertype: Open Sans**, geladen via `next/font` in `layout.tsx`. Het systeem schrijft The Sans
-  voor beeld (social, eDM) en Open Sans voor "PowerPoints en rapportages"; het dashboard is een
-  digitale rapportage. Wie The Sans wil: de fontbestanden (W5, W9) staan in het artifact; alleen
-  `--font-sans` en `--font-sans-w7` in het vdu-v2-blok hoeven te veranderen. Koppen en labels 700,
-  gewone tekst 400.
+- **Lettertype: TheSansB** (sinds 30 november 2026, na ontvangst van het pakket "design guidelines
+  (compleet)"): het officiële stylesheet van augustus 2025 zegt "Only use the font TheSansB". De README van
+  het pakket noemt Open Sans voor PowerPoints en rapportages, maar het stylesheet is leidend. Self-hosted uit
+  `public/fonts` (W5 Plain voor 100–500, W9 Black voor 600+, `@font-face` in `globals.css`, preload in
+  `layout.tsx`); `font-semibold` en `font-bold` zijn dus de zware snede. De middleware laat `.otf` en
+  `.woff(2)` door, anders krijgt het inlogscherm zijn font niet. Open Sans is niet meer geladen.
 - **Alles in onderkast** (regel 2): `.uppercase` doet niets in VDU V2 (globals.css), labels staan
   met `--theme-label-transform: none`. Zet in nieuwe UI geen kapitalen als opmaak.
 - **Oranje is één accent** (regel 5): het streepje (36 × 6, `h1.titel-theme::before`) boven de
@@ -328,20 +329,22 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
 - **Vorm**: kaarten 24px, panelen 32px, controls 12px (de afrondingsschaal van het systeem),
   knoppen, pills en tijdlijnbalken een volle pil, kaarten zonder schaduw; alleen zwevende lagen
   (dropdown, pop-up, uitgeklapte sidebar) hebben een navy schaduw.
-- **De swirl** (`components/Swirl.tsx`, geometrie uit het systeem): altijd wit, helemaal binnen
-  een navy/blauw/zand vlak, stilstaand. Staat op het inlogscherm; in de sidebar staat bewust geen
-  beeldmerk (zie "Geen startscherm").
+- **Logo en swirl**: de echte bestanden uit het pakket staan in `public/merk` (`logo-staand-wit.svg`,
+  `swirl-wit.svg`). Het logo is wit op navy (nooit het kleurenlogo op een gekleurd vlak) en staat op het
+  inlogscherm; `app/icon.svg` is de swirl op navy. In de sidebar staat bewust geen beeldmerk (zie "Geen
+  startscherm"). De swirl is altijd wit, volledig binnen een navy/blauw/zand vlak en stilstaand.
 - **Niet overgenomen** omdat ze voor beeld gelden en niet voor een dashboard: ",-" achter bedragen
   (`€ 6.000,-`; de cijfers hier hebben ook decimalen en tarieven), de maten van social/eDM/narrowcasting,
   en "geen logo in social".
-- **Campagne analyse (overzicht) is schoner en donkerblauw** (30 november 2026, op verzoek; de
-  resultaten in Marketing analyse blijven ongewijzigd en licht). De tabel in `CampagneAnalyse.tsx` is
-  standaard Horizontaal (één rij per campagne; wie zelf Verticaal koos houdt dat): vaste kolommen
-  Campagne, Looptijd, de gekozen cijfers, Signaal en één knop "Bekijk resultaten"; elke cel heeft
-  hoogstens twee regels. De hele rij is klikbaar (`rijKlik`) en gaat altijd naar de resultaten van die
-  campagne. De Dataverantwoording-link staat alleen nog in Verticaal; de analyseversie staat niet meer in
-  de rij. Het donkerblauw komt uit `data-pagina="campagne-analyse"` op de schil (`AppShell`) en een
-  tokenblok onderaan `globals.css`, alleen in VDU V2.
+- **Campagne analyse (overzicht) is schoner** (30 november 2026, op verzoek; de resultaten in Marketing
+  analyse zijn niet aangepast). De tabel in `CampagneAnalyse.tsx` is standaard Horizontaal (één rij per
+  campagne; wie zelf Verticaal koos houdt dat): vaste kolommen Campagne, Looptijd, de gekozen cijfers, Signaal
+  en één knop "Bekijk resultaten"; elke cel heeft hoogstens twee regels. De hele rij is klikbaar (`rijKlik`)
+  en gaat altijd naar de resultaten van die campagne. De Dataverantwoording-link staat alleen nog in
+  Verticaal; de analyseversie staat niet meer in de rij. De pagina is licht, zoals de rest (een donkerblauwe
+  uitvoering is op verzoek weer teruggedraaid). Oranje blijft één accent: de signaalpil "Achter op de
+  looptijd" is in VDU V2 een navy inzetje met lichte tekst (het systeem kent inzetjes in navy of oranje) en
+  een balk die achterloopt is navy (`vdu:`-klassen in `TempoPil` en `Meter`).
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of

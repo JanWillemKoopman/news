@@ -100,7 +100,7 @@ const METRIEK_MIN = 150;
 const ACTIES_KOLOM = 170;
 /** Weergave Horizontaal: de vaste kolommen Looptijd en Signaal naast de gekozen cijfers. */
 const LOOPTIJD_KOLOM = 170;
-const SIGNAAL_KOLOM = 190;
+const SIGNAAL_KOLOM = 210;
 
 type Toon = "neutraal" | "positief" | "negatief" | "waarschuwing";
 
@@ -124,12 +124,12 @@ const TEMPO: Record<BudgetTempo, { naam: string; toon: Toon }> = {
 const PIL: Record<BudgetTempo, { vlak: string; icoon: ReactNode }> = {
   "op-schema": { vlak: "bg-positive/10 text-positive", icoon: <IconCheck className="h-3 w-3" /> },
   "te-snel": { vlak: "bg-negative/10 text-negative", icoon: <IconArrowUp className="h-3 w-3" /> },
-  "te-langzaam": { vlak: "bg-orange/12 text-orange-dark", icoon: <IconArrowDown className="h-3 w-3" /> },
+  "te-langzaam": { vlak: "bg-orange/12 text-orange-dark vdu:bg-brand vdu:text-on-primary", icoon: <IconArrowDown className="h-3 w-3" /> },
 };
 
 function TempoPil({ tempo }: { tempo: BudgetTempo }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-meta font-semibold leading-snug ${PIL[tempo].vlak}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-2 py-0.5 text-meta font-semibold leading-snug vdu:px-3 vdu:py-1 ${PIL[tempo].vlak}`}>
       <span aria-hidden="true">{PIL[tempo].icoon}</span>
       {TEMPO[tempo].naam}
     </span>
@@ -193,7 +193,7 @@ function Meta({ children, toon = "neutraal" }: { children: ReactNode; toon?: Too
 function Meter({ pct, tijdPct, toon = "neutraal" }: { pct: number; tijdPct?: number | null; toon?: Toon }) {
   // A4: één kleurlogica voor elke balk: groen = gehaald, donker = op koers, oranje = achter, rood = over.
   const vul =
-    toon === "negatief" ? "bg-negative" : toon === "positief" ? "bg-positive" : toon === "waarschuwing" ? "bg-orange" : "bg-progress-fill";
+    toon === "negatief" ? "bg-negative" : toon === "positief" ? "bg-positive" : toon === "waarschuwing" ? "bg-orange vdu:bg-progress-fill" : "bg-progress-fill";
   const klem = (n: number) => Math.min(100, Math.max(0, n));
   return (
     <div

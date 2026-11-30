@@ -110,6 +110,6 @@ export const config = {
   // hun eigen cookies (de callback wisselt een code in voor een sessie, signout gooit hem
   // weg); daar moet de middleware niet doorheen fietsen.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|otf|woff|woff2)$).*)",
   ],
 };
