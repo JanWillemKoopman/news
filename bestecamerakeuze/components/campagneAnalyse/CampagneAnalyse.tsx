@@ -20,7 +20,6 @@ import CampagneZijbalk from "@/components/marketingAnalyse/CampagneZijbalk";
 import VoorstellenBalk from "@/components/marketingAnalyse/VoorstellenBalk";
 import { toonMelding } from "@/lib/meldingen";
 import HoverKaart from "@/components/campagneAnalyse/HoverKaart";
-import Totaalkaarten from "@/components/campagneAnalyse/Totaalkaarten";
 import {
   analyseDatumLabel,
   kaartBezoekers,
@@ -1664,9 +1663,6 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           <OnlineSchakelaar waarde={onlineFilter} onChange={setOnlineFilter} aantallen={aantallen} />
         </FilterBar>
       )}
-
-      {/* De drie totaalkaarten over alle bedrijven (30 november 2026): los van de campagnes en de filters. */}
-      <Totaalkaarten />
 
       <section className="kaart-accent overflow-hidden rounded-panel border border-line bg-card shadow-card vdu:rounded-card">
         {kolommen.length === 0 ? (

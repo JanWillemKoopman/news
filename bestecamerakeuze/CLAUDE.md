@@ -378,7 +378,7 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     uit de weekgrafieken van de stappen (kosten per week, sessies per week, de weekgrafiek van Conversies of Syntec) en
     "goed" en "beter" uit het oordeel en de kop van elke stap. CTR en CPC hebben dan geen weekgrafiekje (klikken en
     vertoningen per week staan er niet in); het kaartje toont dan een stippellijn.
-- **Drie totaalkaarten boven de tabel van Campagne analyse** (30 november 2026, op verzoek): Totale uitgaven, Totaal
+- **Drie totaalkaarten (`Totaalkaarten.tsx`) staan sinds 30 november 2026 NIET meer op de pagina Campagne analyse (balk weggehaald op verzoek; component en definities bestaan nog)**. Oorspronkelijke opzet (30 november 2026, op verzoek): Totale uitgaven, Totaal
   aantal leads en Social impressies (onbetaald), over alle bedrijven en los van de campagnes en de filters
   (`Totaalkaarten.tsx`). Elke kaart: YTD, het verschil met dezelfde periode vorig jaar en de laatste 4 weken tegen de 4 weken
   ervoor; met de muis erop de verdeling per bedrijf (Van den Udenhout, Porsche Centrum Brabant, Porsche Centrum Maastricht, PGZ,
