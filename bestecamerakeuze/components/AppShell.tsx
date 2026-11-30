@@ -10,7 +10,7 @@ import TooltipLaag from "@/components/TooltipLaag";
 import NieuweCampagneKnop from "@/components/NieuweCampagneKnop";
 import NieuwBerichtZijbalk from "@/components/kennisacties/NieuwBerichtZijbalk";
 import WeekwinnaarPopup from "@/components/scores/WeekwinnaarPopup";
-import { IconPlus } from "@/components/icons";
+import { IconMenu, IconPlus } from "@/components/icons";
 import { ActieveWeergaveProvider } from "@/lib/kanalen/actieveWeergave";
 import { wisUrlStand } from "@/lib/kanalen/urlstand";
 import { useTeamData } from "@/lib/teamData";
@@ -221,8 +221,8 @@ const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
  * vraag of een gespreksgeschiedenis niet verdwijnt bij het wisselen van tab, en zodat
  * de campagnetabel niet opnieuw hoeft te laden.
  *
- * Uitsluitend voor desktop gebouwd (zie CLAUDE.md) — de sidebar staat altijd vast, geen
- * mobiel menu nodig.
+ * Uitsluitend voor desktop gebouwd (zie CLAUDE.md). De navigatie zit achter een hamburgerknop
+ * linksboven en opent als lade over de pagina.
  */
 export default function AppShell({
   gebruikerEmail,
@@ -261,6 +261,13 @@ export default function AppShell({
   instellingen,
 }: Props) {
   const [actief, setActief] = useState<DashboardView>(STARTPAGINA);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const toets = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", toets);
+    return () => window.removeEventListener("keydown", toets);
+  }, [menuOpen]);
 
   /**
    * Welke tabbladen zijn ooit geopend?
@@ -325,26 +332,49 @@ export default function AppShell({
           tabblad staan — het hoort bij het venster, niet bij één pagina. */}
       <ThemeSwitcher />
 
-      {/* z-40: moet boven de sticky tabelkoppen (z-30/z-20/z-10 in CampaignTable/
-          CampagneTijdlijn) uitkomen. Bij gelijke z-index wint DOM-volgorde, en de tabel
-          staat ná de sidebar in de boom — zonder deze hogere waarde priemt de sticky
-          "Campagne"-kolomkop dwars door de uitgeklapte sidebar heen. */}
-      <div className="sticky top-0 z-40 h-screen w-[72px] shrink-0">
-        <Sidebar
-          actief={actief}
-          onNavigate={navigeer}
-          gebruikerEmail={gebruikerEmail}
-          profielNaam={profielNaam}
-          profielAvatarUrl={profielAvatarUrl}
+      {/* Hamburgermenu (30 november 2026, op verzoek, "veel cleaner"): de navigatie neemt
+          geen vaste kolom meer in. De knop staat linksboven en opent de sidebar als lade over
+          de pagina (z-50, boven de sticky tabelkoppen); een klik naast de lade, Escape of een
+          keuze sluit hem weer. */}
+      <button
+        type="button"
+        onClick={() => setMenuOpen(true)}
+        aria-label="Menu openen"
+        aria-expanded={menuOpen}
+        aria-controls="hoofdmenu"
+        data-tip="Menu"
+        data-tip-plaats="rechts"
+        className="fixed left-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-button border border-line bg-card text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:border-ink/40"
+      >
+        <IconMenu className="h-5 w-5" />
+      </button>
+
+      {menuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMenuOpen(false)}
+          className="fixed inset-0 z-40 bg-ink/30"
         />
-      </div>
+      )}
+
+      <Sidebar
+        actief={actief}
+        open={menuOpen}
+        onNavigate={(view) => {
+          navigeer(view);
+          setMenuOpen(false);
+        }}
+        gebruikerEmail={gebruikerEmail}
+        profielNaam={profielNaam}
+        profielAvatarUrl={profielAvatarUrl}
+      />
 
       {/* G8: links en rechts dezelfde marge (64px), zodat de pagina recht in het venster
           staat; het vaste oogje rechtsboven valt binnen die marge. Alleen de
           Kanalen-pagina's houden pr-28: daar staat naast het oogje nog het lampje
           (`KanaalPagina.tsx`), en de status-/updateknop in de PageHeader mag daar niet
           onder verdwijnen. */}
-      <main className={`min-w-0 flex-1 py-6 ${KANAAL_VIEWS.includes(actief) ? "pl-8 pr-28" : "px-16"}`}>
+      <main className={`min-w-0 flex-1 py-6 ${KANAAL_VIEWS.includes(actief) ? "pl-16 pr-28" : "px-16"}`}>
         {actief !== "chat" && !(actief === "marketing-analyse" && analyseOpen) && (
           <PageHeader
             title={title}
