@@ -397,6 +397,15 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     (anders trekt een bedrijf zonder vorig jaar het verschil omhoog); minder bedrijven dan dit jaar staat erbij. Een bedrijf
     zonder cijfers is `null` ("n.v.t."), nooit 0. Bentley en PGZ hebben geen organische social accounts in Windsor (nul
     impressies), en de 2026-leads van de Porsche-werkplaats komen net als op KPI's Google Analytics uit de planning.
+- **De stappen van een Campagne analyse** (30 november 2026, op verzoek; rapportages houden `StapPagina`) hebben dezelfde opmaak
+  als de samenvatting (`CampagneStap.tsx`): navy blok met titel, oordeel en conclusie; vijf kaartjes uit de kerncijfers van de stap
+  (filterknop "Kaartjes" als er meer zijn); de grafieken; **één flexibele tabel** (`FlexTabel.tsx`, rekenwerk in
+  `lib/marketingAnalyse/stapTabel.ts`, getest) waarin je zelf dimensies (groeperen) en metrics (kolommen) kiest, sorteert en die je
+  keuze per stap in de browser onthoudt; "Wat ging goed, wat kan beter" (uit `sectie.goed`/`beter`, anders "Wat we zien" uit de
+  bevindingen); en "Verbeteren en aanpassen" (hoog = Nu direct). De data voor de tabel is `sectie.data` (een `DataSet`: rijen met
+  dimensies en optelbare metrics, verhoudingen als `teller`/`noemer`/`factor`, zie de skill); bij oudere analyses wordt er een dataset uit
+  de vaste `tabellen` gemaakt (tekstkolommen = dimensies) en tonen niet-optelbare kolommen (CTR, kosten per klik) alleen een waarde
+  zolang de groep uit één rij bestaat. De skill vraagt vanaf nu `data`, `goed` en `beter` per stap; oudere analyses blijven werken.
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of

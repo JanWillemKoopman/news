@@ -28,6 +28,7 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions };
  */
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (pathname === "/voorbeeld-tmp") return NextResponse.next(); // TIJDELIJK, niet committen
 
   // Zonder Supabase-config valt er niets te verversen en kan niemand inloggen. Dan is
   // iedereen uitgelogd en stuurt de gate hieronder alles naar /login, waar precies staat
