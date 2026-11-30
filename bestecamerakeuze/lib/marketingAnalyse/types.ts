@@ -671,6 +671,20 @@ export interface MaResultaat {
    * Vanaf 30 november 2026 (kolom Signaal op Campagne analyse): het belangrijkste positieve punt en het
    * belangrijkste verbeterpunt van de campagne, die met de meeste impact. Zie `kernpunten.ts`.
    */
+  /**
+   * Vanaf 30 november 2026: de cijfers per week (maandag van de week), voor de mini weekgrafiekjes en de
+   * staafgrafiek op de samenvatting. Ontbreekt hij, dan haalt het dashboard ze uit de weekgrafieken van de stappen.
+   */
+  weekcijfers?: {
+    start: string;
+    uitgaven?: number | null;
+    leads?: number | null;
+    sessies?: number | null;
+    klikken?: number | null;
+    vertoningen?: number | null;
+  }[];
+  /** Vanaf 30 november 2026: de blokken "Wat ging goed" en "Wat kan beter" op de samenvatting, elk 3 tot 6 zinnen met een cijfer. */
+  terugblik?: { goed: string[]; beter: string[] };
   kernpunten?: { plus: { titel: string; toelichting: string } | null; min: { titel: string; toelichting: string } | null };
   herkenning: Herkenning[];
   /** Welke bronnen er gebruikt zijn (bijv. "Windsor · Meta Ads · Van den Udenhout"). */

@@ -26,6 +26,8 @@ import {
   type SemantiekSleutel,
 } from "./types";
 import { leesKernpunten } from "./kernpunten";
+import { leesWeekcijfers } from "./scorekaarten";
+import { leesTerugblik } from "./terugblik";
 import { leesMaandrapport } from "./maandrapport";
 
 // ---------------------------------------------------------------------------
@@ -635,6 +637,8 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
     inzichten: lijst(r.inzichten),
     aanbevelingen: leesAanbevelingen(r.aanbevelingen),
     ...(leesKernpunten(r.kernpunten) ? { kernpunten: leesKernpunten(r.kernpunten)! } : {}),
+    ...(leesWeekcijfers(r.weekcijfers).length > 0 ? { weekcijfers: leesWeekcijfers(r.weekcijfers) } : {}),
+    ...(leesTerugblik(r.terugblik) ? { terugblik: leesTerugblik(r.terugblik)! } : {}),
     herkenning: lijst(r.herkenning).filter(
       (h) => h && typeof h === "object" && typeof h.naam === "string" && typeof h.bron === "string",
     ),
