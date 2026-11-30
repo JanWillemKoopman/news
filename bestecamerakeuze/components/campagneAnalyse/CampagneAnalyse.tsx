@@ -97,7 +97,10 @@ const KOLOM_MIN = 280;
 /** Weergave Horizontaal: de campagnekolom links, de minimale breedte per cijfer en de linkskolom rechts. */
 const RIJKOP = 290;
 const METRIEK_MIN = 150;
-const ACTIES_KOLOM = 160;
+const ACTIES_KOLOM = 170;
+/** Weergave Horizontaal: de vaste kolommen Looptijd en Signaal naast de gekozen cijfers. */
+const LOOPTIJD_KOLOM = 170;
+const SIGNAAL_KOLOM = 190;
 
 type Toon = "neutraal" | "positief" | "negatief" | "waarschuwing";
 
@@ -344,65 +347,95 @@ function KolomKop({ k }: { k: Kolom }) {
   );
 }
 
-/** Regel met de laatste analyse, gedeeld door de kolomkop en de rijkop. */
-function AnalyseRegel({ k }: { k: Kolom }) {
-  const a = k.c.laatsteAnalyse;
+/**
+ * Weergave Horizontaal: de eerste cel van een rij, in het schone ontwerp (VDU V2): een stip voor de
+ * status, de naam als link en eronder bedrijf en merk op één regel. Looptijd, signaal en analyse staan
+ * in eigen kolommen; er zijn nooit meer dan twee regels in een cel.
+ */
+function RijKop({ k }: { k: Kolom }) {
+  const { c, online } = k;
+  const sub = [bedrijvenLabel(c.bedrijven), c.merk].filter(Boolean).join(" · ");
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-faint">
-      {a ? (
-        <>
-          <span>
-            Analyse {versieLabel(a.versie, a.geanalyseerdOp)}
-            {a.label === "tussentijds" && " · tussentijds"}
-          </span>
-          {a.label === "eind" && <LabelBadge label={a.label} />}
-        </>
+    <div className="flex items-start gap-3">
+      <span
+        aria-label={online ? "Online" : "Offline"}
+        data-tip={online ? "Online: vandaag valt binnen de looptijd" : "Offline: vandaag valt buiten de looptijd"}
+        className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${online ? "live-stip bg-open" : "border-[1.5px] border-ink-faint"}`}
+      />
+      <div className="min-w-0">
+        <MetBriefing k={k} className="self-start">
+          <a
+            href={analyseHref(c.id)}
+            data-tip={kaartBriefing(c) ? undefined : `Open de resultaten van ${c.naam}`}
+            className="text-[15px] font-bold leading-snug text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:text-primary"
+          >
+            {c.naam}
+          </a>
+        </MetBriefing>
+        {sub && <p className="mt-0.5 truncate text-meta text-ink-muted">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Looptijd in twee regels: de datums en daaronder de dag in de looptijd (alleen als hij loopt). */
+function LooptijdCel({ k }: { k: Kolom }) {
+  const { c, online, tijd } = k;
+  return (
+    <div className="whitespace-nowrap">
+      <p className="text-sm font-semibold text-ink">{looptijdLabel(c.startdatum, c.einddatum)}</p>
+      {tijd && online ? (
+        <p className="text-meta tabular-nums text-ink-muted">
+          dag {tijd.dag} van {tijd.dagen}
+        </p>
       ) : (
-        <span>Nog niet geanalyseerd</span>
+        <p className="text-meta text-ink-muted">{online ? "loopt door" : "niet online"}</p>
       )}
     </div>
   );
 }
 
 /**
- * Weergave Horizontaal: de eerste cel van een rij, met hetzelfde als de kolomkop in Verticaal (status,
- * naam, merk en bedrijf, looptijd, laatste analyse), compacter. De naam is de link naar de analyse.
+ * Eén signaal per campagne: het budgettempo als pil, of "Nog niet geanalyseerd". Geen signaal betekent
+ * dat er niets te melden is.
  */
-function RijKop({ k }: { k: Kolom }) {
-  const { c, online, tijd } = k;
+function SignaalCel({ k }: { k: Kolom }) {
+  const { o, tijd, geanalyseerd } = k;
+  const tempo = budgetTempo(o.besteedPct, tijd?.pct ?? null);
+  const boven = o.besteedPct !== null && o.besteedPct > 100;
+  if (tempo) return <TempoPil tempo={boven ? "te-snel" : tempo} />;
+  if (!geanalyseerd) {
+    return (
+      <span className="inline-flex whitespace-nowrap rounded-pill bg-line-soft px-3 py-1 text-meta text-ink-muted">
+        Nog niet geanalyseerd
+      </span>
+    );
+  }
+  return null;
+}
+
+/** De ene knop per rij: naar de resultaten van de campagne. De hele rij doet hetzelfde (zie `rijKlik`). */
+function ResultatenKnop({ k }: { k: Kolom }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-muted">
-        <StatusChip online={online} />
-        <MerkRegel merk={c.merk} />
-        {c.merk && <span aria-hidden="true" className="text-ink-faint">·</span>}
-        <span className="truncate">{bedrijvenLabel(c.bedrijven)}</span>
-      </div>
-      <MetBriefing k={k} className="self-start">
-        <a
-          href={analyseHref(c.id)}
-          data-tip={kaartBriefing(c) ? undefined : `Open de analyse van ${c.naam}`}
-          className="text-[15px] font-semibold leading-snug text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:text-primary"
-        >
-          {c.naam}
-        </a>
-      </MetBriefing>
-      <div className="flex items-center gap-2 text-meta text-ink-faint">
-        <span className="text-ink-muted">{looptijdLabel(c.startdatum, c.einddatum)}</span>
-        {tijd && online && (
-          <>
-            <span className="w-[72px] shrink-0">
-              <Meter pct={tijd.pct} />
-            </span>
-            <span className="shrink-0 tabular-nums">
-              dag {tijd.dag}/{tijd.dagen}
-            </span>
-          </>
-        )}
-      </div>
-      <AnalyseRegel k={k} />
-    </div>
+    <a
+      href={analyseHref(k.c.id)}
+      className="inline-block whitespace-nowrap rounded-button border border-line px-3.5 py-2 text-sm font-semibold text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:border-ink hover:bg-ink hover:text-card"
+    >
+      Bekijk resultaten
+    </a>
   );
+}
+
+/**
+ * Een klik ergens op de rij (ook op de budgetbalk) gaat naar de resultaten van die campagne. Links en
+ * knoppen in de rij houden hun eigen werking, en een geselecteerde tekst telt niet als klik.
+ */
+function rijKlik(e: React.MouseEvent<HTMLElement>, id: string) {
+  if ((e.target as HTMLElement).closest("a, button, input, select, textarea")) return;
+  if (window.getSelection()?.toString()) return;
+  const href = analyseHref(id);
+  if (e.metaKey || e.ctrlKey) window.open(href, "_blank");
+  else window.location.assign(href);
 }
 
 /**
@@ -958,22 +991,29 @@ const GROEPEN: Groep[] = [
           const balk: Toon = boven || tempo === "te-snel" ? "negatief" : tempo === "te-langzaam" ? "waarschuwing" : "neutraal";
           return (
             <Cel kaart={kaartUitgaven(kaartBron)}>
-              {geanalyseerd && o.kosten !== null ? <Groot toon={boven ? "negatief" : "neutraal"}>{formatWaarde(o.kosten, "euro")}</Groot> : <Leeg />}
-              {o.besteedPct !== null && <Meter pct={o.besteedPct} tijdPct={tijd?.pct} toon={balk} />}
-              <Meta toon={boven ? "negatief" : "neutraal"}>
-                {o.budget === null
-                  ? "Geen budget opgegeven"
-                  : o.besteedPct === null
-                    ? `Budget ${formatWaarde(o.budget, "euro")}`
-                    : `${formatWaarde(o.besteedPct, "procent")} van ${formatWaarde(o.budget, "euro")}`}
-                {o.besteedPct !== null && tijd && (
-                  <span className="text-ink-faint">
-                    {" · "}
-                    <span aria-hidden="true">▾</span> verwacht {formatWaarde(Math.round(tijd.pct), "procent")}
-                  </span>
+              {/* Schoon: het bedrag met het budget ernaast en de balk eronder. De percentages staan in de
+                  tooltip van de balk. Het tempo is in Horizontaal een eigen kolom (data-signaal). */}
+              <div className="flex flex-wrap items-baseline gap-x-1.5">
+                {geanalyseerd && o.kosten !== null ? <Groot toon={boven ? "negatief" : "neutraal"}>{formatWaarde(o.kosten, "euro")}</Groot> : <Leeg />}
+                {o.budget !== null ? (
+                  <span className="text-meta text-ink-muted">van {formatWaarde(o.budget, "euro")}</span>
+                ) : (
+                  <span className="text-meta text-ink-muted">Geen budget opgegeven</span>
                 )}
-              </Meta>
-              {tempo && <TempoPil tempo={boven ? "te-snel" : tempo} />}
+              </div>
+              {o.besteedPct !== null && (
+                <div
+                  className="w-full"
+                  data-tip={`${formatWaarde(o.besteedPct, "procent")} besteed${tijd ? `, verwacht ${formatWaarde(Math.round(tijd.pct), "procent")}` : ""}`}
+                >
+                  <Meter pct={o.besteedPct} tijdPct={tijd?.pct} toon={balk} />
+                </div>
+              )}
+              {tempo && (
+                <span data-signaal>
+                  <TempoPil tempo={boven ? "te-snel" : tempo} />
+                </span>
+              )}
             </Cel>
           );
         },
@@ -1217,9 +1257,9 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   // beneden leest.
   const [kolomHover, setKolomHover] = useState<string | null>(null);
   const vandaag = useMemo(() => vandaagNL(), []);
-  // Campagnes als kolommen (verticaal, standaard) of als rijen (horizontaal), per browser onthouden.
-  // Pas na het laden uit localStorage: de server rendert altijd verticaal.
-  const [weergave, setWeergave] = useState<Weergave>("verticaal");
+  // Campagnes als rijen (horizontaal, standaard sinds 30 november 2026) of als kolommen (verticaal), per browser onthouden.
+  // Pas na het laden uit localStorage: de server rendert altijd horizontaal (de standaard).
+  const [weergave, setWeergave] = useState<Weergave>("horizontaal");
   const [sortering, setSortering] = useState<Sortering>(null);
   // Welke kolommen in beeld staan (knop Kolommen): alleen wat afwijkt van de standaard, per browser.
   const [kolomKeuzes, setKolomKeuzes] = useState<KolomKeuzes>({});
@@ -1228,7 +1268,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
       setWeergave(leesWeergave(window.localStorage.getItem(WEERGAVE_SLEUTEL)));
       setKolomKeuzes(leesKolomKeuzes(window.localStorage.getItem(KOLOMMEN_SLEUTEL)));
     } catch {
-      // Geen opslag (privévenster): gewoon verticaal en de standaardkolommen.
+      // Geen opslag (privévenster): gewoon horizontaal en de standaardkolommen.
     }
   }, []);
   function kiesKolommen(k: KolomKeuzes) {
@@ -1517,7 +1557,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
         <OnlineSchakelaar waarde={onlineFilter} onChange={setOnlineFilter} aantallen={aantallen} />
       </FilterBar>
 
-      <section className="kaart-accent overflow-hidden rounded-panel border border-line bg-card shadow-card">
+      <section className="kaart-accent overflow-hidden rounded-panel border border-line bg-card shadow-card vdu:rounded-card">
         {kolommen.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="font-semibold text-ink">Geen campagnes voor deze filters</p>
@@ -1536,8 +1576,8 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                 hover-kaartjes. De campagnekolom blijft links staan bij horizontaal scrollen. */}
             <table
               onMouseLeave={() => setKolomHover(null)}
-              className="w-full border-separate border-spacing-0 text-left [&_.groot]:text-[18px]"
-              style={{ minWidth: RIJKOP + metriekAantal * METRIEK_MIN + ACTIES_KOLOM }}
+              className="w-full border-separate border-spacing-0 text-left [&_.groot]:text-[18px] [&_[data-signaal]]:hidden"
+              style={{ minWidth: RIJKOP + LOOPTIJD_KOLOM + SIGNAAL_KOLOM + metriekAantal * METRIEK_MIN + ACTIES_KOLOM }}
             >
               <thead>
                 <tr>
@@ -1549,6 +1589,14 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                   >
                     Campagne
                   </th>
+                  <th
+                    scope="col"
+                    rowSpan={2}
+                    style={{ width: LOOPTIJD_KOLOM, minWidth: LOOPTIJD_KOLOM }}
+                    className="label-theme border-b border-l border-line border-l-line-soft px-4 py-4 align-bottom text-label text-ink-faint"
+                  >
+                    Looptijd
+                  </th>
                   {groepen.map((groep) => (
                     <th
                       key={groep.titel}
@@ -1559,8 +1607,16 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                       {groep.titel}
                     </th>
                   ))}
+                  <th
+                    scope="col"
+                    rowSpan={2}
+                    style={{ width: SIGNAAL_KOLOM, minWidth: SIGNAAL_KOLOM }}
+                    className="label-theme border-b border-l border-line border-l-line-soft px-4 py-4 align-bottom text-label text-ink-faint"
+                  >
+                    Signaal
+                  </th>
                   <th rowSpan={2} className="border-b border-l border-line border-l-line-soft" style={{ width: ACTIES_KOLOM }}>
-                    <span className="sr-only">Analyse</span>
+                    <span className="sr-only">Resultaten</span>
                   </th>
                 </tr>
                 <tr>
@@ -1611,25 +1667,36 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                 {rijvolgorde.map((k, r) => {
                   const laatste = r === rijvolgorde.length - 1 ? "" : "border-b border-line-soft";
                   return (
-                    <tr key={k.c.id} onMouseEnter={() => setKolomHover(k.c.id)}>
+                    <tr
+                      key={k.c.id}
+                      onMouseEnter={() => setKolomHover(k.c.id)}
+                      onClick={(e) => rijKlik(e, k.c.id)}
+                      className="cursor-pointer"
+                    >
                       <th
                         scope="row"
-                        className={`sticky left-0 z-10 border-r border-line-soft bg-card px-5 py-4 text-left align-top font-normal ${laatste}`}
+                        className={`sticky left-0 z-10 border-r border-line-soft bg-card px-5 py-[18px] text-left align-middle font-normal ${laatste}`}
                       >
                         <RijKop k={k} />
                       </th>
+                      <td className={`border-l border-line-soft px-4 py-[18px] align-middle ${laatste} ${licht(k)}`}>
+                        <LooptijdCel k={k} />
+                      </td>
                       {groepen.map((groep) =>
                         groep.rijen.map((rij, i) => (
                           <td
                             key={rij.label}
-                            className={`px-4 py-4 align-top ${laatste} ${i === 0 ? "border-l border-line-soft" : ""} ${licht(k)}`}
+                            className={`px-4 py-[18px] align-middle ${laatste} ${i === 0 ? "border-l border-line-soft" : ""} ${licht(k)}`}
                           >
                             {rij.render(k)}
                           </td>
                         )),
                       )}
-                      <td className={`border-l border-line-soft px-4 py-4 align-middle ${laatste} ${licht(k)}`}>
-                        <AnalyseLinks k={k} actief={kolomHover === k.c.id} onderElkaar />
+                      <td className={`border-l border-line-soft px-4 py-[18px] align-middle ${laatste} ${licht(k)}`}>
+                        <SignaalCel k={k} />
+                      </td>
+                      <td className={`border-l border-line-soft px-4 py-[18px] text-right align-middle ${laatste} ${licht(k)}`}>
+                        <ResultatenKnop k={k} />
                       </td>
                     </tr>
                   );

@@ -101,11 +101,11 @@ test("samenvatting zonder enige analyse geeft null in plaats van nul", () => {
   assert.equal(s.leads, null);
 });
 
-test("leesWeergave: alleen horizontaal is horizontaal, de rest verticaal", () => {
+test("leesWeergave: alleen een opgeslagen verticaal blijft verticaal, de rest is horizontaal", () => {
   assert.equal(leesWeergave("horizontaal"), "horizontaal");
   assert.equal(leesWeergave("verticaal"), "verticaal");
-  assert.equal(leesWeergave(null), "verticaal");
-  assert.equal(leesWeergave("iets anders"), "verticaal");
+  assert.equal(leesWeergave(null), "horizontaal");
+  assert.equal(leesWeergave("iets anders"), "horizontaal");
 });
 
 test("volgendeSortering: af, op, weer uit; een andere kolom begint bij af", () => {
