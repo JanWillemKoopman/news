@@ -444,7 +444,8 @@ function AnalyseLinks({ k, actief, onderElkaar = false }: { k: Kolom; actief: bo
 
 /**
  * De knop Kolommen (links naast Verticaal / Horizontaal): een lijstje met vinkjes per groep, om
- * kolommen (in Verticaal: rijen) te tonen of te verbergen. Minstens één blijft er altijd staan.
+ * kolommen (in Verticaal: rijen) te tonen of te verbergen. Elke kolom kan uit; de campagnekolom
+ * staat er niet in en blijft altijd staan.
  */
 function KolomKiezer({
   groepen,
@@ -474,9 +475,9 @@ function KolomKiezer({
   }, [open]);
 
   const alle = groepen.flatMap((g) => g.rijen);
-  const zichtbaar = (r: Rij) => kolomZichtbaar(keuzes, r.label, r.standaard !== false);
+  const zichtbaar = (r: Rij) => kolomZichtbaar(keuzes, r.label, true);
   const aantal = alle.filter(zichtbaar).length;
-  const afwijkend = alle.some((r) => zichtbaar(r) !== (r.standaard !== false));
+  const afwijkend = alle.some((r) => !zichtbaar(r));
 
   return (
     <div ref={ref} className="relative">
@@ -507,25 +508,20 @@ function KolomKiezer({
               <legend className="label-theme px-2 pb-1 text-label text-ink-faint">{g.titel}</legend>
               {g.rijen.map((r) => {
                 const aan = zichtbaar(r);
-                const laatste = aan && aantal === 1;
                 return (
                   <label
                     key={r.label}
-                    data-tip={laatste ? "Er moet minstens één kolom blijven staan" : r.uitleg}
+                    data-tip={r.uitleg}
                     data-tip-plaats="links"
-                    className={`flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-sm hover:bg-surface ${
-                      laatste ? "cursor-not-allowed opacity-60" : ""
-                    }`}
+                    className="flex cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-sm hover:bg-surface"
                   >
                     <input
                       type="checkbox"
                       checked={aan}
-                      disabled={laatste}
-                      onChange={(e) => onChange(zetKolom(keuzes, r.label, r.standaard !== false, e.target.checked))}
+                      onChange={(e) => onChange(zetKolom(keuzes, r.label, true, e.target.checked))}
                       className="h-4 w-4 shrink-0 accent-ink"
                     />
                     <span className={aan ? "text-ink" : "text-ink-muted"}>{r.label}</span>
-                    {r.standaard === false && <span className="ml-auto text-meta text-ink-faint">extra</span>}
                   </label>
                 );
               })}
@@ -609,8 +605,6 @@ type Rij = {
   render: (k: Kolom) => ReactNode;
   /** Het getal waarop de weergave Horizontaal sorteert; null = geen waarde (onderaan). Zonder: niet sorteerbaar. */
   waarde?: (k: Kolom) => number | null;
-  /** Staat de kolom standaard in beeld? Standaard wel; de extra kolommen van 29 november 2026 niet. */
-  standaard?: boolean;
 };
 
 /** Alleen een cijfer als er een analyse is: zonder analyse toont de cel ook een streepje. */
@@ -667,8 +661,8 @@ function SyntecCel({
 }
 
 // ---------------------------------------------------------------------------
-// Extra kolommen (29 november 2026, op verzoek): standaard verborgen, aan te zetten met de knop
-// Kolommen. Alles komt uit dezelfde analyse (kerncijfers en de nagerekende uitsplitsing).
+// Kolommen van 29 november 2026 (op verzoek). Sinds 30 november staan ze net als de rest standaard
+// in beeld. Alles komt uit dezelfde analyse (kerncijfers en de nagerekende uitsplitsing).
 // ---------------------------------------------------------------------------
 
 const PLATFORMS = ["Google Ads", "Meta Ads", "LinkedIn Ads"] as const;
@@ -690,7 +684,6 @@ function NietIngezet() {
 function uitgavenPlatform(naam: Platform): Rij {
   return {
     label: `Uitgaven ${naam}`,
-    standaard: false,
     uitleg: `Mediakosten in ${naam}, uit de uitsplitsing van de analyse (telt met de andere platforms op tot Uitgaven).`,
     waarde: (k) => {
       const p = zoekPlatform(k.kaartBron.u.kosten, naam);
@@ -718,7 +711,6 @@ function uitgavenPlatform(naam: Platform): Rij {
 function ctrPlatform(naam: Platform): Rij {
   return {
     label: `CTR ${naam}`,
-    standaard: false,
     uitleg: `Klikken ÷ vertoningen in ${naam}.${naam === "Meta Ads" ? " Meta telt linkklikken." : ""}`,
     waarde: (k) => (k.geanalyseerd ? (zoekPlatform(k.kaartBron.u.ctr, naam)?.ctr ?? null) : null),
     render: ({ geanalyseerd, kaartBron }) => {
@@ -753,7 +745,6 @@ function SplitBalk({ betaald, totaal }: { betaald: number; totaal: number }) {
 
 const RIJ_VERTONINGEN: Rij = {
   label: "Vertoningen",
-  standaard: false,
   uitleg: "Alle vertoningen, betaald (Google Ads, Meta Ads en LinkedIn Ads) en organisch. De balk: donker betaald, licht organisch.",
   waarde: (k) => alsGeanalyseerd(k, k.kaartBron.k?.vertoningen),
   render: ({ geanalyseerd, kaartBron }) => {
@@ -778,7 +769,6 @@ const RIJ_VERTONINGEN: Rij = {
 
 const RIJ_FREQUENTIE: Rij = {
   label: "Frequentie",
-  standaard: false,
   uitleg:
     "Hoe vaak iemand gemiddeld een advertentie zag: vertoningen ÷ unieke mensen, gewogen over Google Ads, Meta Ads en LinkedIn Ads. Per platform bij de mouse-over.",
   waarde: (k) => (k.geanalyseerd ? (frequentieUit(k.kaartBron.u.bereik, k.kaartBron.k?.vertoningenAds)?.gemiddeld ?? null) : null),
@@ -807,7 +797,6 @@ const RIJ_FREQUENTIE: Rij = {
 
 const RIJ_ALLE_LEAD_EVENTS: Rij = {
   label: "Alle lead-events",
-  standaard: false,
   uitleg:
     "Alle lead-events in sessies die op de campagnepagina('s) begonnen (GA4), ook van een andere soort dan het doel. Alleen de soort uit het doel telt in Doel leads; het deel dat niet meetelt staat er apart onder.",
   waarde: (k) => alsGeanalyseerd(k, k.kaartBron.k?.leadEvents),
@@ -840,7 +829,6 @@ const RIJ_ALLE_LEAD_EVENTS: Rij = {
 
 const RIJ_CPM: Rij = {
   label: "CPM",
-  standaard: false,
   uitleg: "Mediakosten per 1.000 vertoningen van de advertenties (Google Ads, Meta Ads en LinkedIn Ads samen).",
   waarde: (k) => alsGeanalyseerd(k, cpm(k)),
   render: (k) => {
@@ -861,7 +849,6 @@ function cpm(k: Kolom): number | null {
 
 const RIJ_KOSTEN_PER_BEZOEKER: Rij = {
   label: "Kosten per bezoeker",
-  standaard: false,
   uitleg: "Mediakosten ÷ sessies die op de campagnepagina('s) begonnen (uit elk kanaal, GA4).",
   waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.o.bezoekers)),
   render: (k) => {
@@ -893,7 +880,6 @@ function prognose(waarde: number | null, k: Kolom): Prognose {
 
 const RIJ_PROGNOSE_UITGAVEN: Rij = {
   label: "Prognose uitgaven",
-  standaard: false,
   uitleg: "Waar de uitgaven op de einddatum uitkomen als het tempo tot nu toe gelijk blijft (een rechte lijn), tegen het budget.",
   waarde: (k) => prognose(k.o.kosten, k).waarde,
   render: (k) => {
@@ -918,7 +904,6 @@ const RIJ_PROGNOSE_UITGAVEN: Rij = {
 
 const RIJ_PROGNOSE_LEADS: Rij = {
   label: "Prognose leads",
-  standaard: false,
   uitleg: "Waar Doel leads op de einddatum uitkomt als het tempo tot nu toe gelijk blijft (een rechte lijn), tegen het doel.",
   waarde: (k) => prognose(k.o.leads, k).waarde,
   render: (k) => {
@@ -943,7 +928,6 @@ const RIJ_PROGNOSE_LEADS: Rij = {
 
 const RIJ_MODELLEN: Rij = {
   label: "Modellen",
-  standaard: false,
   uitleg: "De modellen uit de briefing.",
   render: ({ c }) => (
     <Cel>
@@ -1505,7 +1489,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   // Wat er in beeld staat: de keuze uit de knop Kolommen, anders de standaard. Een groep zonder
   // zichtbare kolom verdwijnt helemaal.
   const groepen = beschikbaar
-    .map((g) => ({ ...g, rijen: g.rijen.filter((r) => kolomZichtbaar(kolomKeuzes, r.label, r.standaard !== false)) }))
+    .map((g) => ({ ...g, rijen: g.rijen.filter((r) => kolomZichtbaar(kolomKeuzes, r.label, true)) }))
     .filter((g) => g.rijen.length > 0);
   // Weergave Horizontaal: sorteren op een kolom. Staat die kolom niet (meer) in beeld, dan de
   // standaardvolgorde (live eerst).
