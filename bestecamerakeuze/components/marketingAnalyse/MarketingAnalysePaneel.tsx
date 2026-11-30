@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useState } from "react";
 import Inlogprompt from "@/components/Inlogprompt";
 import AnalyseWeergave, { LabelBadge } from "@/components/marketingAnalyse/AnalyseWeergave";
 import ProgressBar from "@/components/ProgressBar";
@@ -16,7 +15,7 @@ import OpzetFilterBalk, { BedrijfFilterBalk } from "@/components/marketingAnalys
 import PlanningKeuze from "@/components/marketingAnalyse/PlanningKeuze";
 import { dagNL, type PlanningInvoer } from "@/lib/marketingAnalyse/planning";
 import { getBrandLogo } from "@/components/brandLogos";
-import { IconBook, IconBrain, IconChevronDown, IconMail, IconNotes, IconPencil, IconPlus, IconShield } from "@/components/icons";
+import { IconBook, IconChevronDown, IconMail, IconNotes, IconPencil, IconPlus, IconShield } from "@/components/icons";
 import {
   bedrijfFilterKnoppen,
   bedrijvenLabel,
@@ -36,7 +35,7 @@ import {
 import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
 import type { MaCampagne, MaOpzet, MaOverzichtRegel, MaVoorstel, MaZoekronde, Planning } from "@/lib/marketingAnalyse/types";
 import { PLANNING_NAAM, STANDAARD_OPZET_ID } from "@/lib/marketingAnalyse/types";
-import { SkeletRegels, SkeletTabel } from "@/components/Skelet";
+import { SkeletTabel } from "@/components/Skelet";
 import { leesUitsplitsing } from "@/lib/marketingAnalyse/uitsplitsing";
 import { toonMelding } from "@/lib/meldingen";
 
@@ -71,113 +70,6 @@ function planningInvoer(c: MaOverzichtRegel, opzet: MaOpzet | undefined): Planni
     einddatum: c.einddatum,
     laatsteAnalyse: c.laatsteAnalyse ? dagNL(c.laatsteAnalyse.geanalyseerdOp) : null,
   };
-}
-
-function AnalysePromptsMenu({
-  opzetten,
-  isEigenaar,
-  onKies,
-  onNieuw,
-}: {
-  opzetten: MaOpzet[];
-  isEigenaar: boolean;
-  onKies: (opzet: MaOpzet) => void;
-  onNieuw: () => void;
-}) {
-  const [plek, setPlek] = useState<{ top: number; right: number } | null>(null);
-  const open = plek !== null;
-  const knopRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  function wissel() {
-    const r = knopRef.current?.getBoundingClientRect();
-    setPlek((huidig) => (huidig || !r ? null : { top: r.bottom + 8, right: window.innerWidth - r.right }));
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const sluit = () => setPlek(null);
-    function buiten(e: MouseEvent) {
-      const doel = e.target as Node;
-      if (!knopRef.current?.contains(doel) && !menuRef.current?.contains(doel)) sluit();
-    }
-    function toets(e: KeyboardEvent) {
-      if (e.key === "Escape") sluit();
-    }
-    document.addEventListener("mousedown", buiten);
-    document.addEventListener("keydown", toets);
-    // Vaste positie: bij scrollen of een ander venstermaat klopt hij niet meer, dus dicht.
-    window.addEventListener("scroll", sluit, true);
-    window.addEventListener("resize", sluit);
-    return () => {
-      document.removeEventListener("mousedown", buiten);
-      document.removeEventListener("keydown", toets);
-      window.removeEventListener("scroll", sluit, true);
-      window.removeEventListener("resize", sluit);
-    };
-  }, [open]);
-
-  const zichtbaar = opzetten.filter((o) => o.actief || isEigenaar);
-
-  return (
-    <>
-      <button
-        ref={knopRef}
-        type="button"
-        onClick={wissel}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-button border border-line bg-card px-4 py-2 text-sm font-medium text-ink vdu:text-ink-muted transition-colors duration-[var(--duur-snel)] hover:bg-surface vdu:ease-merk vdu:hover:border-ink-faint vdu:hover:text-ink vdu:hover:bg-card"
-      >
-        <IconBrain className="h-4 w-4 text-ink-muted" />
-        Analyse prompts
-        <IconChevronDown className={`h-4 w-4 text-ink-faint transition-transform duration-[var(--duur-snel)] ${open ? "rotate-180" : ""}`} />
-      </button>
-      {plek &&
-        createPortal(
-        <div
-          ref={menuRef}
-          role="menu"
-          style={{ top: plek.top, right: plek.right }}
-          className="fixed z-50 max-h-[70vh] w-80 overflow-y-auto rounded-card border border-line bg-card py-1 shadow-dropdown"
-        >
-          {zichtbaar.length === 0 && <SkeletRegels aantal={3} className="px-4 py-3" />}
-          {zichtbaar.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setPlek(null);
-                onKies(o);
-              }}
-              className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm transition-colors hover:bg-surface"
-            >
-              <span className={o.actief ? "text-ink" : "text-ink-faint"}>{o.naam}</span>
-              <span className="whitespace-nowrap text-meta text-ink-faint">
-                {!o.actief ? "uitgezet" : !o.heeftPrompt ? "nog geen prompt" : o.standaard ? "standaard" : ""}
-              </span>
-            </button>
-          ))}
-          {isEigenaar && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setPlek(null);
-                onNieuw();
-              }}
-              className="flex w-full items-center gap-2 border-t border-line-soft px-4 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface"
-            >
-              <IconPlus className="h-4 w-4 text-ink-muted" />
-              Nieuwe opzet
-            </button>
-          )}
-        </div>,
-          document.body,
-        )}
-    </>
-  );
 }
 
 type TabelProps = {
@@ -882,12 +774,6 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
     <div className="flex items-center gap-2">
       {beheerOpen && (
         <div id="ma-beheer" className="flex items-center gap-2">
-          <AnalysePromptsMenu
-            opzetten={opzetten}
-            isEigenaar={isEigenaar}
-            onKies={(o) => setPaneel({ soort: "prompt", opzetId: o.id })}
-            onNieuw={() => setPaneel({ soort: "prompt", opzetId: null })}
-          />
           <button
             type="button"
             onClick={() => setPaneel({ soort: "semantiek" })}
