@@ -343,23 +343,27 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
       )}
 
       {analyse && r && r.formaat !== 4 && (
-        <div className={`grid grid-cols-[272px_minmax(0,1fr)] items-start gap-6 transition-opacity ${laadt ? "opacity-60" : ""}`}>
-          <div className="flex flex-col gap-3">
-            {/* Bij een Campagne analyse is de kop weg: de donkerblauwe pijl boven de stappen brengt je terug
-                naar het overzicht Campagne analyse. */}
-            {verbergKop && (
-              <button
-                type="button"
-                // Naar het overzicht Campagne analyse (de startpagina), niet naar de lijst van Marketing analyse.
-                onClick={() => window.location.assign("/")}
-                aria-label="Terug naar Campagne analyse"
-                data-tip="Terug naar Campagne analyse"
-                data-tip-plaats="rechts"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-brand transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface"
-              >
-                <IconArrowLeft className="h-6 w-6" />
-              </button>
-            )}
+        <div className={`flex flex-col gap-3 transition-opacity ${laadt ? "opacity-60" : ""}`}>
+        {/* Bij een Campagne analyse is de kop weg: de pijl met "terug" staat op de hoogte van de hamburgerknop
+            (fixed left-4 top-4, h-12) en brengt je terug naar het overzicht Campagne analyse. */}
+        {verbergKop && (
+          <div className="-ml-6 -mt-2 flex h-12 items-center">
+            <button
+              type="button"
+              // Naar het overzicht Campagne analyse (de startpagina), niet naar de lijst van Marketing analyse.
+              onClick={() => window.location.assign("/")}
+              aria-label="Terug naar Campagne analyse"
+              className="flex h-10 items-center gap-2 rounded-full px-3 text-base font-semibold text-brand transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface"
+            >
+              <IconArrowLeft className="h-6 w-6" />
+              terug
+            </button>
+          </div>
+        )}
+        <div className="grid grid-cols-[272px_minmax(0,1fr)] items-start gap-6">
+          {/* De wrapper is sticky (niet de nav zelf): een sticky element in een kolom die even hoog is als hijzelf
+              heeft geen ruimte om mee te scrollen. */}
+          <div className="sticky top-6 flex max-h-[calc(100vh-3rem)] flex-col overflow-y-auto">
             <StapNavigatie
               tabs={tabs}
               actief={actief}
@@ -411,6 +415,7 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
 
             </div>
           </div>
+        </div>
         </div>
       )}
 

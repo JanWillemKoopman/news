@@ -59,10 +59,12 @@ export default function StapNavigatie({
   /** Hoeveel regels in de Data correctie klaarstaan voor de volgende analyse. */
   aanpassingen?: number;
 }) {
+  // Stappen zonder data staan niet in de navigatie (de actieve blijft altijd zichtbaar).
+  const zichtbaar = tabs.filter((t) => !t.leeg || t.sleutel === actief);
   return (
     <nav
       aria-label="Onderdelen van de analyse"
-      className="sticky top-6 flex flex-col gap-0.5 rounded-panel border border-line bg-card p-3 shadow-subtle"
+      className="flex flex-col gap-0.5 rounded-panel border border-line bg-card p-3 shadow-subtle"
     >
       <button type="button" onClick={() => onKies(SAMENVATTING)} aria-current={actief === SAMENVATTING ? "page" : undefined} className={knopKlasse(actief === SAMENVATTING)}>
         <Vak actief={actief === SAMENVATTING}>✓</Vak>
@@ -72,7 +74,7 @@ export default function StapNavigatie({
         </span>
       </button>
 
-      {groepeer(tabs).map((g, gi) => (
+      {groepeer(zichtbaar).map((g, gi) => (
         <div key={`${g.naam}-${gi}`} className="flex flex-col gap-0.5">
           {g.naam && <p className="label-theme mt-3 px-2.5 pb-1 text-label text-ink-faint">{g.naam}</p>}
           {!g.naam && gi === 0 && <span className="my-2 h-px bg-line-soft" />}
