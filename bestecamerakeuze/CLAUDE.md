@@ -2203,12 +2203,15 @@ de sidebar en bovenaan de groep Campagnes op het startscherm.
   `waarde`, zoals Modellen, is de kolomkop niet klikbaar).
 - **Knop Kolommen** (29 november 2026, op verzoek): links naast Verticaal / Horizontaal (`KolomKiezer`). Een
   uitklaplijstje met per groep vinkjes om kolommen (in Verticaal: rijen) te tonen of te verbergen, met
-  "Standaard herstellen"; minstens één blijft staan. Een groep zonder zichtbare kolom verdwijnt helemaal. Per browser
+  "Standaard herstellen" (zet alles weer aan). Elke kolom kan uit, ook allemaal tegelijk (30 november 2026, op
+  verzoek); de campagnekolom zelf staat niet in het lijstje en blijft altijd staan. Een groep zonder zichtbare kolom
+  verdwijnt helemaal. Per browser
   in localStorage (`campagne-analyse-kolommen`), en alleen wat afwijkt van de standaard (`zetKolom`,
   `kolomZichtbaar`, getest), zodat een latere andere standaard vanzelf doorwerkt. De sleutel is het `label` van de
   rij: een label hernoemen zet die kolom bij iedereen terug op de standaard. De Syntec-kolommen staan alleen in het
   lijstje als minstens één campagne er cijfers voor heeft.
-- **Extra kolommen** (29 november 2026, door de eigenaar gekozen; **standaard verborgen**, `standaard: false`),
+- **Kolommen van 29 november 2026** (door de eigenaar gekozen; eerst standaard verborgen met het label "extra",
+  sinds 30 november 2026 op verzoek gewoon standaard in beeld zoals alle andere, zonder label),
   allemaal uit dezelfde analyse, geen nieuwe data: **Modellen** (nieuwe groep Briefing, uit de briefing),
   **Uitgaven Google Ads / Meta Ads / LinkedIn Ads** en **Prognose uitgaven** (Budget), **Vertoningen** met de
   uitsplitsing betaald en organisch, **Frequentie** (zie hieronder) (balk in twee delen, `vertoningenVerdeling`: organisch = `vertoningen` −
