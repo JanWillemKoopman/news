@@ -462,13 +462,23 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
     beeld of video het id en de naam van de advertentie, de advertentietekst, het soort creative
     (afbeelding of video) en de miniatuur (Meta en LinkedIn: o.a. `ad_id`, `ad_name`, `thumbnail_url`
     of de beeld-URL, de body/titel; Google Demand Gen, Pmax, Display en YouTube: de assets per
-    advertentie of asset-groep met hun prestatielabel waar Windsor dat levert), per **week** de
-    uitgaven, vertoningen, klikken, (link)klikken, frequentie en leads/conversies, en de eerste dag
-    met vertoningen ("online sinds", ook als die vóór de startdatum ligt: vraag daarvoor alleen
-    `date` en `impressions` per advertentie zonder periodegrens op). Welke veldnamen bestaan,
-    controleer je met `get_fields`. Bekijk waar het kan de miniatuur zelf om te zeggen wat erop staat
-    (merk, model, kleur, setting); lukt dat niet, leid het af uit naam en tekst en zeg dat in de kolom
-    Beeld. De sessies per creative komen uit GA4 (`session_manual_ad_content` / `utm_content` of de
+    advertentie of asset-groep met hun prestatielabel waar Windsor dat levert). **Houd het klein, de
+    ronde draait voor veel campagnes tegelijk** (besluit van de eigenaar, 30 november 2026):
+    - Cijfers in **drie opvragingen per platform, zonder `date` als dimensie**: totalen per advertentie
+      over de hele periode, en dezelfde velden over de eerste twee en over de laatste twee weken
+      (uitgaven, vertoningen, klikken, (link)klikken, frequentie of bereik, leads/conversies). Geen
+      cijfers per week of per dag per advertentie.
+    - Alleen advertenties met minstens € 50 uitgaven in de periode krijgen een regel; tel de rest op
+      tot één regel "Overige advertenties".
+    - "Online sinds": de eerste dag met vertoningen, **hoogstens 12 maanden terug** (ligt hij verder
+      terug, schrijf dan "meer dan 12 maanden"). Vraag het zo op dat er per advertentie één regel
+      terugkomt (bijvoorbeeld per maand of met een `min` op de datum), niet alle dagen.
+    - **Beelden openen alleen bij het advies Vervangen**, hoogstens vijf per campagne, en pas als
+      laatste stap vóór het schrijven van het resultaat (een geopend beeld blijft in het gesprek en
+      wordt bij elke volgende stap opnieuw meegestuurd). Gebruik de kleinste miniatuur die er is.
+      Bij Laten staan en Nieuw beeld toevoegen: beschrijf het beeld uit naam en tekst van de
+      advertentie, met "(volgens advertentienaam)".
+    Welke veldnamen bestaan, controleer je met `get_fields`. De sessies per creative komen uit GA4 (`session_manual_ad_content` / `utm_content` of de
     campagne, als dat te koppelen is; anders "niet te koppelen"). Zet de tabel **Beeldadvies** in de
     sectie `advertenties`, met een totaalaantal per advies in de bevinding.
   - Organisch: posts met tekst, publicatiedatum, vertoningen, bereik, interacties, klikken.
