@@ -15,6 +15,7 @@
  */
 
 export type ThemeId =
+  | "vdu-v2"
   | "udenhout"
   | "volkswagen"
   | "audi"
@@ -81,6 +82,29 @@ export type Theme = {
 };
 
 export const THEMES: readonly Theme[] = [
+  {
+    id: "vdu-v2",
+    naam: "VDU V2",
+    omschrijving: "Zoals de rapportages: wit, marineblauw en een oranje streep.",
+    staal: ["#ffffff", "#0f2a4a", "#e8641b"],
+    grafiek: {
+      // Marineblauw voorop zoals de staven in de rapportages, daarna oranje, groen,
+      // lichtblauw, rood en oker: genoeg verschil in lichtheid om naast elkaar te lezen.
+      categorieen: ["#0f2a4a", "#e8641b", "#2f7d4f", "#5b8fc7", "#b23b2e", "#a97400"],
+      context: "#9aa8ba",
+      as: "#5b6573",
+      raster: "rgba(15, 42, 74, 0.10)",
+      vlak: "#ffffff",
+      label: "#0f2a4a",
+      positief: "#2f7d4f",
+      negatief: "#b23b2e",
+      blauw: "#2563c9",
+      lijndikte: 2,
+      lijnvorm: "monotone",
+      punt: "gevuld",
+      staafradius: 6,
+    },
+  },
   {
     id: "udenhout",
     naam: "Udenhout",
@@ -272,7 +296,7 @@ export const THEMES: readonly Theme[] = [
   },
 ] as const;
 
-export const STANDAARD_THEME: ThemeId = "udenhout";
+export const STANDAARD_THEME: ThemeId = "vdu-v2";
 
 /** Sleutel in localStorage; ook gebruikt door het no-flash-script in `app/layout.tsx`. */
 export const THEME_OPSLAG_SLEUTEL = "dashboard-theme";

@@ -5,7 +5,8 @@
    text-label, --radius-button → rounded-button, …).
 
    ── Themes ──────────────────────────────────────────────────────────────────────
-   Het blok hieronder is het standaardtheme (de huisstijl van Udenhout). Onderaan dit
+   Het blok hieronder is de huisstijl van Udenhout; het standaardtheme is sinds 30 november
+   2026 VDU V2 (`[data-theme="vdu-v2"]`, helemaal onderaan). Onderaan dit
    bestand staat per automerk uit de Volkswagen Groep een `[data-theme="…"]`-blok dat
    dezelfde tokens overschrijft; het oogje rechtsboven (components/ThemeSwitcher.tsx)
    zet dat attribuut op <html>. Omdat élk component uitsluitend deze semantische tokens
@@ -284,16 +285,16 @@ body {
      werkt niet; daarom zetten we hier het schaduwdeel (`--tw-shadow`) ongelaagd op nul, wat
      altijd wint van de gelaagde utilities en een `ring` laat staan. Zwevende lagen (dropdown,
      pop-up, de uitgeklapte sidebar) houden hun schaduw: die liggen écht boven de pagina. */
-@custom-variant vdu (&:where([data-theme="udenhout"] *));
+@custom-variant vdu (&:where([data-theme="udenhout"] *, [data-theme="vdu-v2"] *));
 
-[data-theme="udenhout"] body {
+:is([data-theme="udenhout"], [data-theme="vdu-v2"]) body {
   --color-ink-muted: color-mix(in srgb, var(--color-ink) 74%, transparent);
   --color-ink-faint: color-mix(in srgb, var(--color-ink) 60%, transparent);
   --color-line-soft: color-mix(in srgb, var(--color-ink) 8%, transparent);
   --theme-page-patroon: none;
   --theme-sidebar-verloop: none;
 }
-[data-theme="udenhout"] :is(.shadow-subtle, .shadow-card, .shadow-raised) {
+:is([data-theme="udenhout"], [data-theme="vdu-v2"]) :is(.shadow-subtle, .shadow-card, .shadow-raised) {
   --tw-shadow: 0 0 #0000;
 }
 
@@ -306,16 +307,16 @@ body {
         kleurovergang, ook waar de component zelf geen transitie zet.
    G5 · De uitgeklapte sidebar is een zwevende laag: een duidelijke schaduw naar rechts, zodat
         hij zichtbaar óver de pagina ligt in plaats van er hard tegenaan te staan. */
-[data-theme="udenhout"] .text-orange-dark {
+:is([data-theme="udenhout"], [data-theme="vdu-v2"]) .text-orange-dark {
   color: color-mix(in srgb, var(--color-orange-dark) 90%, black);
 }
-[data-theme="udenhout"] body {
+:is([data-theme="udenhout"], [data-theme="vdu-v2"]) body {
   --color-sidebar-ink-muted: rgba(245, 246, 248, 0.7);
 }
-[data-theme="udenhout"] :is(button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]):not(:disabled):active {
+:is([data-theme="udenhout"], [data-theme="vdu-v2"]) :is(button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"]):not(:disabled):active {
   filter: brightness(0.93);
 }
-[data-theme="udenhout"] .sidebar-schil[data-uit="true"] {
+:is([data-theme="udenhout"], [data-theme="vdu-v2"]) .sidebar-schil[data-uit="true"] {
   box-shadow: 10px 0 32px rgba(15, 23, 42, 0.22);
 }
 
@@ -494,7 +495,7 @@ body {
   box-shadow: var(--shadow-raised);
 }
 /* Rustig en vlak (alleen de huisstijl): bij hover een donkerdere rand, niets beweegt. */
-[data-theme="udenhout"] .kaart-hover:hover {
+:is([data-theme="udenhout"], [data-theme="vdu-v2"]) .kaart-hover:hover {
   transform: none;
   box-shadow: none;
   border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
@@ -1621,4 +1622,134 @@ body {
   --theme-nav-streep-kleur: var(--color-orange);
   --shadow-raised: 0 3px 6px rgba(26, 43, 35, 0.07), 0 16px 38px rgba(26, 43, 35, 0.14);
   --duur-adem: 9s;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════════
+   VDU V2 (standaardtheme sinds 30 november 2026, op verzoek)
+   Gebaseerd op de rapportages van udenhout.nl (Evaluatie actieshow e.d.): een wit vlak
+   met dun omlijnde kaarten, diep marineblauw (#0f2a4a) voor koppen, navigatie en de
+   gekozen stand, oranje (#e8641b) alleen als klein streepje boven een kop, zand
+   (#f3ede4) voor een uitgelicht vlak en zacht groen/rood voor goed en minder. Labels in
+   gewone letters, niet in kapitalen. Bouwt voort op "Rustig en vlak" van de huisstijl:
+   de regels hierboven en de `vdu:`-klassen gelden ook hier.
+   ════════════════════════════════════════════════════════════════════════════════ */
+[data-theme="vdu-v2"] {
+  --color-logo: #e8641b;
+  --color-on-logo: #ffffff;
+
+  --color-brand: #0f2a4a;
+  --color-brand-dark: #091c33;
+  --color-brand-light: #e8edf3;
+
+  --color-primary: #0f2a4a;
+  --color-primary-dark: #091c33;
+  --color-primary-light: #e8edf3;
+  --color-on-primary: #ffffff;
+
+  --color-orange: #e8641b;
+  --color-orange-dark: #c9520f;
+
+  --color-accent: #f3ede4;
+  --color-accent-dark: #d9dee5;
+  --color-surface: #f1f3f6;
+  --color-surface-tint: #fafbfc;
+
+  --color-ink: #1a1a1a;
+  --color-ink-muted: #5b6573;
+  --color-ink-faint: #6b7482;
+
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+  --color-line: #d9dee5;
+  --color-line-soft: #e9edf2;
+
+  --color-open: #2f7d4f;
+  --color-open-light: #e6f2ea;
+  --color-open-bright: #7cc79a;
+  --color-closed: #9aa8ba;
+  --color-closed-light: #f1f3f6;
+  /* Tijdlijn-balkjes: marineblauw loopt, oranje bijna af, grijsblauw afgelopen. */
+  --color-balk-actief: #0f2a4a;
+  --color-on-balk-actief: #ffffff;
+  --color-balk-bijna-af: #e8641b;
+  --color-on-balk-bijna-af: #ffffff;
+  --color-balk-gepland: #0f2a4a;
+  --color-balk-afgelopen: #c9d1dc;
+  --color-on-balk-afgelopen: #2b3542;
+  --radius-balk: 6px;
+  --balk-hoogte: 18px;
+
+  --color-positive: #2f7d4f;
+  --color-negative: #b23b2e;
+
+  --color-progress-track: #e8edf3;
+  --color-progress-fill: #0f2a4a;
+
+  --color-selectie: rgba(15, 42, 74, 0.16);
+
+  --color-sidebar: #0f2a4a;
+  --color-sidebar-line: rgba(255, 255, 255, 0.1);
+  --color-sidebar-ink: #ffffff;
+  --color-sidebar-ink-muted: rgba(255, 255, 255, 0.72);
+  --color-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --color-sidebar-active: rgba(255, 255, 255, 0.12);
+
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --radius-control: 8px;
+  --radius-button: 999px;
+  --radius-avatar: 999px;
+
+  --shadow-dropdown: 0 8px 24px rgba(15, 42, 74, 0.14);
+  --shadow-modal: 0 24px 60px rgba(15, 42, 74, 0.2);
+
+  --text-label: 12px;
+  --text-meta: 13px;
+  --text-title: 30px;
+
+  --theme-title-weight: 700;
+  --theme-title-tracking: -0.01em;
+  --theme-label-tracking: 0;
+  --theme-label-transform: none;
+  --theme-label-weight: 600;
+
+  --focus-ring-kleur: #0f2a4a;
+  --theme-page-patroon: none;
+  --theme-sidebar-verloop: none;
+
+  /* Het actieve item in de sidebar krijgt een oranje streepje, de kleur van de streep
+     boven de koppen. */
+  --theme-nav-streep: 3px;
+  --theme-nav-streep-kleur: #e8641b;
+}
+
+/* De vaste grijstinten van VDU V2 winnen van de afgeleide tinten van de huisstijl. */
+[data-theme="vdu-v2"] body {
+  --color-ink-muted: #5b6573;
+  --color-ink-faint: #6b7482;
+  --color-line-soft: #e9edf2;
+  --color-sidebar-ink-muted: rgba(255, 255, 255, 0.72);
+}
+[data-theme="vdu-v2"] .sidebar-schil[data-uit="true"] {
+  box-shadow: 10px 0 32px rgba(15, 42, 74, 0.24);
+}
+
+/* Koppen in marineblauw, zoals in de rapportages. Alleen in de inhoud (main): pop-ups en
+   zijbalken houden hun eigen kleur. */
+[data-theme="vdu-v2"] main :is(h1, h2) {
+  color: var(--color-brand);
+}
+
+/* Het oranje streepje boven de paginatitel: het herkenningsteken van de rapportages. */
+[data-theme="vdu-v2"] h1.titel-theme:not(.truncate)::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin-bottom: 12px;
+  border-radius: 2px;
+  background-color: var(--color-orange);
+}
+[data-theme="vdu-v2"] h1.titel-theme.text-center::before {
+  margin-inline: auto;
 }

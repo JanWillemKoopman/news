@@ -243,7 +243,7 @@ rustige, platte Apple-stijl in de huisstijl van Udenhout. Alleen kleur, lijn en 
 maat, gewicht of afstand. Voor en na gemeten op alle negentien zichtbare tabbladen: elk element
 staat op dezelfde plek en is even groot.
 
-**Alleen in de huisstijl van Udenhout (het standaardtheme), niet in de merkthemes** (besluit van
+**Alleen in de huisstijl van Udenhout en in VDU V2 (het standaardtheme), niet in de merkthemes** (besluit van
 de eigenaar, 27 november 2026): Volkswagen, Audi, Škoda, SEAT, CUPRA, Porsche, Pink Porsche en
 Bentley houden precies hun eigen look, met textuur, verloop, schaduwen, grijstinten en
 selectiekleuren (pixel voor pixel gelijk aan daarvoor). Zo werkt het:
@@ -313,8 +313,19 @@ Kleine dingen die het geheel professioneler maken. Gebruik ze bij nieuwe UI:
 ### Themes (het oogje rechtsboven)
 
 Rechtsboven in het scherm staat een oog-icoon (`components/ThemeSwitcher.tsx`) waarmee
-je de vormgeving van het hele dashboard omzet: de huisstijl van Udenhout zelf, of die
-van Volkswagen, Audi, Škoda, SEAT, CUPRA, Porsche, Pink Porsche of Bentley.
+je de vormgeving van het hele dashboard omzet: VDU V2 (de standaard), de huisstijl van
+Udenhout, of die van Volkswagen, Audi, Škoda, SEAT, CUPRA, Porsche, Pink Porsche of Bentley.
+
+**VDU V2 is sinds 30 november 2026 het standaardtheme** (op verzoek; daarvoor was dat
+Udenhout). Gebaseerd op de HTML-rapportages van udenhout.nl (Evaluatie actieshow e.d.):
+wit paginavlak met dun omlijnde kaarten (`#d9dee5`), marineblauw `#0f2a4a` voor sidebar,
+koppen en hoofdactie, een oranje streepje (`#e8641b`) boven de paginatitel en naast het
+actieve sidebaritem, zand `#f3ede4` als accentvlak, zacht groen/rood voor goed en minder,
+labels in gewone letters (geen kapitalen). Het blok staat onderaan `app/globals.css`
+(`[data-theme="vdu-v2"]`). VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
+regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
+[data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
+profiel) tot hij VDU V2 kiest in het oogje.
 
 Eén theme is geen automerk maar één auto: **Pink Porsche** is de lichtroze 911 GT3 RS —
 dezelfde technische vormtaal als het Porsche-theme (Barlow, 4px-radii, het raster, het
