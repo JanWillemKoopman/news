@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import GebruikersMenu from "@/components/GebruikersMenu";
 import NavigationItem from "@/components/NavigationItem";
 import { magTabbladZien } from "@/lib/beperkteTabbladen";
@@ -59,13 +59,12 @@ type Props = {
   gebruikerEmail: string | null;
   profielNaam: string | null;
   profielAvatarUrl: string | null;
+  /** Of de lade (hamburgermenu) open staat. */
+  open: boolean;
 };
 
 /** Alleen "AI analyses" staat standaard uitgeklapt; KPI's 2027, Kanalen en Tools zijn ingeklapt. */
 const STANDAARD_OPEN: NavGroepId[] = ["ai-analyses"];
-
-/** Zo lang moet de muis op de rail blijven voor de sidebar uitklapt (G5). */
-const OPEN_VERTRAGING_MS = 150;
 
 /** Toon alleen het lokale deel van het werkadres als naam; het domein staat al in "Marketing" eronder. */
 function naamVoor(email: string | null): string {
@@ -80,20 +79,9 @@ export default function Sidebar({
   gebruikerEmail,
   profielNaam,
   profielAvatarUrl,
+  open: menuOpen,
 }: Props) {
   const weergavenaam = profielNaam || naamVoor(gebruikerEmail);
-
-  // G5: uitklappen met een korte vertraging. Eerst klapte hij open zodra de muis de rail
-  // raakte, ook als je alleen langs bewoog op weg naar de pagina; nu pas als de muis er
-  // even blijft. Dichtklappen gaat meteen. Met het toetsenbord (Tab) klapt hij direct open.
-  // De kinderen reageren op `data-uit` via `group-data-[uit=true]:` (voorheen group-hover).
-  const [uit, setUit] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wachtOpUit = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => wachtOpUit, []);
 
   // Wie welk tabblad ziet staat in `lib/beperkteTabbladen.ts`: Scores, Kennis en acties,
   // Budget beheer, Koppeltabel en Kosten niemand; Leads, Landingspagina en Instellingen
@@ -117,27 +105,18 @@ export default function Sidebar({
     });
 
   return (
-    // Staat standaard ingeklapt op een smalle icoon-rail (72px); bij hover (na een korte
-    // vertraging, zie `uit`) klapt hij uit tot 240px. De rail zelf reserveert de ruimte in AppShell (sticky, w-[72px]) en dit
-    // element is daarbinnen absoluut gepositioneerd, zodat uitklappen over de content
-    // heen valt in plaats van hem opzij te duwen — geen layoutshift op hover.
+    // Hamburgermenu (30 november 2026, op verzoek): de sidebar is een lade die over de
+    // content schuift zodra de hamburgerknop linksboven (AppShell) is aangeklikt. Dicht
+    // neemt hij geen ruimte in. `data-uit` staat altijd op true zodat alle kinderen hun
+    // uitgeklapte stijl houden (`group-data-[uit=true]:`); zichtbaarheid loopt via translate.
     <aside
-      data-uit={uit}
-      onMouseEnter={() => {
-        wachtOpUit();
-        timer.current = setTimeout(() => setUit(true), OPEN_VERTRAGING_MS);
-      }}
-      onMouseLeave={() => {
-        wachtOpUit();
-        setUit(false);
-      }}
-      onFocus={(e) => {
-        if (e.target.matches(":focus-visible")) setUit(true);
-      }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setUit(false);
-      }}
-      className="sidebar-schil group absolute inset-y-0 left-0 flex w-[72px] flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-sidebar-line sidebar-vlak px-4 py-5 transition-[width,box-shadow] duration-[var(--duur)] ease-merk data-[uit=true]:z-40 data-[uit=true]:w-[240px] data-[uit=true]:shadow-dropdown"
+      data-uit="true"
+      aria-hidden={!menuOpen}
+      inert={!menuOpen}
+      id="hoofdmenu"
+      className={`sidebar-schil group fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col justify-between overflow-x-hidden overflow-y-auto border-r border-sidebar-line sidebar-vlak px-4 py-5 transition-transform duration-[var(--duur)] ease-merk ${
+        menuOpen ? "translate-x-0" : "-translate-x-full"
+      }`}
     >
       <div>
         {/* Geen beeldmerk meer (op verzoek): alleen de titel "Marketing dashboard",
