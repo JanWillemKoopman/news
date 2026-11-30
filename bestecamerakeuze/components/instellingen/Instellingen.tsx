@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/Avatar";
 import { IconEye, IconEyeOff } from "@/components/icons";
 import GebruikersBeheer from "@/components/instellingen/GebruikersBeheer";
+import VormgevingKeuze from "@/components/instellingen/VormgevingKeuze";
 import { isBeheerder, isWachtwoordEigenaar } from "@/lib/gebruikersbeheer";
 
 type Profiel = {
@@ -382,6 +383,8 @@ export default function Instellingen({
         </button>
       </form>
     </div>
+
+    <VormgevingKeuze />
     </div>
 
     <div className="flex flex-col gap-6">

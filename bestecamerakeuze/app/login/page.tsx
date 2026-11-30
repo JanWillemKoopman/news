@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import InlogFormulier from "@/components/login/InlogFormulier";
-import ThemeSwitcher from "@/components/ThemeSwitcher";
 import { IconLock } from "@/components/icons";
 import { getGebruiker } from "@/lib/auth";
 import { isSupabaseGeconfigureerd } from "@/lib/config";
@@ -40,8 +39,6 @@ export default async function LoginPage({
 
   return (
     <div className="flex min-h-screen items-center justify-center px-6 py-16">
-      <ThemeSwitcher />
-
       <main className="w-full max-w-[26rem]">
         {/* Alleen in de huisstijlthemes (VDU V2 en Udenhout): het officiële logo, wit op een navy vlak
             (logo-staand-wit uit het designsysteem; wit op navy en blauw, nooit het kleurenlogo). Het
