@@ -27,7 +27,7 @@ export type NavGroepId = "campagnes" | "kpis" | "kanalen" | "tools";
 
 export type NavGroep = {
   id: NavGroepId;
-  /** Het kleine uppercase kopje in de sidebar, en het grijze kopje op het startscherm. */
+  /** Het kleine uppercase kopje in de sidebar. */
   naam: string;
   /** Het icoon van de groep in de ingeklapte sidebar-rail (G6), op de plek van het kopje. */
   icon: React.ReactNode;
@@ -35,16 +35,15 @@ export type NavGroep = {
 };
 
 /**
- * De navigatiegroepen, op één plek voor de sidebar (`Sidebar.tsx`) én het startscherm
- * (`home/HomeDashboard.tsx`). Zo kunnen die twee nooit uit elkaar lopen: wat hier staat
- * en wat `magTabbladZien` (`lib/beperkteTabbladen.ts`) toestaat, staat op allebei — en
- * niets anders. Volgorde = volgorde in de sidebar.
+ * De navigatiegroepen van de sidebar (`Sidebar.tsx`), op één plek. Wat hier staat en wat
+ * `magTabbladZien` (`lib/beperkteTabbladen.ts`) toestaat, staat in de sidebar, en niets
+ * anders. Volgorde = volgorde in de sidebar.
  *
  * - **Campagnes** staat bovenaan: de campagnetabel is waar het weekoverleg begint. In de
  *   sidebar staat deze groep sinds eind november 2026 niet meer als groep: daar staan alleen
- *   Marketing analyse en Campagne timeline, als tegels (`UITGELICHT` in `Sidebar.tsx`). Het
- *   startscherm toont de groep nog volledig. De overige groepen zijn in de sidebar
- *   standaard ingeklapt.
+ *   Campagne analyse, Marketing analyse en Campagne timeline, als tegels (`UITGELICHT` in
+ *   `Sidebar.tsx`); Campagnes, Tijdlijn en Campagnebeheer zijn verborgen. De overige groepen
+ *   zijn in de sidebar standaard ingeklapt.
  * - **KPI's 2027**: de targets per GA4-website, per Syntec-bron en per social-account. KPI's 2026
  *   (`kpi-overzicht`) is er in november 2026 op verzoek uit gehaald en staat verborgen.
  * - **Kanalen** komt ná de KPI's: dat is waar je doorklikt om te zien waaróm een
@@ -108,13 +107,7 @@ export const NAV_GROEPEN: NavGroep[] = [
   },
 ];
 
-/** De pagina's uit een groep die deze gebruiker mag zien — voor sidebar en startscherm. */
+/** De pagina's uit een groep die deze gebruiker mag zien — voor de sidebar. */
 export function zichtbarePaginas(groep: NavGroep, email: string | null): NavPagina[] {
   return groep.paginas.filter((pg) => magTabbladZien(pg.view, email));
-}
-
-export function navGroep(id: NavGroepId): NavGroep {
-  const groep = NAV_GROEPEN.find((g) => g.id === id);
-  if (!groep) throw new Error(`Onbekende navigatiegroep: ${id}`);
-  return groep;
 }

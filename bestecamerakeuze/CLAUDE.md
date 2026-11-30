@@ -44,15 +44,14 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   inhoud omdat de weekstand de aanleiding is om iets vast te leggen. **Sinds eind november
   2026 draait de sidebar om Campagne analyse, Marketing analyse en Campagne timeline** (op verzoek): die drie
   staan bovenaan als grote tegel (`SidebarTegel` in `Sidebar.tsx`, Campagne analyse eerst) met een isometrische
-  illustratie in de stijl van het startscherm (`CampagneAnalyseIllustratie` — een billboard met een auto en
+  isometrische illustratie (`CampagneAnalyseIllustratie` — een billboard met een auto en
   staafjes —, `AnalyseIllustratie`, `TimelineIllustratie` in `home/Illustraties.tsx`) en de titel eronder; in de smalle rail zijn het vierkantjes
   met alleen het icoon. De kleuren staan in `.sidebar-tegel` (globals.css), zodat het in
-  elk theme klopt. Campagnes, Tijdlijn en Campagnebeheer staan **niet meer in de sidebar**
-  (wel nog op het startscherm en via `?tab=…`). Daaronder de groepen **KPI's 2027**,
+  elk theme klopt. Campagnes, Tijdlijn en Campagnebeheer staan **niet in de sidebar** en zijn
+  sinds 30 november 2026 verborgen (zie "Geen startscherm"). Daaronder de groepen **KPI's 2027**,
   **Kanalen** en **Tools**, **standaard ingeklapt**: het kopje is een knop met een pijltje
-  (rechts = dicht, omlaag = open). Open je een pagina uit een ingeklapte groep (via het
-  startscherm of een link), dan klapt die groep vanzelf open. De groepen zelf staan in
-  `components/navigatie.tsx`, gedeeld met het startscherm.
+  (rechts = dicht, omlaag = open). Open je een pagina uit een ingeklapte groep (via een link), dan klapt die groep vanzelf open. De groepen zelf staan in
+  `components/navigatie.tsx`.
   Onderaan, buiten de groepen: Kosten, Instellingen en het gebruikersprofiel. Eén actieve
   state, subtiel gemarkeerd — geen felle kleuren.
 - **Geen dubbele navigatie**: de tabbladtitels staan alleen in de sidebar, nooit ook nog
@@ -64,7 +63,8 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   GA4-property.
 - **Wie welk tabblad ziet** (november 2026, op verzoek van de eigenaar), op één plek:
   `lib/beperkteTabbladen.ts`, getest. **Voor niemand** (ook niet de eigenaar): Scores,
-  Kennis en acties, Budget beheer, Koppeltabel, Kosten, Landingspagina en KPI's 2026 — de code
+  Kennis en acties, Budget beheer, Koppeltabel, Kosten, Landingspagina, KPI's 2026 en (sinds 30 november
+  2026) Campagnes, Tijdlijn en Campagnebeheer — de code
   staat er nog, terugzetten is ze uit `VERBORGEN_TABBLADEN` halen. **Alleen voor de eigenaar**
   (zijn twee accounts): Instellingen. **Online leads** (view `leads`, eerst "Leads" en alleen voor de
   eigenaar) is sinds eind november 2026 voor iedereen; alleen de knop Kostenverdeling en
@@ -81,24 +81,20 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
 - **Filterbalk**: één samenhangend component (aantal + filters + eventueel een inline
   ververs-actie) in plaats van losse knoppen die verspreid op de pagina staan.
 
-### Het startscherm (Home)
+### Geen startscherm (30 november 2026)
 
-- **Het dashboard opent op een startscherm** (view `home`, `components/home/HomeDashboard.tsx`,
-  november 2026 op verzoek). Bovenaan gecentreerd "Marketing dashboard" (geen PageHeader),
-  daaronder vier blokken in een raster van 2 × 2: **KPI's 2027** (linksboven), **Kanalen**
-  (rechtsboven), **Tools** (linksonder) en **Campagnes** (rechtsonder). Het geheel past precies
-  in het scherm (hoogte = viewport min de padding van `<main>`, geen scrollen), en elk blok
-  heeft twee kolommen: links de illustratie, rechts kopje, titel, omschrijving en de pagina's
-  als één lijst onder elkaar (verzoek november 2026). Elk blok heeft een
-  klein grijs kopje met de groepsnaam uit de sidebar en daaronder een eigen titel: Key
-  performance indicators, Online kanalen analyseren, Interne data en Campagnes monitoren.
-- **Sidebar en startscherm delen één lijst** (`components/navigatie.tsx`, `NAV_GROEPEN`):
-  groepsnamen, pagina's, labels en iconen staan daar, en beide filteren met dezelfde
-  `magTabbladZien` (`zichtbarePaginas`). Een gebruiker ziet op het startscherm dus precies
-  de pagina's die hij in de sidebar ziet — dat was een expliciete eis. Een tabblad
-  toevoegen of verplaatsen = één regel in `NAV_GROEPEN`; zet nooit een losse
-  `NavigationItem` voor een groepspagina terug in `Sidebar.tsx`. Een groep zonder zichtbare
-  pagina krijgt in de sidebar geen kopje en zegt op het startscherm dat in één regel.
+- **Het startscherm is weg** (op verzoek; `HomeDashboard.tsx` verwijderd). Het dashboard opent
+  op **Campagne analyse** (`STARTPAGINA` in `Sidebar.tsx`), ook zonder `?tab=` in de URL, en een
+  klik op de titel "Marketing dashboard" (ingeklapt de letter **M**) bovenaan de sidebar brengt je
+  daar ook naartoe. De titel heeft een witte streep eronder op 20% dekking (`bg-sidebar-ink/20`).
+- **Campagnes, Tijdlijn en Campagnebeheer zijn voor iedereen verborgen** (`VERBORGEN_TABBLADEN`):
+  ze stonden alleen nog op het startscherm. Keuze van de eigenaar: niet in de sidebar zetten
+  maar verbergen. De code staat er nog; terugzetten is ze uit die lijst halen (en ze een plek
+  in de sidebar geven, anders zijn ze alleen via `?tab=` te openen).
+- **De groepen staan op één plek** (`components/navigatie.tsx`, `NAV_GROEPEN`), gefilterd met
+  `magTabbladZien` (`zichtbarePaginas`). Een tabblad toevoegen of verplaatsen = één regel in
+  `NAV_GROEPEN`; zet nooit een losse `NavigationItem` voor een groepspagina terug in
+  `Sidebar.tsx`. Een groep zonder zichtbare pagina krijgt geen kopje.
 - **Indeling en namen (november 2026, op verzoek):** de groep KPI's heet **KPI's 2027** met
   **KPI's Google Analytics** (`kpi-2027`), **KPI's Syntec** (`kpi-2027-syntec`), **KPI's social media** (`kpi-2027-social`) en **KPI's CRM** (`kpi-2027-crm`); **KPI's
   2026** (`kpi-overzicht`) staat in `VERBORGEN_TABBLADEN` (code blijft staan). Onder
@@ -107,20 +103,12 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   (ook verborgen). De paginatitels in `AppShell` (`TITLES`) volgen dezelfde namen. Waar
   hieronder nog "Leads Syntec", "Selligent", "KPI's 2027 GA" of "onder Kanalen" staat, gaat
   het over deze pagina's onder hun nieuwe naam en plek.
-- **Naar het startscherm**: klik op de titel "Marketing dashboard" bovenaan de sidebar
-  (horizontaal gecentreerd, met een witte streep eronder op 20% dekking —
-  `bg-sidebar-ink/20`; geen subregel meer). Ingeklapt staat op die plek alleen de letter
-  **M** als logo; bij uitklappen maakt hij plaats voor de titel. Er staat geen beeldmerk (`LogoMark`) meer in de sidebar, op verzoek. Zonder
-  `?tab=` in de URL opent het startscherm; Campagnes is nu `?tab=campagnes`.
-- **De illustraties** (`components/home/Illustraties.tsx`) zijn isometrische lijntekeningen
-  in de stijl van technische "FIG"-figuren: dunne lijn in `currentColor`, vlakken in
-  `--color-card`, dus ze wisselen vanzelf mee met elk theme. Bij hover over een blok beweegt
-  er een paar pixels iets (`.iso-blok` / `.iso-beweeg` in globals.css: platen waaieren uit,
-  kubussen met de tekens van Google Ads, Instagram, Google Analytics en LinkedIn komen
-  omhoog (lijnversies, geen echte merklogo's), bij Interne data een serverkast waarvan de
-  lades openschuiven naast een stapel klantkaarten die uitwaaiert, bij Campagnes een billboard met een autoadvertentie (we zijn een autodealer) dat iets
-  omhoogkomt terwijl de auto erop een stukje naar rechts rijdt); uit bij
-  `prefers-reduced-motion`. Houd die beweging klein.
+- **De illustraties** (`components/home/Illustraties.tsx`, alleen nog voor de drie tegels in de
+  sidebar) zijn isometrische lijntekeningen in de stijl van technische "FIG"-figuren: dunne lijn
+  in `currentColor`, vlakken in `--color-card`, dus ze wisselen vanzelf mee met elk theme. Bij
+  hover beweegt er een paar pixels iets (`.iso-blok` / `.iso-beweeg` in globals.css); uit bij
+  `prefers-reduced-motion`. Houd die beweging klein. De vier tekeningen van het startscherm
+  (KPI's, Kanalen, Interne data, Campagnes) zijn met het startscherm verwijderd.
 
 ### De campagnetabel
 
@@ -279,8 +267,7 @@ Houd je in de huisstijl aan deze principes bij nieuwe UI:
   is nooit blauw; secundaire acties (E-mailinstellingen, Nu bijwerken, Data updaten, Annuleren) zijn
   omrand met gedempte tekst (`text-ink-muted`), bij hover een donkerdere rand en tekst.
 - **Hover en focus zonder beweging**: alleen een kleur- of randwissel. `.kaart-hover` tilt niet meer
-  op maar krijgt een donkerdere rand. Uitzondering: de illustraties op het startscherm en de
-  sidebar-tegels bewegen bij hover zoals eerder gevraagd.
+  op maar krijgt een donkerdere rand. Uitzondering: de sidebar-tegels bewegen bij hover zoals eerder gevraagd.
 - **Kerncijfers dragen gewicht** (Marketing analyse: `vdu:font-semibold` op de cijfers in de tabel).
   Controleer bij een gewicht- of maatwijziging in een tabel altijd of de rijen even hoog blijven.
 
@@ -2190,7 +2177,7 @@ rekenwerk in `lib/campagneAnalyseOverzicht.ts`, getest; 27 november 2026, op ver
 **Campagne analyses** uit Marketing analyse als **campagnes naast elkaar**: elke campagne een kolom, de cijfers
 uit de laatste analyse als rijen, zoals de campagnetabel. Verder alleen lezen: geen briefing
 bewerken, planning, E-mailinstellingen of beheer (dat blijft in Marketing analyse). Staat bovenaan
-de sidebar en bovenaan de groep Campagnes op het startscherm.
+de sidebar en is de pagina waarop het dashboard opent.
 
 - **Plusknop rechtsonder** (verzoek van de eigenaar, 28 november 2026): gekozen ontwerp "Uitschuiflabel" (rond, schuift bij hover open tot een pil met "Nieuwe campagne-analyse", laat de tekst bij het laden één keer even zien), 20% kleiner dan de ronde "+" van de andere tabbladen (42 px hoog), op dezelfde plek en in dezelfde
   stijl als op de andere tabbladen (fixed, in het paneel zelf, dus alleen zichtbaar op dit tabblad) opent de zijbalk

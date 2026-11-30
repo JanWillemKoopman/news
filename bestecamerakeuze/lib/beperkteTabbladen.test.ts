@@ -13,14 +13,14 @@ test("Instellingen alleen voor de eigenaar", () => {
   }
 });
 
-test("Scores, Kennis en acties, Budget beheer, Koppeltabel, Kosten, Landingspagina en KPI's 2026 voor niemand", () => {
-  for (const view of ["scores", "kennisacties", "budget-beheer", "koppeltabel", "kosten", "landingspagina", "kpi-overzicht"]) {
+test("Scores, Kennis en acties, Budget beheer, Koppeltabel, Kosten, Landingspagina, KPI's 2026, Campagnes, Tijdlijn en Campagnebeheer voor niemand", () => {
+  for (const view of ["scores", "kennisacties", "budget-beheer", "koppeltabel", "kosten", "landingspagina", "kpi-overzicht", "campagnes", "tijdlijn", "campagnebeheer"]) {
     for (const email of [...EIGENAAR, ...ANDEREN]) assert.equal(magTabbladZien(view, email), false, `${view} ${email}`);
   }
 });
 
 test("de rest voor iedereen", () => {
-  for (const view of ["campagnes", "tijdlijn", "campagnebeheer", "kpi-2027", "kpi-2027-syntec", "kpi-2027-social", "kpi-2027-crm", "website", "selligent", "leads-syntec", "leads"]) {
+  for (const view of ["campagne-analyse", "marketing-analyse", "campagne-timeline", "kpi-2027", "kpi-2027-syntec", "kpi-2027-social", "kpi-2027-crm", "website", "selligent", "leads-syntec", "leads"]) {
     for (const email of [...EIGENAAR, ...ANDEREN]) assert.equal(magTabbladZien(view, email), true, `${view} ${email}`);
   }
 });

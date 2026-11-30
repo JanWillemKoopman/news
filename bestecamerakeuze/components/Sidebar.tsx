@@ -22,7 +22,6 @@ import {
 } from "@/components/navigatie";
 
 export type DashboardView =
-  | "home"
   | "scores"
   | "kennisacties"
   | "campagnes"
@@ -53,6 +52,12 @@ export type DashboardView =
   | "kosten"
   | "instellingen";
 
+/**
+ * De pagina waarop het dashboard opent (zonder `?tab=`) en waar een klik op de titel bovenaan
+ * de sidebar naartoe gaat. Er is geen startscherm meer (30 november 2026, op verzoek).
+ */
+export const STARTPAGINA: DashboardView = "campagne-analyse";
+
 type Props = {
   actief: DashboardView;
   onNavigate: (view: DashboardView) => void;
@@ -65,8 +70,8 @@ type Props = {
  * De drie pagina's waar de sidebar om draait (november 2026, op verzoek): Campagne analyse,
  * Marketing analyse en Campagne timeline staan bovenaan als grote tegel met een illustratie, in plaats van
  * als gewone rij. De rest van de groep Campagnes (Campagnes, Tijdlijn, Campagnebeheer)
- * staat niet meer in de sidebar — wel nog op het startscherm, dat `NAV_GROEPEN` volledig
- * toont. De groepen KPI's 2027, Kanalen en Tools staan eronder, standaard ingeklapt.
+ * staat niet in de sidebar en is sinds 30 november 2026 voor iedereen verborgen
+ * (`lib/beperkteTabbladen.ts`), samen met het startscherm. De groepen KPI's 2027, Kanalen en Tools staan eronder, standaard ingeklapt.
  */
 const UITGELICHT: {
   view: DashboardView;
@@ -133,7 +138,7 @@ export default function Sidebar({
   // alleen de eigenaar.
   const zie = (view: DashboardView) => magTabbladZien(view, gebruikerEmail);
 
-  // Welke groepen zijn uitgeklapt? Standaard geen enkele. Kom je via het startscherm of
+  // Welke groepen zijn uitgeklapt? Standaard geen enkele. Kom je via
   // een link (`?tab=…`) op een pagina uit een ingeklapte groep, dan klapt die groep open,
   // zodat de actieve pagina altijd in de sidebar te zien is.
   const [open, setOpen] = useState<Set<NavGroepId>>(() => new Set());
@@ -175,14 +180,13 @@ export default function Sidebar({
       <div>
         {/* Geen beeldmerk meer (op verzoek): alleen de titel "Marketing dashboard",
             horizontaal gecentreerd, die met de sidebar mee uitklapt. Een klik erop brengt
-            je naar het startscherm. De vaste hoogte houdt de navigatie eronder op dezelfde
+            je naar de startpagina (`STARTPAGINA`, Campagne analyse). De vaste hoogte houdt de navigatie eronder op dezelfde
             plek, ook ingeklapt. */}
         <button
           type="button"
-          onClick={() => onNavigate("home")}
-          aria-label="Naar het startscherm"
-          aria-current={actief === "home" ? "page" : undefined}
-          className="flex h-9 w-full items-center justify-center text-center"
+          onClick={() => onNavigate(STARTPAGINA)}
+          aria-label="Naar Campagne analyse"
+                    className="flex h-9 w-full items-center justify-center text-center"
         >
           {/* Ingeklapt staat er alleen de letter "M" als logo (op verzoek); bij uitklappen
               maakt hij plaats voor de volledige titel. */}
@@ -238,7 +242,7 @@ export default function Sidebar({
           </div>
 
           {/* De groepen zelf (KPI's 2027, Kanalen, Tools) staan in `components/navigatie.tsx`,
-              gedeeld met het startscherm. Een groep zonder zichtbare pagina krijgt ook geen
+              Een groep zonder zichtbare pagina krijgt ook geen
               kopje. */}
           <div className="mt-3">
             {SIDEBAR_GROEPEN.map((groep) => (
@@ -279,7 +283,7 @@ export default function Sidebar({
 /**
  * Een uitgelichte pagina als tegel. Ingeklapt (rail op 72px) is het een vierkantje met
  * alleen het icoon, net zo groot als een gewone rij; klapt de sidebar uit, dan groeit hij
- * tot een blok met de isometrische illustratie (zelfde stijl als het startscherm) en de
+ * tot een blok met de isometrische illustratie (isometrische lijntekening) en de
  * titel eronder. De kleuren staan in `.sidebar-tegel` (globals.css): die zet de kaart- en
  * inktkleur van de illustratie op die van de sidebar, zodat hij in elk theme klopt.
  */
