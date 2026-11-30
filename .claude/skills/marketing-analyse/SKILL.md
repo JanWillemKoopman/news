@@ -616,6 +616,8 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
   } ],
   "aanbevelingen": [ { "titel": "…", "toelichting": "…", "prioriteit": "hoog|middel|laag",
                        "tabs": ["advertenties", "email"] } ],
+  "kernpunten": { "plus": { "titel": "80 van 100 leads, voor op de looptijd", "toelichting": "Waarom dit het belangrijkste goede punt is en wat het oplevert." },
+                  "min": { "titel": "Meta levert 70% van het budget maar 20% van de leads", "toelichting": "Wat er mis is en wat verschuiven naar verwachting oplevert." } },
   "herkenning": [ { "bron": "Meta Ads", "soort": "campagne", "naam": "A2 | Leads | Okt", "reden": "naam bevat A2",
                     "zekerheid": "zeker|waarschijnlijk|twijfel", "sleutel": "meta-ads:campagne:120211234567",
                     "opgenomen": true, "account": "Van den Udenhout (69324444)", "datum": "2026-09-12", "tot": "2026-10-31",
@@ -634,7 +636,13 @@ Eenheden: `aantal | euro | procent | seconden | tekst` (procent als 3.2). Grafie
 zes reeksen, één eenheid, datums `JJJJ-MM-DD`. Getallen als getal; wat een platform niet
 levert als tekst `"n.v.t."`, nooit als 0. `aanbevelingen` zijn de **acties voor de
 campagne als geheel** (drie tot zes, met in `tabs` de stapsleutels waar de onderbouwing staat);
-de pagina zet ze in Wat nu te doen op de samenvatting, af te vinken door het team. `inzichten`
+de pagina zet ze in Wat nu te doen op de samenvatting, af te vinken door het team. `kernpunten` staat in de
+kolom Signaal van Campagne analyse: **één plus en één min, en wel die met de meeste impact op het doel van de
+campagne** (niet het eerste of het mooiste punt). Weeg daarvoor alles wat je hebt doorgerekend: de plus is wat het
+meest bijdraagt aan het doel (en gemeten is), de min is het verbeterpunt dat de meeste winst oplevert als het wordt
+opgelost, meestal je belangrijkste actie, en moet in `aanbevelingen` terugkomen. `titel` is één regel (hoogstens 90 tekens) met het
+cijfer erbij; `toelichting` zegt waarom dit het belangrijkste punt is en wat het oplevert of kost. Geen data
+voor een van beide, dan `null` in plaats van een opvulzin. `inzichten`
 vervallen (de bevindingen per stap nemen ze over). `funnel` wordt niet meer getoond (de
 hoofdgetallen staan in de navigatie); `[]` mag. Bij een tussentijdse evaluatie zijn de acties
 "nu bijsturen", bij een eindevaluatie "lessen". `semantiekVoorstellen` alleen voor bevindingen

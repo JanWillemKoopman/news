@@ -25,6 +25,7 @@ import {
   type SemantiekInhoud,
   type SemantiekSleutel,
 } from "./types";
+import { leesKernpunten } from "./kernpunten";
 import { leesMaandrapport } from "./maandrapport";
 
 // ---------------------------------------------------------------------------
@@ -633,6 +634,7 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
       .sort((a, b) => a.stap - b.stap),
     inzichten: lijst(r.inzichten),
     aanbevelingen: leesAanbevelingen(r.aanbevelingen),
+    ...(leesKernpunten(r.kernpunten) ? { kernpunten: leesKernpunten(r.kernpunten)! } : {}),
     herkenning: lijst(r.herkenning).filter(
       (h) => h && typeof h === "object" && typeof h.naam === "string" && typeof h.bron === "string",
     ),

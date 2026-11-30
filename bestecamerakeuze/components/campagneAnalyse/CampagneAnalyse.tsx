@@ -80,6 +80,7 @@ import {
   type BudgetTempo,
   type OverzichtCijfers,
 } from "@/lib/marketingAnalyse/rekenen";
+import { bepaalKernpunten } from "@/lib/marketingAnalyse/kernpunten";
 import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
 import type { MaCampagne, MaOpzet, MaOverzichtRegel, MaVoorstel, MaZoekronde } from "@/lib/marketingAnalyse/types";
 import {
@@ -107,7 +108,7 @@ const METRIEK_MIN = 150;
 const ACTIES_KOLOM = 170;
 /** Weergave Horizontaal: de vaste kolommen Looptijd en Signaal naast de gekozen cijfers. */
 const LOOPTIJD_KOLOM = 170;
-const SIGNAAL_KOLOM = 210;
+const SIGNAAL_KOLOM = 300;
 
 type Toon = "neutraal" | "positief" | "negatief" | "waarschuwing";
 
@@ -392,22 +393,48 @@ function LooptijdCel({ k }: { k: Kolom }) {
 }
 
 /**
- * Eén signaal per campagne: het budgettempo als pil, of "Nog niet geanalyseerd". Geen signaal betekent
- * dat er niets te melden is.
+ * Signaal (30 november 2026, op verzoek): één plus en één min per campagne, de twee punten met de meeste
+ * impact. De analyse zelf bepaalt ze (`resultaat.kernpunten`); voor oudere analyses valt het terug op haar
+ * hoogste actie (min) en op de cijfers (plus), zie `lib/marketingAnalyse/kernpunten.ts`. Elke regel is één
+ * regel tekst; de toelichting staat in de tooltip. Zonder analyse staat er "Nog niet geanalyseerd".
  */
 function SignaalCel({ k }: { k: Kolom }) {
-  const { o, tijd, geanalyseerd } = k;
-  const tempo = budgetTempo(o.besteedPct, tijd?.pct ?? null);
-  const boven = o.besteedPct !== null && o.besteedPct > 100;
-  if (tempo) return <TempoPil tempo={boven ? "te-snel" : tempo} />;
-  if (!geanalyseerd) {
+  const { o, tijd, geanalyseerd, c } = k;
+  if (!geanalyseerd || !c.laatsteAnalyse) {
     return (
       <span className="inline-flex whitespace-nowrap rounded-pill bg-line-soft px-3 py-1 text-meta text-ink-muted">
         Nog niet geanalyseerd
       </span>
     );
   }
-  return null;
+  const { plus, min } = bepaalKernpunten({
+    kernpunten: c.laatsteAnalyse.kernpunten,
+    aanbevelingen: c.laatsteAnalyse.aanbevelingen,
+    gehaaldPct: o.gehaaldPct,
+    besteedPct: o.besteedPct,
+    tijdPct: tijd?.pct ?? null,
+    leads: o.leads,
+    doelLeads: o.doelLeads,
+  });
+  if (!plus && !min) return <span className="text-sm text-ink-faint">—</span>;
+  const regel = (teken: "+" | "−", punt: typeof plus, kleur: string) =>
+    punt ? (
+      <p
+        className="flex items-baseline gap-2"
+        data-tip={`${punt.toelichting || punt.titel}${punt.afgeleid ? " (afgeleid; de volgende analyse geeft het kernpunt van de analist)" : ""}`}
+      >
+        <span aria-label={teken === "+" ? "Plus" : "Min"} className={`w-3 shrink-0 text-center font-sans-w7 text-sm font-bold ${kleur}`}>
+          {teken}
+        </span>
+        <span className="line-clamp-2 text-sm leading-snug text-ink">{punt.titel}</span>
+      </p>
+    ) : null;
+  return (
+    <div className="flex max-w-[280px] flex-col gap-1.5">
+      {regel("+", plus, "text-positive")}
+      {regel("−", min, "text-negative")}
+    </div>
+  );
 }
 
 /** De ene knop per rij: naar de resultaten van de campagne. De hele rij doet hetzelfde (zie `rijKlik`). */
@@ -1092,7 +1119,7 @@ const GROEPEN: Groep[] = [
     ],
   },
   {
-    titel: "Leads en orders",
+    titel: "Leads",
     rijen: [
       RIJ_LEADS,
       {
@@ -1586,7 +1613,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const toonSyntec = kolommen.some((k) => k.o.syntec.stand === "cijfers");
   // Wat er te kiezen is: de Syntec-kolommen alleen als minstens één campagne er cijfers voor heeft.
   const beschikbaar = GROEPEN.map((g) =>
-    g.titel === "Leads en orders" && !toonSyntec ? { ...g, rijen: g.rijen.filter((r) => !r.label.startsWith("Syntec")) } : g,
+    g.titel === "Leads" && !toonSyntec ? { ...g, rijen: g.rijen.filter((r) => !r.label.startsWith("Syntec")) } : g,
   );
   // Wat er in beeld staat: de keuze uit de knop Kolommen, anders de standaard. Een groep zonder
   // zichtbare kolom verdwijnt helemaal.

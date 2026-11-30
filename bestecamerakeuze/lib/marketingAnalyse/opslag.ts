@@ -4,6 +4,7 @@ import { STANDAARD_HOOFDPROMPT } from "./standaardPrompt";
 import { STANDAARD_SEMANTIEK } from "./standaardSemantiek";
 import {
   isPlanning,
+  type Aanbeveling,
   STANDAARD_OPZET_ID,
   type Formulier,
   type Label,
@@ -99,7 +100,8 @@ export async function lijstOverzicht(supabase: SupabaseClient): Promise<MaOverzi
     supabase
       .schema(SCHEMA)
       .from(VERSIES)
-      .select("id, campagne_id, versie, label, geanalyseerd_op, kerncijfers")
+      // Van het resultaat alleen de twee kleine stukjes voor de kolom Signaal (JSON-paden van PostgREST).
+      .select("id, campagne_id, versie, label, geanalyseerd_op, kerncijfers, kernpunten:resultaat->kernpunten, aanbevelingen:resultaat->aanbevelingen")
       .order("versie", { ascending: false }),
     // Alleen tellen; het afmeldtoken is voor ingelogde gebruikers niet eens leesbaar (0043).
     supabase.schema(SCHEMA).from("marketing_analyse_volgers").select("campagne_id"),
@@ -134,6 +136,8 @@ export async function lijstOverzicht(supabase: SupabaseClient): Promise<MaOverzi
             label: (laatste.label as Label | null) ?? null,
             geanalyseerdOp: laatste.geanalyseerd_op as string,
             kerncijfers: (laatste.kerncijfers as MaKerncijfers) ?? {},
+            kernpunten: laatste.kernpunten ?? null,
+            aanbevelingen: Array.isArray(laatste.aanbevelingen) ? (laatste.aanbevelingen as Aanbeveling[]) : [],
           }
         : null,
     };

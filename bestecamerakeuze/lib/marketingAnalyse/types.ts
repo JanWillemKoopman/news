@@ -667,6 +667,11 @@ export interface MaResultaat {
   inzichten?: Inzicht[];
   /** Formaat 1: alle aanbevelingen. Formaat 2 en 3: de acties voor de campagne als geheel. */
   aanbevelingen?: Aanbeveling[];
+  /**
+   * Vanaf 30 november 2026 (kolom Signaal op Campagne analyse): het belangrijkste positieve punt en het
+   * belangrijkste verbeterpunt van de campagne, die met de meeste impact. Zie `kernpunten.ts`.
+   */
+  kernpunten?: { plus: { titel: string; toelichting: string } | null; min: { titel: string; toelichting: string } | null };
   herkenning: Herkenning[];
   /** Welke bronnen er gebruikt zijn (bijv. "Windsor · Meta Ads · Van den Udenhout"). */
   bronnen?: string[];
@@ -685,6 +690,10 @@ export interface MaOverzichtRegel extends MaCampagne {
     label: Label | null;
     geanalyseerdOp: string;
     kerncijfers: MaKerncijfers;
+    /** Wat de analyse als kernpunten schreef (`resultaat.kernpunten`); ontbreekt bij oudere analyses. */
+    kernpunten: unknown;
+    /** De acties voor de campagne als geheel (`resultaat.aanbevelingen`), voor de terugval van de min. */
+    aanbevelingen: Aanbeveling[];
   } | null;
   aantalAnalyses: number;
   /** Hoeveel adressen een mail krijgen bij een nieuwe versie. */

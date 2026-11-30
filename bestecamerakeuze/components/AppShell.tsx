@@ -337,9 +337,9 @@ export default function AppShell({
         aria-controls="hoofdmenu"
         data-tip="Menu"
         data-tip-plaats="rechts"
-        className="fixed left-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-button border border-line bg-card text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:border-ink/40"
+        className="fixed left-4 top-4 z-30 flex h-12 w-12 items-center justify-center text-ink transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink-muted"
       >
-        <IconMenu className="h-5 w-5" />
+        <IconMenu className="h-6 w-6" />
       </button>
 
       {menuOpen && (
@@ -367,7 +367,7 @@ export default function AppShell({
           Kanalen-pagina's houden pr-28: daar staat naast het oogje nog het lampje
           (`KanaalPagina.tsx`), en de status-/updateknop in de PageHeader mag daar niet
           onder verdwijnen. */}
-      <main className={`min-w-0 flex-1 py-6 ${KANAAL_VIEWS.includes(actief) ? "pl-16 pr-28" : "px-16"}`}>
+      <main className={`min-w-0 flex-1 py-6 ${KANAAL_VIEWS.includes(actief) ? "pl-24 pr-28" : "pl-24 pr-16"}`}>
         {actief !== "chat" && !(actief === "marketing-analyse" && analyseOpen) && (
           <PageHeader
             title={title}
