@@ -11,12 +11,14 @@ voor het aansluiten van Supabase/de chat/de kosten/de aantekeningen/profielen.
 Deze app wordt uitsluitend gebouwd en getest voor desktop. Er is bewust **geen**
 rekening te houden met mobiel of tablet:
 
-- Geen mobiel navigatiepatroon, geen hamburger-menu, geen responsive breakpoints voor
+- Geen mobiel navigatiepatroon, geen responsive breakpoints voor
   kleinere schermen nodig. Ga uit van een breed beeldscherm (laptop/monitor).
-- De sidebar is standaard een smalle icoon-rail en klapt op hover uit (zie
-  "Structuur van het scherm" hieronder) — dit is een bewuste, permanente desktop-
-  interactie, geen responsive/mobiel gedrag en niet iets om terug te draaien naar altijd
-  vast-en-breed zonder dat daarom gevraagd wordt.
+- **Sinds 30 november 2026 (op verzoek, "cleaner") zit de navigatie achter een hamburgerknop
+  linksboven** (`AppShell.tsx`, `IconMenu`): de sidebar (`Sidebar.tsx`, prop `open`) is een lade
+  van 260px die over de pagina schuift, met een dimmende achtergrond; sluiten via een klik
+  ernaast, Escape of een keuze. Dit is desktopgedrag voor meer ruimte, geen mobiel patroon, en
+  er is geen vaste rail meer (de oude hover-rail van 72px is vervallen). Waar hieronder nog
+  "rail" of "klapt op hover uit" staat, geldt dit.
 - De campagnetabel mag zo breed zijn als hij moet zijn; horizontaal scrollen binnen de
   tabel (met sticky eerste kolom) is de oplossing voor veel campagnes, niet het
   verkleinen van de layout voor een smaller scherm.
