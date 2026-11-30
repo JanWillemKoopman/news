@@ -378,6 +378,25 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     uit de weekgrafieken van de stappen (kosten per week, sessies per week, de weekgrafiek van Conversies of Syntec) en
     "goed" en "beter" uit het oordeel en de kop van elke stap. CTR en CPC hebben dan geen weekgrafiekje (klikken en
     vertoningen per week staan er niet in); het kaartje toont dan een stippellijn.
+- **Drie totaalkaarten boven de tabel van Campagne analyse** (30 november 2026, op verzoek): Totale uitgaven, Totaal
+  aantal leads en Social impressies (onbetaald), over alle bedrijven en los van de campagnes en de filters
+  (`Totaalkaarten.tsx`). Elke kaart: YTD, het verschil met dezelfde periode vorig jaar en de laatste 4 weken tegen de 4 weken
+  ervoor; met de muis erop de verdeling per bedrijf (Van den Udenhout, Porsche Centrum Brabant, Porsche Centrum Maastricht, PGZ,
+  Bentley Maastricht, VELOO; Audi Sport en Instra horen bij Van den Udenhout). Wat telt (`lib/totaaloverzicht/definities.ts`):
+  uitgaven = Google Ads, Meta en LinkedIn van alle bedrijven, plus bij Van den Udenhout de handmatige kosten uit de Kostenverdeling
+  (`lead_kanaalkosten`, gelijk over de dagen van de maand); leads = **online leads**: Syntec-kanaalgroep Internet voor Van den
+  Udenhout (besluit van de eigenaar) en de lead-KPI's van KPI's Google Analytics voor de andere bedrijven; impressies =
+  Facebook `page_impressions_organic`, Instagram `views`, LinkedIn organisch `account_analytics_impression_count`.
+  - **Data**: de database heeft ads en social pas vanaf juli/augustus 2026, dus een wekelijkse cron
+    (`/api/totaaloverzicht/bijwerken`, zondag 11:15 UTC, `CRON_SECRET`) haalt per bedrijf per dag het vorige en dit jaar
+    rechtstreeks bij Windsor op (`ophalen.ts`) en bewaart ze als één JSON in `dataloket.instellingen`
+    (sleutel `totaaloverzicht`, geen eigen tabel). Een afgesloten jaar wordt niet opnieuw opgehaald (`?forceer=1` wel); een
+    onderdeel dat faalt laat zijn vorige cijfers staan en staat in `fouten` en `sync_runs` (bron `totaaloverzicht`).
+    Zolang de cron niet gedraaid heeft, toont de pagina dat de totalen nog niet zijn opgehaald.
+  - **Rekenen** (`rekenen.ts`, getest): het verschil met vorig jaar rekent alleen over bedrijven met cijfers in beide jaren
+    (anders trekt een bedrijf zonder vorig jaar het verschil omhoog); minder bedrijven dan dit jaar staat erbij. Een bedrijf
+    zonder cijfers is `null` ("n.v.t."), nooit 0. Bentley en PGZ hebben geen organische social accounts in Windsor (nul
+    impressies), en de 2026-leads van de Porsche-werkplaats komen net als op KPI's Google Analytics uit de planning.
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
