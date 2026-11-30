@@ -5,7 +5,8 @@ import Markdown from "@/components/chat/Markdown";
 import { IconKolomKeuze } from "@/components/icons";
 import AnalyseGrafiek from "@/components/marketingAnalyse/AnalyseGrafiek";
 import FlexTabel from "@/components/marketingAnalyse/FlexTabel";
-import { BenchmarkRegel, VergelijkingRegel } from "@/components/marketingAnalyse/SectieBlok";
+import { MetInfo, OordeelRegel } from "@/components/marketingAnalyse/CijferInfo";
+import { VergelijkingRegel } from "@/components/marketingAnalyse/SectieBlok";
 import type { Buur } from "@/components/marketingAnalyse/StapPagina";
 import { formatWaarde, sorteerOpPrioriteit, type AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
 import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
@@ -201,7 +202,8 @@ export default function CampagneStap({
                   const c = kerncijfers[i];
                   if (!c) return null;
                   return (
-                    <div key={id} className="flex h-full min-w-0 flex-col rounded-control border border-line bg-card px-4 py-3.5">
+                    <MetInfo key={id} cijfer={c} className="h-full">
+                    <div className="flex h-full min-w-0 flex-col rounded-control border border-line bg-card px-4 py-3.5">
                       <p className="text-meta text-ink-muted">{c.label}</p>
                       {typeof c.waarde === "string" ? (
                         <p className="mt-1 text-sm font-semibold leading-snug text-ink">{c.waarde}</p>
@@ -210,8 +212,9 @@ export default function CampagneStap({
                       )}
                       <VergelijkingRegel cijfer={c} />
                       {c.toelichting && <p className="mt-1 text-meta text-ink-muted">{c.toelichting}</p>}
-                      <BenchmarkRegel cijfer={c} />
+                      <OordeelRegel cijfer={c} />
                     </div>
+                    </MetInfo>
                   );
                 })}
               </div>

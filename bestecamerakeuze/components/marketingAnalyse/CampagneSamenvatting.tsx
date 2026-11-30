@@ -19,11 +19,12 @@ import {
 } from "@/components/campagneAnalyse/hoverKaarten";
 import Markdown from "@/components/chat/Markdown";
 import { IconChevronDown, IconKolomKeuze } from "@/components/icons";
+import { cijferInfo } from "@/components/marketingAnalyse/CijferInfo";
 import { useAfgevinkt } from "@/components/marketingAnalyse/SamenvattingPagina";
 import { useGrafiekKleuren } from "@/components/ThemeProvider";
 import { AS_GROOTTE } from "@/components/chat/chartTheme";
 import { tijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
-import { datumKort, formatWaarde, looptijdLabel, overzichtCijfers } from "@/lib/marketingAnalyse/rekenen";
+import { budgetTempo, datumKort, formatWaarde, looptijdLabel, overzichtCijfers } from "@/lib/marketingAnalyse/rekenen";
 import {
   AANTAL_KAARTJES,
   SCORES,
@@ -186,6 +187,34 @@ function kaartVoor(id: ScoreId, b: KaartBron): Kaart | null {
   }
 }
 
+/** Een oordeel met een kleur en een zin uitleg, bovenaan de hover van een kaartje. */
+function Oordeel({ kop, kleur, stip, tekst }: { kop: string; kleur: string; stip: string; tekst: string }) {
+  return (
+    <div className="text-sm">
+      <p className={`flex items-center gap-2 font-sans-w7 font-bold ${kleur}`}>
+        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${stip}`} />
+        {kop}
+      </p>
+      <p className="mt-1 leading-snug text-ink-muted">{tekst}</p>
+    </div>
+  );
+}
+
+const GOED = { kleur: "text-positive", stip: "bg-positive" };
+const AANDACHT = { kleur: "text-negative", stip: "bg-negative" };
+const NEUTRAAL = { kleur: "text-ink", stip: "bg-ink-muted" };
+
+/** Welk kerncijfer uit de stappen bij welk kaartje hoort, voor de benchmark (alleen kerncijfers mét benchmark). */
+const BENCHMARK_VOOR: Partial<Record<ScoreId, RegExp>> = {
+  ctr: /^ctr\b/i,
+  cpc: /^kosten per klik/i,
+  cpm: /^cpm/i,
+  kostenPerLead: /^kosten per lead/i,
+  kostenPerBezoeker: /^kosten per (bezoeker|sessie)/i,
+  sessies: /^sessies/i,
+  vertoningen: /^vertoningen/i,
+};
+
 export default function CampagneSamenvatting({
   analyse,
   resultaat: r,
@@ -236,6 +265,32 @@ export default function CampagneSamenvatting({
   const looptijd = looptijdLabel(campagne.startdatum, campagne.einddatum);
   const meta = [analyse.label ? LABEL_NAAM[analyse.label] : null, looptijd, `Geanalyseerd op ${datumKort(analyse.geanalyseerdOp)}`].filter(Boolean).join(" · ");
 
+  /** De beoordeling van een kaartje: goed of niet, en waarom. Doel en budget uit de looptijd, de rest uit de benchmark van de analyse. */
+  function beoordeling(id: ScoreId): ReactNode | null {
+    const tijdPct = kaartBron.dataTot?.pct ?? null;
+    if (id === "uitgaven" && o.besteedPct !== null) {
+      const t = budgetTempo(o.besteedPct, tijdPct);
+      const stand = `${formatWaarde(o.besteedPct, "procent")} van het budget besteed${tijdPct !== null ? ` na ${formatWaarde(tijdPct, "procent")} van de looptijd` : ""}.`;
+      if (t === "op-schema") return <Oordeel kop="Goed" {...GOED} tekst={`${stand} De uitgaven lopen gelijk met de looptijd.`} />;
+      if (t === "te-langzaam") return <Oordeel kop="Aandachtspunt" {...AANDACHT} tekst={`${stand} Er is minder besteed dan bij deze stand hoort: het budget raakt bij dit tempo niet op, en er blijft bereik liggen.`} />;
+      if (t === "te-snel") return <Oordeel kop="Aandachtspunt" {...AANDACHT} tekst={`${stand} Er is sneller besteed dan de looptijd: het budget is eerder op dan de campagne.`} />;
+      return <Oordeel kop="Stand" {...NEUTRAAL} tekst={stand} />;
+    }
+    if ((id === "leads" || id === "doelGehaald") && o.gehaaldPct !== null && o.doelLeads !== null) {
+      const stand = `${formatWaarde(o.leads)} van ${formatWaarde(o.doelLeads)} leads (${formatWaarde(o.gehaaldPct, "procent")} van het doel)${tijdPct !== null ? ` na ${formatWaarde(tijdPct, "procent")} van de looptijd` : ""}.`;
+      if (o.gehaaldPct >= 100) return <Oordeel kop="Goed" {...GOED} tekst={`${stand} Het doel is gehaald.`} />;
+      if (tijdPct === null) return <Oordeel kop="Stand" {...NEUTRAAL} tekst={stand} />;
+      if (o.gehaaldPct >= tijdPct - 10) return <Oordeel kop="Goed" {...GOED} tekst={`${stand} Dat is op koers voor het doel.`} />;
+      return <Oordeel kop="Aandachtspunt" {...AANDACHT} tekst={`${stand} Dat loopt achter op de looptijd: zonder bijsturing wordt het doel niet gehaald.`} />;
+    }
+    const regex = BENCHMARK_VOOR[id];
+    if (regex) {
+      const c = r.secties.flatMap((s) => s.kerncijfers ?? []).find((k) => k.benchmark && regex.test(k.label));
+      if (c) return cijferInfo(c);
+    }
+    return null;
+  }
+
   const grafiekData = weken.map((w) => ({ week: weekLabel(w.start), start: w.start, sessies: w.sessies, leads: w.leads }));
   const heeftSessies = grafiekData.some((d) => d.sessies !== null);
   const heeftLeads = grafiekData.some((d) => d.leads !== null);
@@ -285,6 +340,19 @@ export default function CampagneSamenvatting({
             const def = scoreDef(id);
             const waarde = scoreWaarde(id, o, k);
             const kaart = kaartVoor(id, kaartBron);
+            const oordeel = beoordeling(id);
+            const hover: ReactNode | null =
+              oordeel || kaart ? (
+                <div className="flex flex-col gap-3">
+                  {oordeel}
+                  {kaart && (
+                    <div className={oordeel ? "border-t border-line-soft pt-3" : ""}>
+                      {oordeel && <p className="mb-2 text-meta font-semibold text-ink-muted">Verdeling</p>}
+                      {kaart.inhoud}
+                    </div>
+                  )}
+                </div>
+              ) : null;
             const van =
               id === "uitgaven" && o.budget !== null
                 ? `van ${formatWaarde(o.budget, "euro")}`
@@ -301,8 +369,8 @@ export default function CampagneSamenvatting({
                 <Minigrafiek reeks={scoreReeks(id, weken)} />
               </div>
             );
-            return kaart ? (
-              <HoverKaart key={id} titel={kaart.titel} kaart={kaart.inhoud} className="h-full" >
+            return hover ? (
+              <HoverKaart key={id} titel={def.label} kaart={hover} className="h-full">
                 {inhoud}
               </HoverKaart>
             ) : (

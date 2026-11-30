@@ -406,6 +406,14 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   dimensies en optelbare metrics, verhoudingen als `teller`/`noemer`/`factor`, zie de skill); bij oudere analyses wordt er een dataset uit
   de vaste `tabellen` gemaakt (tekstkolommen = dimensies) en tonen niet-optelbare kolommen (CTR, kosten per klik) alleen een waarde
   zolang de groep uit één rij bestaat. De skill vraagt vanaf nu `data`, `goed` en `beter` per stap; oudere analyses blijven werken.
+- **Hover bij de scorekaartjes** (30 november 2026, op verzoek): elk kaartje op de samenvatting en op de stappen van een Campagne
+  analyse opent met de muis erover een kaartje met verdiepende informatie (`CijferInfo.tsx`): is het goed of een aandachtspunt, waarmee
+  vergeleken is, waar het op de schaal van vergelijkbare campagnes staat (mediaan, middelste helft), en het verschil met de periode
+  ervoor. Op de stappen komt dat uit `benchmark`, `vergelijking` en `toelichting` van het kerncijfer; onder het kaartje staat alleen
+  nog één woord (Goed, Gemiddeld, Aandachtspunt). Op de samenvatting komt het oordeel voor Uitgaven en Leads uit de looptijd (op schema
+  of achter), voor de rest uit het kerncijfer met benchmark in de stappen (`BENCHMARK_VOOR`), met daaronder de bestaande verdeling per
+  kanaal. Een kaartje zonder iets te vertellen krijgt geen hover. Meer benchmarks komen er alleen als de analyse ze meelevert
+  (`kerncijfer.benchmark` in de skill).
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
