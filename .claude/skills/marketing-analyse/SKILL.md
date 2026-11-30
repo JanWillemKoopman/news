@@ -616,6 +616,8 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
   } ],
   "aanbevelingen": [ { "titel": "…", "toelichting": "…", "prioriteit": "hoog|middel|laag",
                        "tabs": ["advertenties", "email"] } ],
+  "weekcijfers": [ { "start": "2026-10-05", "uitgaven": 420.5, "leads": 18, "sessies": 1626, "klikken": 5200, "vertoningen": 180000 } ],
+  "terugblik": { "goed": [ "Drie tot zes zinnen, elk met het cijfer erbij" ], "beter": [ "Drie tot zes zinnen, elk met het cijfer erbij" ] },
   "kernpunten": { "plus": { "titel": "80 van 100 leads, voor op de looptijd", "toelichting": "Waarom dit het belangrijkste goede punt is en wat het oplevert." },
                   "min": { "titel": "Meta levert 70% van het budget maar 20% van de leads", "toelichting": "Wat er mis is en wat verschuiven naar verwachting oplevert." } },
   "herkenning": [ { "bron": "Meta Ads", "soort": "campagne", "naam": "A2 | Leads | Okt", "reden": "naam bevat A2",
@@ -642,7 +644,14 @@ campagne** (niet het eerste of het mooiste punt). Weeg daarvoor alles wat je heb
 meest bijdraagt aan het doel (en gemeten is), de min is het verbeterpunt dat de meeste winst oplevert als het wordt
 opgelost, meestal je belangrijkste actie, en moet in `aanbevelingen` terugkomen. `titel` is één regel (hoogstens 90 tekens) met het
 cijfer erbij; `toelichting` zegt waarom dit het belangrijkste punt is en wat het oplevert of kost. Geen data
-voor een van beide, dan `null` in plaats van een opvulzin. `inzichten`
+voor een van beide, dan `null` in plaats van een opvulzin.
+
+De samenvatting van een Campagne analyse toont drie dingen die jij meelevert. `weekcijfers`: één regel per week
+(maandag, `JJJJ-MM-DD`, alleen weken van de looptijd) met uitgaven, leads (uit de bron van het doel), sessies op de
+campagnepagina, klikken en vertoningen van de advertenties; wat je niet hebt laat je weg of zet je op `null`. Daaruit
+tekent het dashboard de mini weekgrafiekjes in de scorekaartjes (CTR en CPC hebben klikken en vertoningen per week nodig)
+en de staafgrafiek met sessies en leads per week. `terugblik`: 3 tot 6 zinnen "wat ging goed" en 3 tot 6 zinnen "wat kan
+beter", de belangrijkste eerst, elk met het cijfer erbij; geen opsomming van alles wat je zag. `inzichten`
 vervallen (de bevindingen per stap nemen ze over). `funnel` wordt niet meer getoond (de
 hoofdgetallen staan in de navigatie); `[]` mag. Bij een tussentijdse evaluatie zijn de acties
 "nu bijsturen", bij een eindevaluatie "lessen". `semantiekVoorstellen` alleen voor bevindingen

@@ -84,7 +84,7 @@ function Meter({
 }
 
 /** Acties afvinken: gedeeld voor het hele team (migratie 0051). */
-function useAfgevinkt(versieId: string) {
+export function useAfgevinkt(versieId: string) {
   const [afgevinkt, setAfgevinkt] = useState<Map<string, MaActieKlaar>>(new Map());
   const [fout, setFout] = useState<string | null>(null);
   const basis = `/api/marketing-analyse/acties?versie=${encodeURIComponent(versieId)}`;

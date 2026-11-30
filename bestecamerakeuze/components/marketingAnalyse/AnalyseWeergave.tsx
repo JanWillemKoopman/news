@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Briefing, BriefingZijbalk } from "@/components/marketingAnalyse/Briefing";
+import CampagneSamenvatting from "@/components/marketingAnalyse/CampagneSamenvatting";
 import SamenvattingPagina from "@/components/marketingAnalyse/SamenvattingPagina";
 import StapNavigatie, { SAMENVATTING, VERANTWOORDING } from "@/components/marketingAnalyse/StapNavigatie";
 import StapPagina, { type Buur } from "@/components/marketingAnalyse/StapPagina";
@@ -172,8 +173,14 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
     !rapportage && campagne.budget != null ? { etiket: "Budget", tekst: formatWaarde(campagne.budget, "euro") } : null,
   ] as (Feit | null)[]).filter((x): x is Feit => x !== null);
 
+  // Bij een Campagne analyse staat de titel sinds 30 november 2026 in het conclusieblok en is de kop met kruimelpad,
+  // versiekeuze, Briefing, Volgers, bewerken en de acties (E-mailinstellingen) weg (op verzoek). De techniek ervan
+  // staat er nog; rapportages houden hun kop. Zonder analyse blijft hij staan, want dan is de briefing de enige ingang.
+  const verbergKop = !rapportage && (versies === null || versies.length > 0);
+
   return (
     <div className="flex flex-col gap-5">
+      {!verbergKop && (
       <header className="flex flex-col gap-4 border-b border-line-soft pb-5">
         {/* Rij 1: waar je bent (links) en de beheeracties van de pagina (rechts). */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -288,6 +295,7 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
           </p>
         )}
       </header>
+      )}
 
       {fout && <p className="text-sm text-negative">{fout}</p>}
 
@@ -343,7 +351,12 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
             aanpassingen={aantalAanpassingen(campagne.dataCorrectie, analyse.briefing.dataCorrectie)}
           />
           <div className="flex min-w-0 flex-col gap-5">
-            {actief === SAMENVATTING && <SamenvattingPagina key={analyse.id} analyse={analyse} resultaat={r} tabs={tabs} onKies={kiesTab} />}
+            {actief === SAMENVATTING &&
+              (rapportage ? (
+                <SamenvattingPagina key={analyse.id} analyse={analyse} resultaat={r} tabs={tabs} onKies={kiesTab} />
+              ) : (
+                <CampagneSamenvatting key={analyse.id} analyse={analyse} resultaat={r} campagne={campagne} />
+              ))}
             {tab && (
               <StapPagina
                 key={`${analyse.id}-${tab.sleutel}`}

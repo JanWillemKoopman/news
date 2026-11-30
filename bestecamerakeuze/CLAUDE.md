@@ -361,6 +361,21 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     leads, "van" het leaddoel en een balk met streepje voor de looptijd, zoals Budget). Alle andere cijfers staan via de
     knop Kolommen uit (`standaard?: boolean` op `Rij`, `kolomIn`). De opslagsleutel is `campagne-analyse-kolommen-v2`,
     dus ieders eerdere keuze is vervallen en iedereen begint op deze standaard.
+- **De resultatenpagina van een Campagne analyse** (30 november 2026, op verzoek; rapportages en het Maandrapport
+  zijn niet veranderd): de kop met kruimelpad, versiekeuze, Briefing, Volgers, bewerken, het menu en de
+  E-mailinstellingen is weg (`verbergKop` in `AnalyseWeergave.tsx`; de techniek staat er nog, en zonder analyse blijft de
+  kop staan). De stappen links blijven. De samenvatting (`CampagneSamenvatting.tsx`, opmaak van het voorbeeldrapport
+  "Evaluatie actieshow") heeft: een navy conclusieblok met de campagnenaam als titel; vijf scorekaartjes met een mini
+  weekgrafiekje en een filterknop "Kaartjes" (standaard Uitgaven, Leads, Sessies, CTR, CPC; tien keuzes in
+  `lib/marketingAnalyse/scorekaarten.ts`, de keuze onthoudt de browser), met bij hover dezelfde uitsplitsing per kanaal als
+  in de tabel (`hoverKaarten.tsx`); een staafgrafiek met sessies en leads per week (twee schalen); "Wat ging goed, wat
+  kan beter" in een groen en een rood vlak; en "Verbeteren en aanpassen" (Nu direct = prioriteit hoog, Volgende keer =
+  de rest, vinkjes gedeeld met het team). "Belangrijkste learnings" uit het voorbeeld ontbreekt bewust. De oranje streep
+  boven elke kop komt uit dat voorbeeld, als bewuste uitzondering op "oranje één keer per scherm".
+  - **Data**: de analyse levert `weekcijfers` en `terugblik` (skill). Oudere analyses hebben ze niet: de weekreeksen komen dan
+    uit de weekgrafieken van de stappen (kosten per week, sessies per week, de weekgrafiek van Conversies of Syntec) en
+    "goed" en "beter" uit het oordeel en de kop van elke stap. CTR en CPC hebben dan geen weekgrafiekje (klikken en
+    vertoningen per week staan er niet in); het kaartje toont dan een stippellijn.
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
