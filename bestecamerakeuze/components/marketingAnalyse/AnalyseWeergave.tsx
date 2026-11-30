@@ -12,7 +12,7 @@ import VolgersZijbalk from "@/components/marketingAnalyse/VolgersZijbalk";
 import VerdiepingKnoppen from "@/components/marketingAnalyse/VerdiepingKnoppen";
 import { LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 import { getBrandLogo } from "@/components/brandLogos";
-import { IconChevronDown, IconMail, IconMeer, IconPencil } from "@/components/icons";
+import { IconArrowLeft, IconChevronDown, IconMail, IconMeer, IconPencil } from "@/components/icons";
 import { bedrijvenLabel, formatWaarde, looptijdLabel, tabbladenVoor, vandaagNL, versieLabel } from "@/lib/marketingAnalyse/rekenen";
 import { aantalAanpassingen } from "@/lib/marketingAnalyse/dataverantwoording";
 import { dagNL, volgendeWeergave } from "@/lib/marketingAnalyse/planning";
@@ -344,12 +344,29 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
 
       {analyse && r && r.formaat !== 4 && (
         <div className={`grid grid-cols-[272px_minmax(0,1fr)] items-start gap-6 transition-opacity ${laadt ? "opacity-60" : ""}`}>
-          <StapNavigatie
-            tabs={tabs}
-            actief={actief}
-            onKies={kiesTab}
-            aanpassingen={aantalAanpassingen(campagne.dataCorrectie, analyse.briefing.dataCorrectie)}
-          />
+          <div className="flex flex-col gap-3">
+            {/* Bij een Campagne analyse is de kop weg: de donkerblauwe pijl boven de stappen brengt je terug
+                naar het overzicht Campagne analyse. */}
+            {verbergKop && (
+              <button
+                type="button"
+                // Naar het overzicht Campagne analyse (de startpagina), niet naar de lijst van Marketing analyse.
+                onClick={() => window.location.assign("/")}
+                aria-label="Terug naar Campagne analyse"
+                data-tip="Terug naar Campagne analyse"
+                data-tip-plaats="rechts"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-brand transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface"
+              >
+                <IconArrowLeft className="h-6 w-6" />
+              </button>
+            )}
+            <StapNavigatie
+              tabs={tabs}
+              actief={actief}
+              onKies={kiesTab}
+              aanpassingen={aantalAanpassingen(campagne.dataCorrectie, analyse.briefing.dataCorrectie)}
+            />
+          </div>
           <div className="flex min-w-0 flex-col gap-5">
             {actief === SAMENVATTING &&
               (rapportage ? (

@@ -385,6 +385,15 @@ export function IconArrowRight({ className }: IconProps) {
   );
 }
 
+export function IconArrowLeft({ className }: IconProps) {
+  return (
+    <svg {...base} className={className} aria-hidden="true">
+      <path d="M19.5 12h-15" />
+      <path d="M10 6.5 4.5 12l5.5 5.5" />
+    </svg>
+  );
+}
+
 /** Volgers/publiek — de accountontwikkeling onder Kanalen. */
 export function IconUsers({ className }: IconProps) {
   return (
