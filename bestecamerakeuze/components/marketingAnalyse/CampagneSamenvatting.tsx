@@ -246,7 +246,10 @@ export default function CampagneSamenvatting({
       {/* 1. Conclusie: de titel van de campagne en wat de analyse concludeert, navy over de volle breedte. */}
       <section className="rounded-panel bg-brand px-9 py-8 text-on-primary">
         <p className="text-meta text-on-primary/70">{meta}</p>
-        <h1 className="mt-3 font-sans-w7 text-[34px] font-bold leading-tight text-on-primary">{campagne.naam}</h1>
+        {/* De kleur staat inline: VDU V2 zet koppen in de inhoud op navy (globals.css), en dat wint van een klasse. */}
+        <h1 className="mt-3 font-sans-w7 text-[34px] font-bold leading-tight" style={{ color: "var(--color-on-primary)" }}>
+          {campagne.naam}
+        </h1>
         {r.samenvatting.kop && <p className="mt-4 max-w-[75ch] font-sans-w7 text-lg font-bold leading-snug text-on-primary">{r.samenvatting.kop}</p>}
         {r.samenvatting.regels.length > 0 && (
           <ul className="mt-3 flex max-w-[80ch] list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-on-primary/90">

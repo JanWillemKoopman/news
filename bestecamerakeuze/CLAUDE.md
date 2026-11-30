@@ -372,6 +372,8 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   kan beter" in een groen en een rood vlak; en "Verbeteren en aanpassen" (Nu direct = prioriteit hoog, Volgende keer =
   de rest, vinkjes gedeeld met het team). "Belangrijkste learnings" uit het voorbeeld ontbreekt bewust. De oranje streep
   boven elke kop komt uit dat voorbeeld, als bewuste uitzondering op "oranje één keer per scherm".
+  Boven de stappen links staat een donkerblauwe pijl naar links (`IconArrowLeft`) die terugbrengt naar het overzicht Campagne analyse
+  (`/`, niet de lijst van Marketing analyse). De titel in het navy blok heeft zijn kleur inline, omdat VDU V2 koppen in `main` navy zet.
   - **Data**: de analyse levert `weekcijfers` en `terugblik` (skill). Oudere analyses hebben ze niet: de weekreeksen komen dan
     uit de weekgrafieken van de stappen (kosten per week, sessies per week, de weekgrafiek van Conversies of Syntec) en
     "goed" en "beter" uit het oordeel en de kop van elke stap. CTR en CPC hebben dan geen weekgrafiekje (klikken en
