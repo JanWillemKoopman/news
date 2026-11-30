@@ -1859,7 +1859,7 @@ lees dat eerst voordat je hier iets verandert.
   Prompt versie 3 bij de opzet, het blok **Werving** in de semantic layer (`werving` in
   `standaardSemantiek.ts`, gelijk aan semantic layer versie 7) en een eigen paragraaf in de skill.
   Onderzoek en besluiten: `hrm-analyse-onderzoek.md`.
-- **Verdiepen in ChatGPT of Claude** (28 november 2026, plan §26 in `campagne-analyse-tool.md`): rechtsonder op de
+- **Verdiepen in ChatGPT of Claude: de knoppen zijn sinds 30 november 2026 van de resultatenpagina gehaald (op verzoek; `VerdiepingKnoppen.tsx` en het dossier bestaan nog)**. Oorspronkelijke opzet (28 november 2026, plan §26 in `campagne-analyse-tool.md`): rechtsonder op de
   resultatenpagina van een **Campagne analyse** (niet bij rapportages of Maandrapport Jana) twee ronde knoppen,
   ChatGPT en Claude (`VerdiepingKnoppen.tsx`), met hun echte logo's (Simple Icons, CC0; ChatGPT in de inktkleur zodat hij
   in donkere themes wit wordt, Claude in zijn merkoranje #D97757, een bewuste uitzondering op "alleen tokens"). Een klik opent een venster voor een verdiepende vraag; "Naar …" opent
