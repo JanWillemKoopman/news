@@ -470,8 +470,8 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
       cijfers per week of per dag per advertentie.
     - Alleen advertenties met minstens € 50 uitgaven in de periode krijgen een regel; tel de rest op
       tot één regel "Overige advertenties".
-    - "Online sinds": de eerste dag met vertoningen, **hoogstens 12 maanden terug** (ligt hij verder
-      terug, schrijf dan "meer dan 12 maanden"). Vraag het zo op dat er per advertentie één regel
+    - "Online sinds": de eerste dag met vertoningen, **hoogstens 6 maanden terug** (ligt hij verder
+      terug, schrijf dan "meer dan 6 maanden"). Vraag het zo op dat er per advertentie één regel
       terugkomt (bijvoorbeeld per maand of met een `min` op de datum), niet alle dagen.
     - **Beelden openen alleen bij het advies Vervangen**, hoogstens vijf per campagne, en pas als
       laatste stap vóór het schrijven van het resultaat (een geopend beeld blijft in het gesprek en
