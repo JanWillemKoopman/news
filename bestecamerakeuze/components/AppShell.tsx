@@ -109,7 +109,7 @@ const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
     subtitle: "De looptijd van alle campagnes in één jaaroverzicht.",
   },
   "marketing-analyse": {
-    title: "Marketing analyse",
+    title: "Rapportages",
     subtitle:
       "Full-funnel analyses per campagne: van kosten en bereik tot bezoek, gedrag en leads. Gemaakt door Claude Code, met elke versie bewaard.",
   },

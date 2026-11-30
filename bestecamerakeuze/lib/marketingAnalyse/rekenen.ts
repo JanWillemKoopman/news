@@ -369,9 +369,12 @@ export function opzetFilterKnoppen<O extends { id: string; naam: string; volgord
     if (o.actief) g.actief.push(o.id);
     if (o.actief || (totaal.get(o.id) ?? 0) > 0) g.zichtbaar = true;
   }
+  // Maatwerk rapportage staat links, Campagne analyse rechts (op verzoek, november 2026).
+  const rang = (k: OpzetFilterKnop) => (k.id === "maatwerk rapportage" ? 0 : 1);
   return [...groepen.values()]
     .filter((g) => g.zichtbaar)
-    .map((g) => ({ ...g.knop, startOpzetId: g.actief.length === 1 ? g.actief[0] : null }));
+    .map((g) => ({ ...g.knop, startOpzetId: g.actief.length === 1 ? g.actief[0] : null }))
+    .sort((a, b) => rang(a) - rang(b));
 }
 
 /**

@@ -67,7 +67,7 @@ export const NAV_GROEPEN: NavGroep[] = [
       { view: "campagnes", label: "Campagnes", icon: <IconMegaphone /> },
       { view: "tijdlijn", label: "Tijdlijn", icon: <IconCalendar /> },
       { view: "campagnebeheer", label: "Campagnebeheer", icon: <IconSettings /> },
-      { view: "marketing-analyse", label: "Marketing analyse", icon: <IconChartBar /> },
+      { view: "marketing-analyse", label: "Rapportages", icon: <IconChartBar /> },
       { view: "campagne-timeline", label: "Campagne timeline", icon: <IconCalendarRange /> },
     ],
   },
