@@ -349,6 +349,19 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   uitvoering is op verzoek weer teruggedraaid). Oranje blijft één accent: de signaalpil "Achter op de
   looptijd" is in VDU V2 een navy inzetje met lichte tekst (het systeem kent inzetjes in navy of oranje) en
   een balk die achterloopt is navy (`vdu:`-klassen in `TempoPil` en `Meter`).
+- **Campagne analyse, tweede ronde (30 november 2026, op verzoek)**:
+  - **Alleen Horizontaal.** De schakelaar Verticaal/Horizontaal is weg (`WEERGAVE_KEUZE_ZICHTBAAR = false` in
+    `CampagneAnalyse.tsx`); de Verticale weergave, de schakelaar en de opgeslagen keuze staan er nog en komen terug
+    door die vlag op true te zetten.
+  - **Status staat standaard op Online.** "Wis filters" zet alles terug op die standaard, en alleen een
+    afwijking telt als actief filter.
+  - **Eén balk voor voorstellen en filters**: links "Voorgestelde campagne analyses" (uit te klappen,
+    `VoorstellenBalk` met `kopRechts`), rechts de filters. Het aantal campagnes met icoon is weg. Zonder
+    voorstellen blijft `FilterBar` met `zonderAantal` over. Marketing analyse gebruikt `VoorstellenBalk` ongewijzigd.
+  - **Standaardkolommen**: Campagne, Looptijd (alleen de datums), Uitgaven (Budget) en Leads (`RIJ_LEADS`: behaalde
+    leads, "van" het leaddoel en een balk met streepje voor de looptijd, zoals Budget). Alle andere cijfers staan via de
+    knop Kolommen uit (`standaard?: boolean` op `Rij`, `kolomIn`). De opslagsleutel is `campagne-analyse-kolommen-v2`,
+    dus ieders eerdere keuze is vervallen en iedereen begint op deze standaard.
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
