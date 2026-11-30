@@ -1626,128 +1626,165 @@ body {
 
 /* ════════════════════════════════════════════════════════════════════════════════
    VDU V2 (standaardtheme sinds 30 november 2026, op verzoek)
-   Gebaseerd op de rapportages van udenhout.nl (Evaluatie actieshow e.d.): een wit vlak
-   met dun omlijnde kaarten, diep marineblauw (#0f2a4a) voor koppen, navigatie en de
-   gekozen stand, oranje (#e8641b) alleen als klein streepje boven een kop, zand
-   (#f3ede4) voor een uitgelicht vlak en zacht groen/rood voor goed en minder. Labels in
-   gewone letters, niet in kapitalen. Bouwt voort op "Rustig en vlak" van de huisstijl:
-   de regels hierboven en de `vdu:`-klassen gelden ook hier.
+   Het designsysteem "Van den Udenhout – design guidelines" (november 2026), doorgevoerd over
+   het hele dashboard. Bron: tokens.json en README van dat pakket; de tien vaste regels staan
+   in CLAUDE.md, "VDU V2". Kort:
+   - Kleur: navy #16243D (sidebar, koppen, tekst, hoofdactie), licht #F6F4F0 (paginavlak),
+     wit voor de kaarten, zand #E3DDD0 (lijnen en uitgelichte vlakken), blauw #003DA5
+     (selectie, focus, accent) en oranje #FF5F1B als één klein streepje per scherm.
+   - Lettertype: Open Sans, want het dashboard is een digitale rapportage (regel 1: The Sans
+     is voor beeld, Open Sans voor "PowerPoints en rapportages"). Gewone tekst 400, koppen en
+     labels 700.
+   - Alles in onderkast (regel 2): geen kapitalen als opmaak, ook niet waar een component
+     `uppercase` zet.
+   - Vorm: afgeronde vlakken uit de afrondingsschaal (24 en 32 voor kaarten en panelen), knoppen
+     en pills altijd een volle pil (regel 6), platte kaarten zonder schaduw.
+   - Oranje is een accent (regel 5): alleen het streepje boven de paginatitel; het actieve
+     sidebaritem krijgt daarom een lichte streep. Uitzondering is een tijdlijnbalk die bijna
+     afloopt: dat is een signaal en geen versiering.
+   Bouwt voort op "Rustig en vlak": de regels hierboven en de `vdu:`-klassen gelden ook hier.
    ════════════════════════════════════════════════════════════════════════════════ */
 [data-theme="vdu-v2"] {
-  --color-logo: #e8641b;
+  /* Lettertype: Open Sans (next/font in layout.tsx), met Arial als vangnet zoals in het
+     designsysteem. Koppen en labels zijn 700, gewone tekst 400. */
+  --font-sans: "Open Sans", var(--font-open-sans), Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-sans-w7: "Open Sans", var(--font-open-sans), Arial, ui-sans-serif, system-ui, sans-serif;
+
+  /* Het merkteken is blauw met de witte swirl erin (alleen op het inlogscherm in beeld). */
+  --color-logo: #003da5;
   --color-on-logo: #ffffff;
 
-  --color-brand: #0f2a4a;
-  --color-brand-dark: #091c33;
-  --color-brand-light: #e8edf3;
+  --color-brand: #16243d;
+  --color-brand-dark: #0e1829;
+  --color-brand-light: #e9ecf1;
 
-  --color-primary: #0f2a4a;
-  --color-primary-dark: #091c33;
-  --color-primary-light: #e8edf3;
-  --color-on-primary: #ffffff;
+  /* Knop op licht: navy met lichte tekst. Blauw is geen knopkleur maar een accent. */
+  --color-primary: #16243d;
+  --color-primary-dark: #0e1829;
+  --color-primary-light: #e9ecf1;
+  --color-on-primary: #f6f4f0;
 
-  --color-orange: #e8641b;
-  --color-orange-dark: #c9520f;
+  /* Oranje voor vlakken; de donkere tint voor tekst (contrast ruim boven 4,5:1, want oranje
+     zelf haalt op licht maar ± 3:1). */
+  --color-orange: #ff5f1b;
+  --color-orange-dark: #c2410c;
 
-  --color-accent: #f3ede4;
-  --color-accent-dark: #d9dee5;
-  --color-surface: #f1f3f6;
-  --color-surface-tint: #fafbfc;
+  /* Zand voor uitgelichte vlakken en tabelkoppen; surface is zand met licht vermengd, voor
+     hover en gedimde vlakken; surface-tint is de lichte groepskop in de campagnetabel. */
+  --color-accent: #e3ddd0;
+  --color-accent-dark: #d3cbb9;
+  --color-surface: #efebe2;
+  --color-surface-tint: #faf9f6;
 
-  --color-ink: #1a1a1a;
-  --color-ink-muted: #5b6573;
-  --color-ink-faint: #6b7482;
+  --color-ink: #16243d;
+  --color-ink-muted: #4f5a6e;
+  --color-ink-faint: #5c6679;
 
-  --color-page: #ffffff;
+  /* Licht paginavlak met witte kaarten: de kaarten staan los van het vlak zonder schaduw. */
+  --color-page: #f6f4f0;
   --color-card: #ffffff;
-  --color-line: #d9dee5;
-  --color-line-soft: #e9edf2;
+  --color-line: #e3ddd0;
+  --color-line-soft: #ece8df;
 
-  --color-open: #2f7d4f;
-  --color-open-light: #e6f2ea;
+  --color-open: #2a7347;
+  --color-open-light: #e4f0e8;
   --color-open-bright: #7cc79a;
-  --color-closed: #9aa8ba;
-  --color-closed-light: #f1f3f6;
-  /* Tijdlijn-balkjes: marineblauw loopt, oranje bijna af, grijsblauw afgelopen. */
-  --color-balk-actief: #0f2a4a;
-  --color-on-balk-actief: #ffffff;
-  --color-balk-bijna-af: #e8641b;
-  --color-on-balk-bijna-af: #ffffff;
-  --color-balk-gepland: #0f2a4a;
-  --color-balk-afgelopen: #c9d1dc;
-  --color-on-balk-afgelopen: #2b3542;
-  --radius-balk: 6px;
+  --color-closed: #9b9588;
+  --color-closed-light: #efebe2;
+  /* Tijdlijn-balkjes: navy loopt, oranje bijna af (een signaal), zand is afgelopen. Pillen,
+     zoals de knoppen. */
+  --color-balk-actief: #16243d;
+  --color-on-balk-actief: #f6f4f0;
+  --color-balk-bijna-af: #ff5f1b;
+  --color-on-balk-bijna-af: #16243d;
+  --color-balk-gepland: #16243d;
+  --color-balk-afgelopen: #d3cbb9;
+  --color-on-balk-afgelopen: #16243d;
+  --radius-balk: 999px;
   --balk-hoogte: 18px;
 
-  --color-positive: #2f7d4f;
+  --color-positive: #2a7347;
   --color-negative: #b23b2e;
 
-  --color-progress-track: #e8edf3;
-  --color-progress-fill: #0f2a4a;
+  --color-progress-track: #e9e4d9;
+  --color-progress-fill: #16243d;
 
-  --color-selectie: rgba(15, 42, 74, 0.16);
+  /* Geselecteerde tekst in het accentblauw. */
+  --color-selectie: rgba(0, 61, 165, 0.16);
 
-  --color-sidebar: #0f2a4a;
-  --color-sidebar-line: rgba(255, 255, 255, 0.1);
-  --color-sidebar-ink: #ffffff;
-  --color-sidebar-ink-muted: rgba(255, 255, 255, 0.72);
-  --color-sidebar-hover: rgba(255, 255, 255, 0.07);
-  --color-sidebar-active: rgba(255, 255, 255, 0.12);
+  /* Navy sidebar met lichte tekst (licht op navy, 14:1). */
+  --color-sidebar: #16243d;
+  --color-sidebar-line: rgba(246, 244, 240, 0.12);
+  --color-sidebar-ink: #f6f4f0;
+  --color-sidebar-ink-muted: rgba(246, 244, 240, 0.72);
+  --color-sidebar-hover: rgba(246, 244, 240, 0.07);
+  --color-sidebar-active: rgba(246, 244, 240, 0.13);
 
-  --radius-card: 14px;
-  --radius-panel: 20px;
-  --radius-control: 8px;
+  /* Afrondingen uit de schaal van het designsysteem: kaart = hoek-24 (het tekstinzetje),
+     paneel = hoek-32, knop en pill altijd rond. */
+  --radius-card: 24px;
+  --radius-panel: 32px;
+  --radius-control: 12px;
   --radius-button: 999px;
   --radius-avatar: 999px;
 
-  --shadow-dropdown: 0 8px 24px rgba(15, 42, 74, 0.14);
-  --shadow-modal: 0 24px 60px rgba(15, 42, 74, 0.2);
+  --shadow-dropdown: 0 8px 24px rgba(22, 36, 61, 0.14);
+  --shadow-modal: 0 24px 60px rgba(22, 36, 61, 0.22);
 
   --text-label: 12px;
   --text-meta: 13px;
-  --text-title: 30px;
+  --text-title: 32px;
 
   --theme-title-weight: 700;
   --theme-title-tracking: -0.01em;
   --theme-label-tracking: 0;
   --theme-label-transform: none;
-  --theme-label-weight: 600;
+  --theme-label-weight: 700;
 
-  --focus-ring-kleur: #0f2a4a;
+  /* Focus in het accentblauw, goed te onderscheiden van de navy knoppen. */
+  --focus-ring-kleur: #003da5;
   --theme-page-patroon: none;
   --theme-sidebar-verloop: none;
 
-  /* Het actieve item in de sidebar krijgt een oranje streepje, de kleur van de streep
-     boven de koppen. */
+  /* Het actieve item in de sidebar krijgt een lichte streep (oranje staat al boven de titel). */
+  --theme-nav-radius: var(--radius-control);
   --theme-nav-streep: 3px;
-  --theme-nav-streep-kleur: #e8641b;
+  --theme-nav-streep-kleur: #f6f4f0;
 }
 
 /* De vaste grijstinten van VDU V2 winnen van de afgeleide tinten van de huisstijl. */
 [data-theme="vdu-v2"] body {
-  --color-ink-muted: #5b6573;
-  --color-ink-faint: #6b7482;
-  --color-line-soft: #e9edf2;
-  --color-sidebar-ink-muted: rgba(255, 255, 255, 0.72);
+  --color-ink-muted: #4f5a6e;
+  --color-ink-faint: #5c6679;
+  --color-line-soft: #ece8df;
+  --color-sidebar-ink-muted: rgba(246, 244, 240, 0.72);
 }
 [data-theme="vdu-v2"] .sidebar-schil[data-uit="true"] {
-  box-shadow: 10px 0 32px rgba(15, 42, 74, 0.24);
+  box-shadow: 10px 0 32px rgba(22, 36, 61, 0.28);
 }
 
-/* Koppen in marineblauw, zoals in de rapportages. Alleen in de inhoud (main): pop-ups en
+/* Regel 2: alles in onderkast. Veel componenten zetten zelf `uppercase` (groepskoppen, labels,
+   tabelkoppen); in VDU V2 staat dat nergens, met de bijbehorende letterspatiëring eraf. */
+[data-theme="vdu-v2"] .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Koppen in navy, zoals in het designsysteem. Alleen in de inhoud (main): pop-ups en
    zijbalken houden hun eigen kleur. */
 [data-theme="vdu-v2"] main :is(h1, h2) {
   color: var(--color-brand);
 }
 
-/* Het oranje streepje boven de paginatitel: het herkenningsteken van de rapportages. */
+/* Het oranje streepje boven de paginatitel (regel 5: één klein accent per scherm): 36 × 6,
+   dezelfde verhouding als het streepje van 48 × 8 in het designsysteem. */
 [data-theme="vdu-v2"] h1.titel-theme:not(.truncate)::before {
   content: "";
   display: block;
-  width: 32px;
-  height: 4px;
-  margin-bottom: 12px;
-  border-radius: 2px;
+  width: 36px;
+  height: 6px;
+  margin-bottom: 14px;
+  border-radius: 3px;
   background-color: var(--color-orange);
 }
 [data-theme="vdu-v2"] h1.titel-theme.text-center::before {

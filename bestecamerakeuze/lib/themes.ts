@@ -85,24 +85,26 @@ export const THEMES: readonly Theme[] = [
   {
     id: "vdu-v2",
     naam: "VDU V2",
-    omschrijving: "Zoals de rapportages: wit, marineblauw en een oranje streep.",
-    staal: ["#ffffff", "#0f2a4a", "#e8641b"],
+    omschrijving: "Het designsysteem van Van den Udenhout: navy, licht en zand, Open Sans, ronde vormen en één oranje streepje.",
+    staal: ["#f6f4f0", "#16243d", "#ff5f1b"],
     grafiek: {
-      // Marineblauw voorop zoals de staven in de rapportages, daarna oranje, groen,
-      // lichtblauw, rood en oker: genoeg verschil in lichtheid om naast elkaar te lezen.
-      categorieen: ["#0f2a4a", "#e8641b", "#2f7d4f", "#5b8fc7", "#b23b2e", "#a97400"],
-      context: "#9aa8ba",
-      as: "#5b6573",
-      raster: "rgba(15, 42, 74, 0.10)",
+      // Navy voorop, zoals de staven in de rapportages; daarna oranje, groen, lichtblauw, rood
+      // en oker: genoeg verschil in lichtheid om naast elkaar te lezen. Het blauw van het
+      // designsysteem (#003DA5) staat apart in `blauw`, want dat ligt te dicht bij navy om als
+      // tweede categorie te dienen. `context` is zand, de neutrale kleur van het systeem.
+      categorieen: ["#16243d", "#ff5f1b", "#2a7347", "#5b8fc7", "#b23b2e", "#a97400"],
+      context: "#bfb6a2",
+      as: "#4f5a6e",
+      raster: "rgba(22, 36, 61, 0.10)",
       vlak: "#ffffff",
-      label: "#0f2a4a",
-      positief: "#2f7d4f",
+      label: "#16243d",
+      positief: "#2a7347",
       negatief: "#b23b2e",
-      blauw: "#2563c9",
-      lijndikte: 2,
+      blauw: "#003da5",
+      lijndikte: 2.5,
       lijnvorm: "monotone",
       punt: "gevuld",
-      staafradius: 6,
+      staafradius: 8,
     },
   },
   {

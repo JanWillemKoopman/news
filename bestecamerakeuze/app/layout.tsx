@@ -8,6 +8,7 @@ import {
   Inter,
   Jost,
   Manrope,
+  Open_Sans,
   Saira,
 } from "next/font/google";
 import ThemeProvider from "@/components/ThemeProvider";
@@ -19,6 +20,7 @@ import "./globals.css";
  * zijn geen van alle vrij te gebruiken, dus dit zijn de dichtstbijzijnde vrije
  * benaderingen — gekozen op vorm, niet op naam:
  *
+ * - Open Sans      → VDU V2               — het lettertype van het designsysteem voor rapportages
  * - Inter          → TheSansB (Udenhout)  — humanistisch, neutraal
  * - DM Sans        → VW Head / VW Text    — geometrisch, vriendelijk, hoge x-hoogte
  * - Archivo        → Audi Type Extended   — variabele breedte-as voor de "extended" kop
@@ -32,9 +34,14 @@ import "./globals.css";
  * `preload: false` op de merkfonts: alleen het font van het gekozen theme wordt
  * daadwerkelijk gedownload (de browser haalt een @font-face pas op zodra hij hem nodig
  * heeft). Zonder dat zou elk bezoek negen fontfamilies binnentrekken voor één theme.
- * Inter blijft wél preloaden — dat is het standaardtheme.
+ * Open Sans blijft wél preloaden — dat is het standaardtheme (VDU V2).
  */
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
+const openSans = Open_Sans({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-open-sans",
+});
+
+const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter", preload: false });
 
 const dmSans = DM_Sans({
   subsets: ["latin", "latin-ext"],
@@ -89,6 +96,7 @@ const cormorant = Cormorant_Garamond({
 });
 
 const fontVariabelen = [
+  openSans.variable,
   inter.variable,
   dmSans.variable,
   archivo.variable,
