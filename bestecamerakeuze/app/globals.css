@@ -1624,6 +1624,24 @@ body {
   --duur-adem: 9s;
 }
 
+/* TheSansB uit het designsysteem (`public/fonts`). Twee gewichten: W5 Plain voor 100–500 en W9 Black
+   voor 600 en zwaarder, dus `font-medium` blijft gewoon, en `font-semibold` en `font-bold` zijn de
+   zware snede. Staat los van het theme: ook het Udenhout-theme noemt "TheSansB" als eerste font. */
+@font-face {
+  font-family: "TheSansB";
+  src: url("/fonts/TheSansB-W5-Plain.otf") format("opentype");
+  font-weight: 100 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "TheSansB";
+  src: url("/fonts/TheSansB-W9-Black.otf") format("opentype");
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ════════════════════════════════════════════════════════════════════════════════
    VDU V2 (standaardtheme sinds 30 november 2026, op verzoek)
    Het designsysteem "Van den Udenhout – design guidelines" (november 2026), doorgevoerd over
@@ -1632,9 +1650,7 @@ body {
    - Kleur: navy #16243D (sidebar, koppen, tekst, hoofdactie), licht #F6F4F0 (paginavlak),
      wit voor de kaarten, zand #E3DDD0 (lijnen en uitgelichte vlakken), blauw #003DA5
      (selectie, focus, accent) en oranje #FF5F1B als één klein streepje per scherm.
-   - Lettertype: Open Sans, want het dashboard is een digitale rapportage (regel 1: The Sans
-     is voor beeld, Open Sans voor "PowerPoints en rapportages"). Gewone tekst 400, koppen en
-     labels 700.
+   - Lettertype: TheSansB (officieel stylesheet), W5 voor gewone tekst en W9 voor koppen en labels.
    - Alles in onderkast (regel 2): geen kapitalen als opmaak, ook niet waar een component
      `uppercase` zet.
    - Vorm: afgeronde vlakken uit de afrondingsschaal (24 en 32 voor kaarten en panelen), knoppen
@@ -1645,10 +1661,11 @@ body {
    Bouwt voort op "Rustig en vlak": de regels hierboven en de `vdu:`-klassen gelden ook hier.
    ════════════════════════════════════════════════════════════════════════════════ */
 [data-theme="vdu-v2"] {
-  /* Lettertype: Open Sans (next/font in layout.tsx), met Arial als vangnet zoals in het
-     designsysteem. Koppen en labels zijn 700, gewone tekst 400. */
-  --font-sans: "Open Sans", var(--font-open-sans), Arial, ui-sans-serif, system-ui, sans-serif;
-  --font-sans-w7: "Open Sans", var(--font-open-sans), Arial, ui-sans-serif, system-ui, sans-serif;
+  /* Lettertype: TheSansB, het enige lettertype van het officiële stylesheet (augustus 2025: "Only
+     use the font TheSansB"). Het pakket levert W5 Plain (gewone tekst) en W9 Black (koppen, labels,
+     cijfers); zie @font-face bovenaan dit blok. Arial als vangnet zoals in het designsysteem. */
+  --font-sans: "TheSansB", Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-sans-w7: "TheSansB", Arial, ui-sans-serif, system-ui, sans-serif;
 
   /* Het merkteken is blauw met de witte swirl erin (alleen op het inlogscherm in beeld). */
   --color-logo: #003da5;
@@ -1789,55 +1806,4 @@ body {
 }
 [data-theme="vdu-v2"] h1.titel-theme.text-center::before {
   margin-inline: auto;
-}
-
-/* ── Campagne analyse in VDU V2: donkerblauwe uitvoering ────────────────────────────────────────
-   Alleen de overzichtspagina Campagne analyse (op verzoek, 30 november 2026); de resultaten
-   (Marketing analyse) en alle andere pagina's blijven licht. Elk component gebruikt alleen
-   tokens, dus het volstaat ze hier op de schil te herdefiniëren: navy kaarten op een donkerder
-   navy vlak, licht op navy. De sidebar houdt zijn eigen tokens. Zwevende lagen die naar body
-   renderen (pop-ups, zijbalken, hoverkaarten) blijven licht, zoals andere zwevende lagen. De
-   waarden zijn die van het donkere voorbeeld "Campagnetabel voorstel". Terugdraaien = dit blok
-   weghalen. */
-[data-theme="vdu-v2"] [data-pagina="campagne-analyse"] {
-  --color-page: #0f1828;
-  --color-card: #16243d;
-  --color-surface: #1b2b47;
-  --color-surface-tint: #1a2a45;
-  --color-accent: #1f3050;
-  --color-accent-dark: #2a3a58;
-
-  --color-ink: #f6f4f0;
-  --color-ink-muted: #b9c0cc;
-  --color-ink-faint: #a3acbb;
-  --color-line: #2a3a58;
-  --color-line-soft: #233250;
-
-  --color-brand: #f6f4f0;
-  --color-brand-light: rgba(246, 244, 240, 0.1);
-  --color-primary: #f6f4f0;
-  --color-primary-dark: #ffffff;
-  --color-primary-light: rgba(246, 244, 240, 0.1);
-  --color-on-primary: #16243d;
-
-  --color-orange-dark: #ffb591;
-  --color-open: #6cc592;
-  --color-open-light: rgba(108, 197, 146, 0.14);
-  --color-closed: #8a93a3;
-  --color-closed-light: rgba(246, 244, 240, 0.08);
-  --color-positive: #6cc592;
-  --color-negative: #ff8a7a;
-
-  --color-progress-track: #2a3a58;
-  --color-progress-fill: #f6f4f0;
-  /* De accentlijn boven een paneel is op :root al omgerekend; hier opnieuw laten volgen. */
-  --theme-kaart-accent: var(--color-line);
-  --color-selectie: rgba(122, 167, 255, 0.3);
-  --focus-ring-kleur: #7aa7ff;
-  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.4);
-
-  color: var(--color-ink);
-}
-[data-theme="vdu-v2"] [data-pagina="campagne-analyse"] main :is(h1, h2) {
-  color: var(--color-ink);
 }

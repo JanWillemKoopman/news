@@ -8,7 +8,6 @@ import {
   Inter,
   Jost,
   Manrope,
-  Open_Sans,
   Saira,
 } from "next/font/google";
 import ThemeProvider from "@/components/ThemeProvider";
@@ -20,7 +19,7 @@ import "./globals.css";
  * zijn geen van alle vrij te gebruiken, dus dit zijn de dichtstbijzijnde vrije
  * benaderingen — gekozen op vorm, niet op naam:
  *
- * - Open Sans      → VDU V2               — het lettertype van het designsysteem voor rapportages
+ * - TheSansB       → VDU V2 en Udenhout   — het echte huisstijlfont, self-hosted uit `public/fonts`
  * - Inter          → TheSansB (Udenhout)  — humanistisch, neutraal
  * - DM Sans        → VW Head / VW Text    — geometrisch, vriendelijk, hoge x-hoogte
  * - Archivo        → Audi Type Extended   — variabele breedte-as voor de "extended" kop
@@ -34,13 +33,8 @@ import "./globals.css";
  * `preload: false` op de merkfonts: alleen het font van het gekozen theme wordt
  * daadwerkelijk gedownload (de browser haalt een @font-face pas op zodra hij hem nodig
  * heeft). Zonder dat zou elk bezoek negen fontfamilies binnentrekken voor één theme.
- * Open Sans blijft wél preloaden — dat is het standaardtheme (VDU V2).
+ * TheSansB (VDU V2) preloadt via de <link>-tags in de <head>; Inter is alleen nog vangnet.
  */
-const openSans = Open_Sans({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-open-sans",
-});
-
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter", preload: false });
 
 const dmSans = DM_Sans({
@@ -96,7 +90,6 @@ const cormorant = Cormorant_Garamond({
 });
 
 const fontVariabelen = [
-  openSans.variable,
   inter.variable,
   dmSans.variable,
   archivo.variable,
@@ -132,6 +125,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="nl" className={fontVariabelen} data-theme={STANDAARD_THEME}>
       <head>
+        {/* Het standaardtheme zet TheSansB: laden vóór de eerste tekst, zonder flits. */}
+        <link rel="preload" href="/fonts/TheSansB-W5-Plain.otf" as="font" type="font/otf" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/TheSansB-W9-Black.otf" as="font" type="font/otf" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-screen">

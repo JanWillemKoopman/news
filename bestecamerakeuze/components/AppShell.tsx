@@ -318,9 +318,7 @@ export default function AppShell({
 
   return (
     <ActieveWeergaveProvider value={actief}>
-      {/* data-pagina laat de huisstijl een pagina een eigen uitvoering geven (nu alleen Campagne analyse
-          in VDU V2, zie globals.css); andere themes en pagina's merken er niets van. */}
-      <div className="flex min-h-screen pagina-vlak" data-pagina={actief}>
+      <div className="flex min-h-screen pagina-vlak">
       {/* Het oogje staat helemaal rechtsboven in het scherm en blijft daar op elk
           tabblad staan — het hoort bij het venster, niet bij één pagina. */}
       <ThemeSwitcher />
