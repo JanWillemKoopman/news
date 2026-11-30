@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
-import Sidebar, { type DashboardView } from "@/components/Sidebar";
+import Sidebar, { STARTPAGINA, type DashboardView } from "@/components/Sidebar";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
 import Toast from "@/components/Toast";
 import MeldingLaag from "@/components/MeldingLaag";
 import TooltipLaag from "@/components/TooltipLaag";
-import HomeDashboard from "@/components/home/HomeDashboard";
 import NieuweCampagneKnop from "@/components/NieuweCampagneKnop";
 import NieuwBerichtZijbalk from "@/components/kennisacties/NieuwBerichtZijbalk";
 import WeekwinnaarPopup from "@/components/scores/WeekwinnaarPopup";
@@ -87,10 +86,6 @@ const TEAM_VIEWS: DashboardView[] = [
 ];
 
 const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
-  home: {
-    title: "Marketing dashboard",
-    subtitle: "Het startscherm met alle onderdelen van het dashboard.",
-  },
   scores: {
     title: "Scores",
     subtitle: "Het teamdoel, de weekstand en de totaalstand van iedereen die vastlegt.",
@@ -265,7 +260,7 @@ export default function AppShell({
   kosten,
   instellingen,
 }: Props) {
-  const [actief, setActief] = useState<DashboardView>("home");
+  const [actief, setActief] = useState<DashboardView>(STARTPAGINA);
 
   /**
    * Welke tabbladen zijn ooit geopend?
@@ -278,20 +273,20 @@ export default function AppShell({
    * dag niet opent. Vandaar: pas monteren bij het eerste bezoek, daarna blijven staan.
    */
   const [bezocht, setBezocht] = useState<Set<DashboardView>>(
-    () => new Set<DashboardView>(["campagnes"]),
+    () => new Set<DashboardView>([STARTPAGINA]),
   );
 
   /**
    * Het open tabblad staat in de URL (`?tab=social-ads`), zodat een link naar een
    * kanaalpagina daadwerkelijk daar opent. Bewust in een effect en niet in de
-   * initiële state: de server rendert altijd het startscherm, en dat moet
+   * initiële state: de server rendert altijd de startpagina, en dat moet
    * overeenkomen met de eerste render in de browser.
    */
   useEffect(() => {
     const gevraagd = new URLSearchParams(window.location.search).get("tab");
     if (!gevraagd || !(gevraagd in TITLES)) return;
     // Een tabblad dat alleen de eigenaar ziet (Leads, Landingspagina), opent via de URL ook
-    // niet voor een ander: dan blijft het startscherm staan.
+    // niet voor een ander: dan blijft de startpagina staan.
     if (!magTabbladZien(gevraagd, gebruikerEmail)) return;
     const view = gevraagd as DashboardView;
     setActief(view);
@@ -303,7 +298,7 @@ export default function AppShell({
     setBezocht((eerder) => (eerder.has(view) ? eerder : new Set(eerder).add(view)));
 
     const params = new URLSearchParams(window.location.search);
-    if (view === "home") params.delete("tab");
+    if (view === STARTPAGINA) params.delete("tab");
     else params.set("tab", view);
     const zoek = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
@@ -348,7 +343,7 @@ export default function AppShell({
           (`KanaalPagina.tsx`), en de status-/updateknop in de PageHeader mag daar niet
           onder verdwijnen. */}
       <main className={`min-w-0 flex-1 py-6 ${KANAAL_VIEWS.includes(actief) ? "pl-8 pr-28" : "px-16"}`}>
-        {actief !== "chat" && actief !== "home" && !(actief === "marketing-analyse" && analyseOpen) && (
+        {actief !== "chat" && !(actief === "marketing-analyse" && analyseOpen) && (
           <PageHeader
             title={title}
             subtitle={subtitle}
@@ -357,11 +352,6 @@ export default function AppShell({
           />
         )}
 
-        {/* Het startscherm (geen PageHeader: de titel staat daar gecentreerd in het
-            scherm zelf). Vier blokken die naar elk tabblad uit de sidebar doorverwijzen. */}
-        <div role="tabpanel" hidden={actief !== "home"}>
-          <HomeDashboard onNavigate={navigeer} gebruikerEmail={gebruikerEmail} />
-        </div>
         <div className="mt-6" role="tabpanel" hidden={actief !== "scores"}>
           {scores}
         </div>
