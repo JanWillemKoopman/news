@@ -458,6 +458,19 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
   `get_fields` controleren.
   - Ads: campagne, advertentiegroep/set, advertentie, bestemmings-URL, url_tags, uitgaven,
     vertoningen, bereik, klikken, (link)klikken, platformleads/conversies.
+  - **Beeldadvies** (Campagne analyse, altijd; de prompt zegt wat erin hoort): per advertentie met
+    beeld of video het id en de naam van de advertentie, de advertentietekst, het soort creative
+    (afbeelding of video) en de miniatuur (Meta en LinkedIn: o.a. `ad_id`, `ad_name`, `thumbnail_url`
+    of de beeld-URL, de body/titel; Google Demand Gen, Pmax, Display en YouTube: de assets per
+    advertentie of asset-groep met hun prestatielabel waar Windsor dat levert), per **week** de
+    uitgaven, vertoningen, klikken, (link)klikken, frequentie en leads/conversies, en de eerste dag
+    met vertoningen ("online sinds", ook als die vóór de startdatum ligt: vraag daarvoor alleen
+    `date` en `impressions` per advertentie zonder periodegrens op). Welke veldnamen bestaan,
+    controleer je met `get_fields`. Bekijk waar het kan de miniatuur zelf om te zeggen wat erop staat
+    (merk, model, kleur, setting); lukt dat niet, leid het af uit naam en tekst en zeg dat in de kolom
+    Beeld. De sessies per creative komen uit GA4 (`session_manual_ad_content` / `utm_content` of de
+    campagne, als dat te koppelen is; anders "niet te koppelen"). Zet de tabel **Beeldadvies** in de
+    sectie `advertenties`, met een totaalaantal per advies in de bevinding.
   - Organisch: posts met tekst, publicatiedatum, vertoningen, bereik, interacties, klikken.
   - GA4: `landing_page` × `session_default_channel_group` × `session_source_medium` ×
     `sessions`/`engaged_sessions`/`user_engagement_duration`, en `landing_page` × `event_name`
