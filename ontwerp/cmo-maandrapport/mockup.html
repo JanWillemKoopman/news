@@ -36,7 +36,7 @@
   .uitleg { font-size: 12px; color: var(--ink-faint); margin: -10px 0 16px; }
   .raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .kaart { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 16px; position: relative; }
-  .kaart-kop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; height: 100px; }
+  .kaart-kop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; height: 112px; }
   .titel h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
   .titel .wat { font-size: 11px; color: var(--ink-faint); margin-top: 4px; line-height: 1.35; max-width: 150px; }
   .scores { display: flex; gap: 6px; flex-shrink: 0; }
@@ -62,6 +62,20 @@
   .tip div { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
   .tip div span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
   .tip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .raster { align-items: start; }
+  .legenda i.vk::after { border-radius: 1px; }
+  details.definitie { margin-top: 10px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+  details.definitie summary { cursor: pointer; list-style: none; font-size: 12px; color: var(--ink-muted); display: inline-flex; align-items: center; gap: 6px; }
+  details.definitie summary::-webkit-details-marker { display: none; }
+  details.definitie summary::before { content: "▸"; font-size: 10px; transition: transform .15s; }
+  details.definitie[open] summary::before { transform: rotate(90deg); }
+  details.definitie summary:hover { color: var(--ink); }
+  .def-inhoud { margin-top: 8px; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+  .def-inhoud h3 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; margin: 10px 0 4px; }
+  .def-inhoud h3:first-child { margin-top: 0; }
+  .def-inhoud p { margin: 0; }
+  .def-inhoud ul { margin: 0; padding-left: 16px; color: var(--ink-muted); font-size: 12px; }
+  .def-inhoud li { margin: 3px 0; }
 </style>
 </head>
 <body>
@@ -86,29 +100,39 @@
 const MAANDEN = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
 const JAARKLEUR = { 2025: "#0d8f7f", 2026: "#2563c9", 2027: "#ed6935" };
 const SITES = [
-  { id: "vdu", naam: "Van den Udenhout", web: "udenhout.nl", kleur: "#2563c9" },
-  { id: "pcb", naam: "Porsche Centrum Brabant", web: "porschecentrumbrabant.nl", kleur: "#b3312c" },
-  { id: "pcm", naam: "Porsche Centrum Maastricht", web: "porschecentrummaastricht.nl", kleur: "#ed6935" },
-  { id: "pgz", naam: "PGZ", web: "pgz.nl", kleur: "#0d8f7f" },
-  { id: "bm",  naam: "Bentley Maastricht", web: "bentley-maastricht.nl", kleur: "#8258c4" },
+  { id: "vdu", naam: "Van den Udenhout", web: "udenhout.nl", ga4: "255949462", hosts: "geen uitgesloten hosts", kleur: "#2563c9" },
+  { id: "pcb", naam: "Porsche Centrum Brabant", web: "porschecentrumbrabant.nl", ga4: "306403800", hosts: "geen uitgesloten hosts; niet de inactieve property 442472211 en niet “JP.cars clicks” (469094476, telt dezelfde site dubbel)", kleur: "#b3312c" },
+  { id: "pcm", naam: "Porsche Centrum Maastricht", web: "porschecentrummaastricht.nl", ga4: "306394313", hosts: "geen uitgesloten hosts", kleur: "#ed6935" },
+  { id: "pgz", naam: "PGZ", web: "pgz.nl", ga4: "405407306", hosts: "host staging.pgz.nl uitgesloten (neq-filter)", kleur: "#0d8f7f" },
+  { id: "bm",  naam: "Bentley Maastricht", web: "bentley-maastricht.nl", ga4: "435349999", hosts: "testhosts bentley-maastricht.acc2.ddp.uname-it.digital en pon-test-maastricht.uname-it.digital uitgesloten (neq-filter)", kleur: "#8258c4" },
 ];
+const SITE = Object.fromEntries(SITES.map(s => [s.id, s]));
+const ACCOUNTS = {
+  vdu: "Google Ads “Udenhout” (210-769-6929) en “Van den Udenhout Lease” (741-059-0945), Meta Ads “Van den Udenhout” (69324444), LinkedIn Ads “Van den Udenhout Groep” (500669928)",
+  pcb: "Google Ads “Porsche Centrum Brabant B.V.” (846-005-3447), Meta Ads “Porsche Groep Zuid” (293327521823561), LinkedIn Ads 515422432. De twee eerste accounts horen volledig bij Porsche Centrum Brabant, ook als PGZ in een campagnenaam staat (besluit 27-11-2026)",
+  pcm: "Google Ads 383-831-5062, Meta Ads “Porsche centrum Maastricht” (315013592825616), LinkedIn Ads 515419437",
+  pgz: "Google Ads 973-942-0035, Meta Ads “PGZ” (744220736319839), LinkedIn Ads “PGZ Moved by Mobility” (515420451)",
+  bm:  "Google Ads 703-471-9539, Meta Ads “Bentley Maastricht” (192180818785600), LinkedIn Ads 515420450",
+};
+const HRM_ACCOUNTS = {
+  vdu: "Meta “Van den Udenhout” (69324444) en Google Ads “Udenhout” (210-769-6929); campagnes met Instra of Caromi in de naam horen niet bij Van den Udenhout",
+  pcb: "Meta “Porsche Groep Zuid” (293327521823561) en Google Ads “Porsche Centrum Brabant B.V.” (846-005-3447). Bij werving is dit de regel Porsche Groep Zuid: Porsche Centrum Brabant en PGZ samen, niet te splitsen (blok Werving, besluit 25-11-2026)",
+  pcm: "Meta 315013592825616 en Google Ads 383-831-5062",
+  bm:  "Meta “Bentley Maastricht” (192180818785600)",
+};
 const RAPPORT = { jaar: 2026, maand: 11 }; // november 2026
 
 // --- deterministische fictieve reeksen --------------------------------------
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 const SEIZOEN = [1.02, 0.98, 1.08, 1.0, 0.97, 0.93, 0.86, 0.9, 1.03, 1.06, 1.04, 0.84];
-function reeks(seed, basis, groei, ruis = 0.06, seizoen = SEIZOEN) {
-  const r = rnd(seed);
-  const uit = {};
-  for (const jaar of [2025, 2026]) {
-    uit[jaar] = MAANDEN.map((_, m) => {
-      if (jaar === 2026 && m + 1 > RAPPORT.maand) return null;
-      const f = jaar === 2026 ? 1 + groei : 1;
-      return Math.round(basis * f * seizoen[m] * (1 + (r() - 0.5) * 2 * ruis));
-    });
-  }
-  uit[2027] = MAANDEN.map(() => null);
-  return uit;
+function reeks(seed, basis, groei, ruis = 0.06, basis2026) {
+  const r = rnd(seed); const uit = {};
+  for (const jaar of [2025, 2026]) uit[jaar] = MAANDEN.map((_, m) => {
+    if (jaar === 2026 && m + 1 > RAPPORT.maand) return null;
+    const b = jaar === 2026 ? (basis2026 ?? basis * (1 + groei)) : basis;
+    return Math.round(b * SEIZOEN[m] * (1 + (r() - 0.5) * 2 * ruis));
+  });
+  uit[2027] = MAANDEN.map(() => null); return uit;
 }
 function procentReeks(seed, basis, verschil) {
   const r = rnd(seed); const uit = {};
@@ -120,81 +144,159 @@ function zonder(r, jaar, maanden) { maanden.forEach(m => r[jaar][m - 1] = null);
 function vanaf(r, jaar, maand) { r[jaar] = r[jaar].map((v, i) => i + 1 < maand ? null : v); return r; }
 function leeg(r, jaar) { r[jaar] = r[jaar].map(() => null); return r; }
 
-// Per bedrijf: [metric-id] -> reeks per jaar
-const PCB_UITVAL = [6, 7, 8];
+const UITVAL = [6, 7, 8];
 const DATA = {
   vdu: {
-    sessies: reeks(11, 101000, 0.09),
-    betaald: procentReeks(12, 63, 3),
-    organisch: reeks(13, 17200, 0.07),
-    uitgaven: reeks(14, 72000, 0.06, 0.12),
-    syntecAlle: reeks(15, 3050, 0.05, 0.07),
-    syntecOnline: reeks(16, 1160, 0.08, 0.08),
-    proefrit: reeks(17, 255, 0.1, 0.12),
-    hrmUitgaven: reeks(18, 5200, 0.15, 0.25),
-    hrmLeads: reeks(19, 105, 0.2, 0.25),
+    sessies: reeks(11, 101000, 0.09), betaald: procentReeks(12, 63, 3), organisch: reeks(13, 17600, 0.07),
+    uitgaven: reeks(14, 66000, 0.06, 0.12), media: reeks(61, 56000, 0.05, 0.12), leads: reeks(62, 2400, 0.12, 0.1),
+    syntecAlle: reeks(15, 3050, 0.05, 0.07), syntecOnline: reeks(16, 1160, 0.08, 0.08), proefrit: reeks(17, 255, 0.1, 0.12),
+    hrmUitgaven: reeks(18, 5200, 0.15, 0.25), hrmLeads: reeks(19, 105, 0.2, 0.25),
     sollicitaties: vanaf(leeg(reeks(20, 44, 0, 0.2), 2025), 2026, 6),
   },
-  pcb: {
-    sessies: zonder(reeks(21, 21500, 0.07), 2026, PCB_UITVAL),
-    betaald: zonder(procentReeks(22, 47, 2), 2026, PCB_UITVAL),
-    organisch: zonder(reeks(23, 6700, 0.05), 2026, PCB_UITVAL),
-    media: reeks(24, 13800, 0.04, 0.15),
-    leads: zonder(reeks(25, 118, 0.06, 0.15), 2026, PCB_UITVAL),
-    hrmUitgaven: reeks(26, 1450, 0.1, 0.3),
-    hrmLeads: reeks(27, 14, 0.1, 0.35),
-  },
-  pcm: { sessies: zonder(reeks(31, 9700, 0.05), 2026, PCB_UITVAL), betaald: zonder(procentReeks(32, 51, 1), 2026, PCB_UITVAL),
-         organisch: zonder(reeks(33, 3200, 0.05), 2026, PCB_UITVAL), media: reeks(34, 6900, 0.03, 0.15),
-         leads: zonder(reeks(35, 52, 0.05, 0.18), 2026, PCB_UITVAL), hrmUitgaven: reeks(36, 600, 0, 0.3), hrmLeads: reeks(37, 6, 0, 0.4) },
-  pgz: { sessies: reeks(41, 1480, 0.12, 0.1), betaald: procentReeks(42, 38, 2), organisch: reeks(43, 520, 0.1, 0.1),
-         media: reeks(44, 900, 0.05, 0.2), leads: reeks(45, 9, 0.1, 0.3), sollicitaties: vanaf(leeg(reeks(46, 7, 0, 0.3), 2025), 2026, 5) },
-  bm:  { sessies: reeks(51, 6600, 0.08, 0.1), betaald: procentReeks(52, 78, 1), organisch: reeks(53, 640, 0.05, 0.12),
-         media: reeks(54, 5200, 0.04, 0.15), leads: vanaf(reeks(55, 6, 0.1, 0.35), 2025, 1), hrmUitgaven: reeks(56, 300, 0, 0.4), hrmLeads: reeks(57, 3, 0, 0.5) },
+  pcb: { sessies: zonder(reeks(21, 21500, 0.07), 2026, UITVAL), betaald: zonder(procentReeks(22, 47, 2), 2026, UITVAL),
+         organisch: zonder(reeks(23, 6900, 0.05), 2026, UITVAL), media: reeks(24, 12600, 0.04, 0.15),
+         leads: zonder(reeks(25, 52, 0, 0.2, 118), 2026, UITVAL), hrmUitgaven: reeks(26, 1450, 0.1, 0.3), hrmLeads: reeks(27, 14, 0.1, 0.35) },
+  pcm: { sessies: zonder(reeks(31, 9700, 0.05), 2026, UITVAL), betaald: zonder(procentReeks(32, 51, 1), 2026, UITVAL),
+         organisch: zonder(reeks(33, 3300, 0.05), 2026, UITVAL), media: reeks(34, 6400, 0.03, 0.15),
+         leads: zonder(reeks(35, 27, 0, 0.2, 52), 2026, UITVAL), hrmUitgaven: reeks(36, 600, 0, 0.3), hrmLeads: reeks(37, 6, 0, 0.4) },
+  pgz: { sessies: reeks(41, 1480, 0.12, 0.1), betaald: procentReeks(42, 38, 2), organisch: reeks(43, 540, 0.1, 0.1),
+         media: reeks(44, 850, 0.05, 0.2), leads: reeks(45, 3, 0, 0.4, 9), sollicitaties: vanaf(leeg(reeks(46, 7, 0, 0.3), 2025), 2026, 5) },
+  bm:  { sessies: reeks(51, 6600, 0.08, 0.1), betaald: procentReeks(52, 78, 1), organisch: reeks(53, 660, 0.05, 0.12),
+         media: reeks(54, 4900, 0.04, 0.15), leads: vanaf(leeg(reeks(55, 6, 0.1, 0.35), 2025), 2026, 1),
+         hrmUitgaven: reeks(56, 300, 0, 0.4), hrmLeads: reeks(57, 3, 0, 0.5) },
 };
 
-// --- metric-definities -------------------------------------------------------
+// --- definities (gewone taal + technisch) ------------------------------------
+const UITVAL_TEKST = "Porsche Centrum Brabant en Porsche Centrum Maastricht maten van 25 juni t/m 11 augustus 2026 niets (tracking lag eruit). Juni, juli en augustus 2026 zijn daarom leeg, niet 0.";
+const STAND = "Volle kalendermaanden: de rapportmaand is de laatste volle maand vóór de dag van het rapport. Alle cijfers worden bij elk rapport opnieuw live opgehaald, ook die van eerdere maanden.";
+function lijstEvents(id) {
+  if (id === "vdu") return "nieuwe meting (vanaf april 2026): generate_lead_proefrit, _offerte, _zakelijk_offerte, _zakelijk_lease, _leasecontact, _privatelease, _private_lease, _contact, _overige, _inruilwaarde, _financiering, _onderhoudsofferte, _verhuur, _werkplaats; oude meting (t/m maart 2026 en heel 2025): generate_lead_proefrit_aanvraag, _offerte_aanvraag, _private_lease, private_groeilease, _contactformulier, _bel_me_terug, _inruilen, _financieringsaanvraag, offerte_onderhoud, verhuur_aanvraag, verhuuractie_verzonden, verhuur_losse_formulieren. Niet: bedanktpagina_werkplaatsplanner, generate_lead_HMODH, _nieuwsbrief, generate_lead (zonder achtervoegsel) en de wervingsevents";
+  if (id === "bm") return "Contactaanvraag alleen met /caw-bedankt/offerte/ in page_path (t/m 29 sep 2026), generate_lead_offerte (vanaf 20 okt 2026), generate_lead_contact en generate_lead_werkplaats (vanaf 21 okt 2026). Niet: Contactaanvraag zonder dat pad";
+  return "generate_lead_proefrit, _offerte (PGZ vanaf 11 okt 2026), _contact, _info, _werkplaats, _werkplaatsafspraak, _financieren, _verzekeren, en de oude meting generate_lead, generate_lead_ en (alleen Porsche) leadformulier_productpage. Niet: generate_lead_vacature, _nieuwsbrief, _snelsolliciteren, _meeloopdagen";
+}
+function definitie(metric, s, samen) {
+  const w = s ? s.web : "de website van elk bedrijf";
+  const prop = s ? `GA4-property ${s.ga4} (${s.web}); ${s.hosts}` : "per bedrijf de eigen GA4-property: " + SITES.map(x => `${x.naam} ${x.ga4}`).join(", ") + "; uitgesloten hosts zoals op de tabbladen van de bedrijven";
+  const uitval = (!s || ["pcb", "pcm"].includes(s.id)) ? [UITVAL_TEKST] : [];
+  const samenRegel = samen ? ["Scorekaartjes: alle bedrijven samen. Een bedrijf telt in de vergelijking met vorig jaar alleen mee in de maanden die in beide jaren gemeten zijn."] : [];
+  switch (metric) {
+    case "sessies": return {
+      gewoon: `Hoe vaak mensen op ${w} kwamen, per maand. Eén bezoek (sessie) is één keer op de website komen, hoeveel pagina's iemand ook bekijkt. Wie drie keer komt, telt drie keer. Elk kanaal telt mee: advertenties, Google, direct, e-mail enzovoort.`,
+      techniek: [`Bron: Windsor, connector googleanalytics4, ${prop}.`, "Statistiek: sessions per year_month. Het periodetotaal in één opvraging, met de uit te sluiten hosts als neq-filter; niet per hostname optellen (dat telt sessies dubbel).", ...uitval, ...samenRegel, STAND] };
+    case "betaald": return {
+      gewoon: `Welk deel van de bezoeken op ${w} via een betaald kanaal binnenkwam: advertenties in Google, Bing, Meta (Facebook en Instagram) en LinkedIn, autoportals zoals Gaspedaal en AutoScout24, en betaalde mailings of displaybanners. 60% betekent dat 6 van de 10 bezoeken betaald waren. Bij de vergelijkingen staat het verschil in procentpunten (pp).`,
+      techniek: [`Bron: Windsor, googleanalytics4, ${prop}; sessions per year_month × session_source_medium.`,
+        "Indeling: blok Kanaalgroepering van de semantic layer. Betaald = de GA4-kanaalgroepen Paid Search (Google Ads, Microsoft Ads), Paid Social (Meta Ads, LinkedIn Ads), Paid portals (Gaspedaal, overige autoportals) en Paid overig (betaalde e-mail & leadpartners, display/programmatic). Al het andere is onbetaald.",
+        "Teller: sessies in de betaalde kanaalgroepen. Noemer: alle sessies, dezelfde als Bezoeken op de website, dus ook Intern & test en Onbekend.",
+        "Onbekend ((not set), (data not available), leeg) telt als onbetaald; er wordt niet geraden, ook al is (data not available) vaak Google Ads. Het aandeel valt daardoor eerder iets te laag uit.",
+        "Jaar tot nu en het samenvattingscijfer zijn gewogen: Σ betaalde sessies ÷ Σ sessies, niet het gemiddelde van maandpercentages.", ...uitval, ...samenRegel] };
+    case "organisch": return {
+      gewoon: `Bezoeken op ${w} waar we niet voor betalen en die binnenkomen doordat iemand ons zocht en vond: via Google en andere zoekmachines, ons Google Bedrijfsprofiel (Google Maps), AI-assistenten zoals ChatGPT, en onbetaalde portals zoals Pepper, Tweakers en startpagina's. Autoportals zoals Gaspedaal tellen niet mee: die zijn altijd betaald.`,
+      techniek: [`Bron: Windsor, googleanalytics4, ${prop}; sessions per year_month × session_source_medium, ingedeeld met het blok Kanaalgroepering.`,
+        "Telt mee: Search organisch (Google organisch, Google Bedrijfsprofiel, Bing & Microsoft organisch, Overige zoekmachines, Google Shopping), AI-assistenten (ChatGPT, Overige AI-assistenten), Verwijzingen › Deal- en communitysites (nl.pepper.com, gathering.tweakers.net, merk- en autoforums) en het nieuwe kanaal Startpagina's (startpagina.nl en subdomeinen, kadaza, symbaloo; nu nog in Overige verwijzingen).",
+        "Telt niet mee: Paid portals (alle autoportals), Social organisch, E-mail, Direct & offline, Merk & importeur, Vacaturesites, Overige verwijzingen, Intern & test, Onbekend.", ...uitval, ...samenRegel] };
+    case "uitgaven": return {
+      gewoon: "Alles wat Van den Udenhout per maand aan marketing uitgeeft: advertenties in Google, Meta en LinkedIn, plus kosten die niet in een advertentieplatform staan maar die we per maand met de hand invullen, zoals Gaspedaal. Uitgaven aan vacaturecampagnes (HRM) zitten er niet in; die staan bij HRM-uitgaven.",
+      techniek: [`Advertentieplatformen: Windsor spend per maand, accounts ${ACCOUNTS.vdu}.`,
+        "Min wervingscampagnes (regel uit het blok Werving): campagnenaam bevat “Vacature”, “Vacatures”, “Werving” of “Meeloopdag”, of begint met “LL14--” (hoofdletters tellen niet). Campagnes met Instra of Caromi in de naam tellen ook niet mee: die horen bij een ander bedrijf.",
+        "Plus de handmatige kosten: tabel dataloket.lead_kanaalkosten (knop Kostenverdeling op Online leads), maandbedrag per bron/medium. Ingevuld voor 2025 (€ 91.418 over het jaar) en 2026; bedragen voor maanden na de rapportmaand tellen niet mee.",
+        "Microsoft Ads (Bing) heeft geen kostenbron en telt alleen mee als het bedrag in Kostenverdeling staat.", STAND] };
+    case "media": return {
+      gewoon: samen ? "Wat elk bedrijf per maand uitgaf aan advertenties in Google Ads, Meta (Facebook en Instagram) en LinkedIn. Uitgaven aan vacaturecampagnes (HRM) en kosten van autoportals zoals Gaspedaal zitten er niet in. Voor Van den Udenhout zijn dit dus alleen de advertentieplatformen; de totale uitgaven staan op het tabblad Van den Udenhout."
+        : `Wat ${s.naam} per maand uitgaf aan advertenties in Google Ads, Meta (Facebook en Instagram) en LinkedIn. Uitgaven aan vacaturecampagnes (HRM) en kosten van autoportals zoals Gaspedaal zitten er niet in.`,
+      techniek: [samen ? "Bron: Windsor spend per maand, per bedrijf de accounts van het tabblad van dat bedrijf." : `Bron: Windsor spend per maand, accounts ${ACCOUNTS[s.id]}.`,
+        "Min wervingscampagnes: campagnenaam bevat “Vacature”, “Vacatures”, “Werving” of “Meeloopdag”, of begint met “LL14--” (blok Werving).",
+        "Kosten van autoportals (lead_kanaalkosten) tellen hier niet mee.", ...samenRegel, STAND] };
+    case "leads": {
+      const t = samen ? "per bedrijf de lead-events van de eigen website, zoals op het tabblad van dat bedrijf; Van den Udenhout: " + lijstEvents("vdu") : lijstEvents(s.id);
+      const jaar2025 = !s ? "2025: Porsche Brabant, Porsche Maastricht en PGZ maten toen alleen het algemene generate_lead (en leadformulier_productpage); Bentley had geen lead-events (gecontroleerd in Windsor op 30-11-2026)."
+        : s.id === "bm" ? "2025 is leeg: Bentley vuurde in 2025 geen lead-events (gecontroleerd in Windsor op 30-11-2026)."
+        : s.id === "vdu" ? "udenhout.nl wisselde eind maart 2026 van meting; beide generaties tellen mee, maar een verschil tegen 2025 kan deels aan de meting liggen."
+        : "In 2025 vuurde alleen het algemene generate_lead (Porsche ook leadformulier_productpage): één event voor alle formulieren (gecontroleerd in Windsor op 30-11-2026). Een verschil tegen 2025 kan daarom deels aan de meting liggen.";
+      return {
+        gewoon: samen ? "Hoeveel aanvragen er per maand via de website van elk bedrijf binnenkwamen: proefritten, offertes, contactaanvragen, werkplaatsafspraken en dergelijke. Sollicitaties en nieuwsbriefaanmeldingen tellen niet mee. Hier telt het aantal verzonden formulieren, niet het aantal mensen."
+          : `Hoeveel aanvragen er per maand via ${w} binnenkwamen: proefritten, offertes, contactaanvragen, meer informatie, werkplaatsafspraken, financiering en verzekering. Sollicitaties en nieuwsbriefaanmeldingen tellen niet mee. Hier telt het aantal verzonden formulieren, niet het aantal mensen.`,
+        techniek: [`Bron: Windsor, googleanalytics4, ${prop}; event_count per year_month × event_name.`,
+          `Telt mee (Lead = ja in de tabel “Lead-events per website” van de semantic layer, dezelfde definitie als Maandrapport Jana): ${t}.`,
+          "Een nieuw event dat met generate_lead begint en nog niet in de lijst staat, telt mee als Overig en wordt gemeld.", jaar2025, ...uitval, ...samenRegel] };
+    }
+    case "syntecAlle": return {
+      gewoon: "Alle leads die bij Van den Udenhout in Syntec zijn aangemaakt, uit elk kanaal: de website, merksites, portals, de showroom, telefoon, mail en acquisitie. Een lead telt in de maand waarin hij is aangemaakt. Dubbele leads tellen mee.",
+      techniek: ["Bron: dataloket.v_leads, de nachtelijke kopie van het sheet-tabblad “Data leads” (Syntec), vanaf 1 januari 2024. Niet marketing_analyse_leads: die bevat alleen de laatste 365 dagen en mist dus een deel van 2025.",
+        "Telling: één regel = één lead, per maand van Aangelegd; alle Syntec-kanaalgroepen (Internet, Showroom, Acquisitie, Mail, Telefoon, en leeg). Lege opvulregels zonder kanaal tellen niet.",
+        "Dubbele leads (sluitreden “Dubbel” of “[SA] Dubbel”) tellen mee, zoals op Tools → Syntec leads.", "De sheet loopt een à twee dagen achter; het rapport draait na het einde van de maand, dus de rapportmaand is volledig.", STAND] };
+    case "syntecOnline": return {
+      gewoon: "Leads die online bij Van den Udenhout binnenkwamen: via udenhout.nl, de merksites (zoals volkswagen.nl en audi.nl) en portals (zoals AutoScout24 en Gaspedaal). In Syntec heet dit de kanaalgroep Internet. Offline leads (showroom, telefoon) tellen niet mee.",
+      techniek: ["Bron: dataloket.v_leads (Syntec, vanaf 1 januari 2024).", "Filter: kolom Kanaalgroep = “Internet”; alle kanalen daarbinnen. Per maand van Aangelegd; dubbele leads tellen mee.", "Dit is ruimer dan de websiteleads van udenhout.nl (Internet én “udenhout.nl” in Kanaal of Onderwerp).", STAND] };
+    case "proefrit": return {
+      gewoon: "Online leads (kanaalgroep Internet in Syntec) die een proefritaanvraag zijn, via udenhout.nl, een merksite of een portal.",
+      techniek: ["Bron: dataloket.v_leads (Syntec, vanaf 1 januari 2024); Kanaalgroep = “Internet”.",
+        "Soort proefrit: Onderwerp of Kanaal bevat “proefrit” (hoofdletters tellen niet), de eerste regel van “Soort lead” in het blok Data leads. Klopt voor 99,9% met de kolom Lead type in Syntec.",
+        "Portals zeggen vaak niet wat voor aanvraag het is; die vallen onder overig en tellen hier niet mee.", STAND] };
+    case "hrmUitgaven": return {
+      gewoon: samen ? "Wat elk bedrijf per maand uitgaf aan vacaturecampagnes (werving) in Meta en Google Ads. Porsche Centrum Brabant en PGZ werven met dezelfde accounts; dat is samen één lijn, Porsche Groep Zuid."
+        : `Wat ${s.id === "pcb" ? "Porsche Groep Zuid (Porsche Centrum Brabant en PGZ samen)" : s.naam} per maand uitgaf aan vacaturecampagnes (werving) in Meta en Google Ads.`,
+      techniek: [samen ? "Accounts: per bedrijf zoals in het blok Werving (Van den Udenhout, Porsche Groep Zuid, Porsche Centrum Maastricht, Bentley Maastricht)." : `Accounts: ${HRM_ACCOUNTS[s.id]}.`,
+        "Wervingscampagne: naam bevat “Vacature”, “Vacatures”, “Werving” of “Meeloopdag”, of begint met “LL14--” (hoofdletters tellen niet). Geen werving: after sales campagnes met “Werkplaats” maar zonder Vacature.",
+        "Statistiek: Windsor spend per maand. LinkedIn draaide in 2026 geen werving; komt er een wervingscampagne bij, dan telt die mee.", ...samenRegel, STAND] };
+    case "hrmLeads": return {
+      gewoon: "Hoeveel mensen per maand via een vacatureadvertentie op Facebook of Instagram hun gegevens achterlieten: via het formulier in de advertentie of via een formulier op de website na een klik. Dat is interesse, nog geen sollicitatie.",
+      techniek: [samen ? "Accounts: per bedrijf de Meta-wervingsaccounts uit het blok Werving." : `Account: ${HRM_ACCOUNTS[s.id].split(" en Google")[0]}.`,
+        "Statistiek: Meta actions_lead van de wervingscampagnes = actions_onsite_conversion_lead_grouped (formulier of Messenger in Facebook/Instagram) + actions_offsite_conversion_fb_pixel_lead (pixel op de website).",
+        "Google Ads levert geen wervingsleads: de conversies van de Google-vacaturecampagnes tellen niet mee.", ...samenRegel, STAND] };
+    case "sollicitaties": return {
+      gewoon: samen ? "Hoeveel sollicitaties er per maand via het formulier op de website zijn verstuurd. Alleen udenhout.nl (vanaf 10 juni 2026) en pgz.nl (vanaf 27 mei 2026) meten dit; de Porsche-sites en Bentley sturen sollicitanten naar een e-mailadres."
+        : `Hoeveel sollicitaties er per maand via het formulier op ${w} zijn verstuurd. Gemeten vanaf ${s.id === "vdu" ? "10 juni 2026" : "27 mei 2026"}; daarvoor (ook heel 2025) is de grafiek leeg.`,
+      techniek: [`Bron: Windsor, googleanalytics4, ${samen ? "udenhout.nl (255949462) en pgz.nl (405407306)" : prop}.`,
+        `Statistiek: event_count van generate_lead_vacature, per maand, vanaf ${samen ? "10 juni 2026 (udenhout.nl) en 27 mei 2026 (pgz.nl)" : s.id === "vdu" ? "10 juni 2026; juni 2026 is dus een halve maand" : "27 mei 2026; mei 2026 is dus een paar dagen"}.`,
+        "Oudere events tellen niet mee (snelsolliciteren_verzonden, generate_lead_snelsolliciteren, job_application): andere meting.",
+        "Porsche Centrum Brabant, Porsche Centrum Maastricht en Bentley Maastricht hebben geen sollicitatie-event: “niet gemeten”, nooit 0. Een klik op een mailadres is geen sollicitatie.", ...samenRegel] };
+  }
+}
+function definitieHtml(d) {
+  return `<details class="definitie"><summary>Definitie</summary>
+    <div class="def-inhoud"><h3>Wat je ziet</h3><p>${d.gewoon}</p>
+    <h3>Technische definitie</h3><ul>${d.techniek.map(t => `<li>${t}</li>`).join("")}</ul></div></details>`;
+}
+
+// --- metrics per tabblad -----------------------------------------------------
 const EURO = "euro", AANTAL = "aantal", PCT = "pct";
 function defs(site) {
   const w = site.web;
   const basis = [
     { id: "sessies", titel: "Bezoeken op de website", wat: `Sessies · GA4 ${w} · per maand`, soort: AANTAL },
-    { id: "betaald", titel: "Aandeel betaald verkeer", wat: "Sessies uit betaalde GA4-kanaalgroepen ÷ alle sessies", soort: PCT },
-    { id: "organisch", titel: "Organische vindbaarheid", wat: "Sessies uit zoekmachines, Google Bedrijfsprofiel en AI-assistenten", soort: AANTAL },
+    { id: "betaald", titel: "Aandeel betaald verkeer", wat: "Sessies uit betaalde kanalen ÷ alle sessies", soort: PCT },
+    { id: "organisch", titel: "Organische vindbaarheid", wat: "Zoekmachines, Bedrijfsprofiel, AI-assistenten, onbetaalde portals", soort: AANTAL },
   ];
   if (site.id === "vdu") return [...basis,
-    { id: "uitgaven", titel: "Totale marketinguitgaven", wat: "Advertentieplatformen + kostenverdeling (o.a. Gaspedaal)", soort: EURO },
-    { id: "syntecAlle", titel: "Leads in Syntec", wat: "Alle leads, online en offline · op Aangelegd", soort: AANTAL },
-    { id: "syntecOnline", titel: "Online leads", wat: "Syntec-kanaalgroep Internet · alle kanalen", soort: AANTAL },
-    { id: "proefrit", titel: "Online proefritaanvragen", wat: "Syntec · kanaalgroep Internet · soort proefrit", soort: AANTAL },
-    { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: "Alle wervingscampagnes · Meta + Google Ads", soort: EURO },
-    { id: "hrmLeads", titel: "HRM-leads via social media", wat: "Meta-leads van wervingscampagnes", soort: AANTAL },
-    { id: "sollicitaties", titel: "Sollicitaties op de website", wat: "generate_lead_vacature · gemeten vanaf 10 jun 2026", soort: AANTAL },
+    { id: "uitgaven", titel: "Totale marketinguitgaven (exclusief HRM)", wat: "Advertentieplatformen + Kostenverdeling (o.a. Gaspedaal)", soort: EURO },
+    { id: "syntecAlle", titel: "Leads in Syntec", wat: "Alle leads, online en offline", soort: AANTAL },
+    { id: "syntecOnline", titel: "Online leads", wat: "Syntec · kanaalgroep Internet", soort: AANTAL },
+    { id: "proefrit", titel: "Online proefritaanvragen", wat: "Syntec · Internet · soort proefrit", soort: AANTAL },
+    { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: "Vacaturecampagnes · Meta + Google Ads", soort: EURO },
+    { id: "hrmLeads", titel: "HRM-leads via social media", wat: "Meta-leads van vacaturecampagnes", soort: AANTAL },
+    { id: "sollicitaties", titel: "Sollicitaties op de website", wat: "Formulier op udenhout.nl · vanaf 10 jun 2026", soort: AANTAL },
   ];
-  const hrmNaam = site.id === "pcb" ? "Porsche Groep Zuid (Brabant + PGZ samen)" : "Meta + Google Ads";
   const rest = [
-    { id: "media", titel: "Uitgaven advertentieplatformen", wat: "Google Ads + Meta + LinkedIn · per maand", soort: EURO },
-    { id: "leads", titel: "Leads via de website", wat: `GA4-lead-events ${w} · lijst in de opzet`, soort: AANTAL },
+    { id: "media", titel: "Uitgaven advertentieplatformen (exclusief HRM)", wat: "Google Ads + Meta + LinkedIn", soort: EURO },
+    { id: "leads", titel: "Leads via de website", wat: `Lead-events GA4 · ${w}`, soort: AANTAL },
   ];
   if (site.id !== "pgz") rest.push(
-    { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: `Wervingscampagnes · ${hrmNaam}`, soort: EURO },
-    { id: "hrmLeads", titel: "HRM-leads via social media", wat: `Meta-leads van wervingscampagnes · ${site.id === "pcb" ? "Porsche Groep Zuid" : "eigen account"}`, soort: AANTAL });
-  rest.push({ id: "sollicitaties", titel: "Sollicitaties op de website", wat: site.id === "pgz" ? "generate_lead_vacature · gemeten vanaf 27 mei 2026" : `Geen sollicitatie-event op ${w}`, soort: AANTAL });
+    { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: site.id === "pcb" ? "Porsche Groep Zuid (Brabant + PGZ)" : "Vacaturecampagnes · Meta + Google Ads", soort: EURO },
+    { id: "hrmLeads", titel: "HRM-leads via social media", wat: site.id === "pcb" ? "Meta · Porsche Groep Zuid" : "Meta-leads van vacaturecampagnes", soort: AANTAL });
+  rest.push({ id: "sollicitaties", titel: "Sollicitaties op de website", wat: site.id === "pgz" ? "Formulier op pgz.nl · vanaf 27 mei 2026" : `Niet gemeten op ${w}`, soort: AANTAL });
   return [...basis, ...rest];
 }
 const SAMENVATTING = [
   { id: "sessies", titel: "Bezoeken op de website", wat: "Sessies · GA4 · per website", soort: AANTAL },
-  { id: "betaald", titel: "Aandeel betaald verkeer", wat: "Betaalde sessies ÷ alle sessies · per website", soort: PCT },
-  { id: "organisch", titel: "Organische vindbaarheid", wat: "Zoekmachines, Bedrijfsprofiel en AI-assistenten", soort: AANTAL },
-  { id: "media", titel: "Uitgaven advertentieplatformen", wat: "Google Ads + Meta + LinkedIn · per bedrijf", soort: EURO },
-  { id: "leads", titel: "Leads via de website", wat: "GA4-lead-events · per website", soort: AANTAL },
-  { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: "Wervingscampagnes · per bedrijf", soort: EURO },
-  { id: "hrmLeads", titel: "HRM-leads via social media", wat: "Meta-leads van wervingscampagnes", soort: AANTAL },
+  { id: "betaald", titel: "Aandeel betaald verkeer", wat: "Sessies uit betaalde kanalen ÷ alle sessies", soort: PCT },
+  { id: "organisch", titel: "Organische vindbaarheid", wat: "Zoekmachines, Bedrijfsprofiel, AI-assistenten, onbetaalde portals", soort: AANTAL },
+  { id: "media", titel: "Uitgaven advertentieplatformen (exclusief HRM)", wat: "Google Ads + Meta + LinkedIn", soort: EURO },
+  { id: "leads", titel: "Leads via de website", wat: "Lead-events GA4 · per website", soort: AANTAL },
+  { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: "Vacaturecampagnes · per bedrijf", soort: EURO },
+  { id: "hrmLeads", titel: "HRM-leads via social media", wat: "Meta-leads van vacaturecampagnes", soort: AANTAL },
   { id: "sollicitaties", titel: "Sollicitaties op de website", wat: "Alleen udenhout.nl en pgz.nl meten dit", soort: AANTAL },
 ];
-// Samenvatting: VDU-uitgaven = alleen advertentieplatformen, website-leads = GA4.
-DATA.vdu.media = reeks(61, 61000, 0.05, 0.12);
-DATA.vdu.leads = reeks(62, 2400, 0.12, 0.1);
 const HRM_NAAM = { pcb: "Porsche Groep Zuid" };
 
 // --- rekenen -----------------------------------------------------------------
@@ -212,148 +314,165 @@ function som(arr, tot) { let s = 0, n = 0; for (let i = 0; i < tot; i++) if (arr
 function gem(arr, tot) { let s = 0, n = 0; for (let i = 0; i < tot; i++) if (arr[i] != null) { s += arr[i]; n++; } return n ? s / n : null; }
 function verschil(nu, toen, soort) {
   if (nu == null || toen == null || toen === 0) return null;
-  if (soort === PCT) return { tekst: (nu - toen >= 0 ? "▲ +" : "▼ ") + (nu - toen).toLocaleString("nl-NL", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " pp" };
+  const f = x => x.toLocaleString("nl-NL", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  if (soort === PCT) return (nu - toen >= 0 ? "▲ +" : "▼ ") + f(nu - toen) + " pp";
   const p = (nu / toen - 1) * 100;
-  return { tekst: (p >= 0 ? "▲ +" : "▼ ") + p.toLocaleString("nl-NL", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + "%" };
+  return (p >= 0 ? "▲ +" : "▼ ") + f(p) + "%";
 }
-// Scores voor één reeks-per-jaar (of opgeteld over websites)
 function scores(r, soort) {
   const { jaar, maand } = RAPPORT;
   const agg = soort === PCT ? gem : som;
   const jj = String(jaar - 1).slice(2);
-  // Jaar tot nu: alleen maanden die in beide jaren gemeten zijn, anders vergelijk je ongelijke periodes.
-  const beide = MAANDEN.slice(0, maand).map((_, i) => r[jaar][i] != null && (r[jaar - 1][i] != null));
   const heeftVorig = r[jaar - 1].slice(0, maand).some(v => v != null);
+  const beide = MAANDEN.slice(0, maand).map((_, i) => r[jaar][i] != null && r[jaar - 1][i] != null);
   const ytd = agg(r[jaar], maand);
-  const ytdNu = heeftVorig ? agg(r[jaar].map((v, i) => beide[i] ? v : null), maand) : ytd;
+  const ytdNu = heeftVorig ? agg(r[jaar].map((v, i) => beide[i] ? v : null), maand) : null;
   const ytdVorig = heeftVorig ? agg(r[jaar - 1].map((v, i) => beide[i] ? v : null), maand) : null;
-  const uitgesloten = MAANDEN.slice(0, maand).filter((_, i) => heeftVorig && !beide[i] && (r[jaar][i] != null || r[jaar - 1][i] != null || true) && !beide[i]);
+  const excl = heeftVorig && beide.some(b => !b);
   const m = r[jaar][maand - 1], mVorig = r[jaar][maand - 2], mJaar = r[jaar - 1][maand - 1];
   const mn = MAANDEN[maand - 1], mv = MAANDEN[maand - 2];
-  const excl = heeftVorig && uitgesloten.length ? ` excl. ${uitgesloten[0]}–${uitgesloten[uitgesloten.length - 1]}` : "";
   return [
-    { per: `Jan–${mn} ${jaar}`, waarde: fmt(ytd, soort, true), delta: verschil(ytdNu, ytdVorig, soort),
-      vs: ytdVorig == null ? `geen meting ${jaar - 1}` : `vs ’${jj}${excl ? "*" : ""}: ${fmt(ytdVorig, soort, true)}`, excl },
+    { per: `Jan–${mn} ${jaar}`, waarde: fmt(ytd, soort, true), delta: verschil(ytdNu, ytdVorig, soort), excl,
+      vs: ytdVorig == null ? `geen ${jaar - 1}` : `vs ’${jj}${excl ? "*" : ""}: ${fmt(ytdVorig, soort, true)}` },
     { per: `${mn} vs ${mv}`, waarde: fmt(m, soort, true), delta: verschil(m, mVorig, soort), vs: `${mv}: ${fmt(mVorig, soort, true)}` },
-    { per: `${mn} vs ${mn} ’${jj}`, waarde: fmt(m, soort, true), delta: verschil(m, mJaar, soort), vs: mJaar == null ? `geen meting ${jaar - 1}` : `${mn} ’${jj}: ${fmt(mJaar, soort, true)}` },
+    { per: `${mn} vs ${mn} ’${jj}`, waarde: fmt(m, soort, true), delta: verschil(m, mJaar, soort), vs: mJaar == null ? `geen ${jaar - 1}` : `${mn} ’${jj}: ${fmt(mJaar, soort, true)}` },
   ];
 }
-function scoreHtml(s, i) {
-  const d = s.delta ? s.delta.tekst : "—";
-  return `<div class="score"><div class="per">${s.per}</div><div class="waarde">${s.waarde}</div><div class="delta">${d}</div><div class="vs">${s.vs}</div></div>`;
-}
+const scoreHtml = s => `<div class="score"><div class="per">${s.per}</div><div class="waarde">${s.waarde}</div><div class="delta">${s.delta || "—"}</div><div class="vs">${s.vs.replace("€ ", "€")}</div></div>`;
 
 // --- grafiek -----------------------------------------------------------------
-function lijnGrafiek(series, labels, soort, id) {
-  const W = 440, H = 210, L = 44, R = 8, T = 10, B = 24;
-  const alle = series.flatMap(s => s.waarden).filter(v => v != null);
-  let max = Math.max(...alle, 0) * 1.1 || 1; let min = 0;
-  const stap = niceStap(max / 4); max = Math.ceil(max / stap) * stap;
-  const x = i => L + (i * (W - L - R)) / (labels.length - 1);
-  const y = v => T + (H - T - B) * (1 - (v - min) / (max - min));
-  let s = `<svg class="grafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-id="${id}">`;
-  for (let v = 0; v <= max + 1e-9; v += stap) {
-    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--raster)" stroke-width="1"/>`;
-    s += `<text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end" font-size="10" fill="var(--as)">${asLabel(v, soort)}</text>`;
-  }
-  labels.forEach((l, i) => s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--as)">${l}</text>`);
-  for (const se of series) {
-    let pad = "", open = false;
-    se.waarden.forEach((v, i) => { if (v == null) { open = false; return; } pad += (open ? "L" : "M") + x(i) + " " + y(v) + " "; open = true; });
-    s += `<path d="${pad}" fill="none" stroke="${se.kleur}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    se.waarden.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="${se.kleur}" stroke="#fff" stroke-width="1.5"/>`; });
-  }
-  s += `<line class="kruis" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--as)" stroke-width="1" stroke-dasharray="2 3" opacity="0"/>`;
-  labels.forEach((l, i) => s += `<rect x="${x(i) - (W - L - R) / (labels.length - 1) / 2}" y="${T}" width="${(W - L - R) / (labels.length - 1)}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`);
-  return s + "</svg>";
-}
 function niceStap(r) { const p = Math.pow(10, Math.floor(Math.log10(r))); const n = r / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
 function asLabel(v, soort) {
   if (soort === PCT) return v + "%";
   const e = soort === EURO ? "€" : "";
   if (v >= 1e6) return e + (v / 1e6).toLocaleString("nl-NL") + "M";
   if (v >= 1e3) return e + (v / 1e3).toLocaleString("nl-NL") + "k";
-  return e + v;
+  return e + v.toLocaleString("nl-NL");
+}
+function schaal(waarden) {
+  const max0 = Math.max(...waarden.filter(v => v != null), 0) * 1.1 || 1;
+  const stap = niceStap(max0 / 4); return { stap, max: Math.ceil(max0 / stap) * stap };
+}
+function lijnGrafiek(series, labels, soort, id, tweeAssen) {
+  const W = 440, H = 210, L = 44, R = tweeAssen ? 44 : 8, T = 18, B = 24;
+  const links = series.filter(s => !s.rechts), rechts = series.filter(s => s.rechts);
+  const sl = schaal(links.flatMap(s => s.waarden));
+  let sr = null;
+  if (tweeAssen) { // zelfde aantal rasterlijnen, met een ronde stap op de rechteras
+    const n = Math.round(sl.max / sl.stap), maxR = Math.max(...rechts.flatMap(s => s.waarden).filter(v => v != null)) * 1.1;
+    let stap = niceStap(maxR / n); if (stap * n < maxR) stap = niceStap(stap * 1.01 + 1e-9);
+    sr = { stap, max: stap * n }; }
+  const x = i => L + (i * (W - L - R)) / (labels.length - 1);
+  const y = (v, sc) => T + (H - T - B) * (1 - v / sc.max);
+  let s = `<svg class="grafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-id="${id}">`;
+  for (let k = 0; k <= sl.max / sl.stap + 1e-9; k++) {
+    const v = k * sl.stap;
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v, sl)}" y2="${y(v, sl)}" stroke="var(--raster)" stroke-width="1"/>`;
+    s += `<text x="${L - 6}" y="${y(v, sl) + 3.5}" text-anchor="end" font-size="10" fill="var(--as)">${asLabel(v, soort)}</text>`;
+    if (sr) { const vr = k * sr.stap;
+      s += `<text x="${W - R + 6}" y="${y(v, sl) + 3.5}" text-anchor="start" font-size="10" fill="var(--as)">${asLabel(vr, soort)}</text>`; }
+  }
+  if (sr) {
+    s += `<text x="0" y="8" text-anchor="start" font-size="9.5" fill="var(--as)">◂ ${links.map(l => l.naam).join(", ")}</text>`;
+    s += `<text x="${W - 2}" y="8" text-anchor="end" font-size="9.5" fill="var(--as)">overige bedrijven ▸</text>`;
+  }
+  labels.forEach((l, i) => s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--as)">${l}</text>`);
+  for (const se of series) {
+    const sc = se.rechts ? sr : sl;
+    let pad = "", open = false;
+    se.waarden.forEach((v, i) => { if (v == null) { open = false; return; } pad += (open ? "L" : "M") + x(i) + " " + y(v, sc) + " "; open = true; });
+    s += `<path d="${pad}" fill="none" stroke="${se.kleur}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${se.rechts ? "" : ""}/>`;
+    se.waarden.forEach((v, i) => { if (v != null) s += se.vierkant
+      ? `<rect x="${x(i) - 3.6}" y="${y(v, sc) - 3.6}" width="7.2" height="7.2" fill="${se.kleur}" stroke="#fff" stroke-width="1.5"/>`
+      : `<circle cx="${x(i)}" cy="${y(v, sc)}" r="3.4" fill="${se.kleur}" stroke="#fff" stroke-width="1.5"/>`; });
+  }
+  s += `<line class="kruis" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--as)" stroke-width="1" stroke-dasharray="2 3" opacity="0"/>`;
+  const bw = (W - L - R) / (labels.length - 1);
+  labels.forEach((l, i) => s += `<rect x="${x(i) - bw / 2}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`);
+  return s + "</svg>";
 }
 const HOVER = {};
-function kaart(d, series, labels, scoresLijst, legenda, noot, tipLabel) {
-  const id = "g" + Math.random().toString(36).slice(2, 8);
-  HOVER[id] = { series, labels: tipLabel, soort: d.soort };
+let teller = 0;
+function kaart(d, series, labels, sc, legenda, noot, tipLabels, def, tweeAssen) {
+  const id = "g" + (teller++);
+  HOVER[id] = { series, labels: tipLabels, soort: d.soort };
+  const sterNoot = sc[0].excl ? `* Vergeleken over de maanden die in beide jaren gemeten zijn. ` : "";
   return `<section class="kaart">
-    <div class="kaart-kop">
-      <div class="titel"><h2>${d.titel}</h2><div class="wat">${d.wat}</div></div>
-      <div class="scores">${scoresLijst.map(scoreHtml).join("")}</div>
-    </div>
-    ${lijnGrafiek(series, labels, d.soort, id)}
+    <div class="kaart-kop"><div class="titel"><h2>${d.titel}</h2><div class="wat">${d.wat}</div></div>
+      <div class="scores">${sc.map(scoreHtml).join("")}</div></div>
+    ${lijnGrafiek(series, labels, d.soort, id, tweeAssen)}
     <div class="legenda">${legenda}</div>
-    ${scoresLijst[0].excl ? `<div class="noot">* Jun–aug 2026 geen meting (25 jun t/m 11 aug); jaar tot nu is in beide jaren zonder jun–aug vergeleken.</div>` : (noot ? `<div class="noot">${noot}</div>` : "")}
+    ${sterNoot || noot ? `<div class="noot">${sterNoot}${noot || ""}</div>` : ""}
+    ${definitieHtml(def)}
   </section>`;
 }
-function leegKaart(d, tekst) {
+function leegKaart(d, tekst, def) {
   return `<section class="kaart"><div class="kaart-kop"><div class="titel"><h2>${d.titel}</h2><div class="wat">${d.wat}</div></div>
     <div class="scores">${["Jan–nov 2026", "nov vs okt", "nov vs nov ’25"].map(p => `<div class="score"><div class="per">${p}</div><div class="waarde">—</div><div class="delta">niet gemeten</div><div class="vs">&nbsp;</div></div>`).join("")}</div></div>
     <div class="nietgemeten">${tekst}</div>
-    <div class="legenda"><span class="leeg"><i style="background:${JAARKLEUR[2025]}"></i>2025</span><span class="leeg"><i style="background:${JAARKLEUR[2026]}"></i>2026</span><span class="leeg"><i style="background:${JAARKLEUR[2027]}"></i>2027</span></div></section>`;
+    <div class="legenda">${[2025, 2026, 2027].map(j => `<span class="leeg"><i style="background:${JAARKLEUR[j]}"></i>${j}</span>`).join("")}</div>
+    ${definitieHtml(def)}</section>`;
 }
 
 // --- tabbladen -----------------------------------------------------------------
 function tabMerk(site) {
-  const out = [];
-  for (const d of defs(site)) {
-    const r = DATA[site.id][d.id];
-    if (!r) { out.push(leegKaart(d, `Niet gemeten: ${site.web} heeft geen event voor een verzonden sollicitatie.<br>De kaart blijft staan zodat elk tabblad dezelfde opbouw heeft.`)); continue; }
+  return defs(site).map(d => {
+    const r = DATA[site.id][d.id]; const def = definitie(d.id, site, false);
+    if (!r) return leegKaart(d, `Niet gemeten: ${site.web} heeft geen event voor een verzonden sollicitatie.`, def);
     const series = [2025, 2026, 2027].map(j => ({ naam: String(j), kleur: JAARKLEUR[j], waarden: r[j] }));
-    const legenda = series.map(s => {
-      const heeft = s.waarden.some(v => v != null);
-      return `<span class="${heeft ? "" : "leeg"}"><i style="background:${s.kleur}"></i>${s.naam}${heeft ? "" : " (nog geen data)"}</span>`;
-    }).join("");
+    const legenda = series.map(s => { const heeft = s.waarden.some(v => v != null);
+      return `<span class="${heeft ? "" : "leeg"}"><i style="background:${s.kleur}"></i>${s.naam}${heeft ? "" : s.naam === "2027" ? " (nog geen data)" : " (niet gemeten)"}</span>`; }).join("");
     let noot = "";
-    if (["pcb", "pcm"].includes(site.id) && r[2026][6] == null && r[2026][0] != null) noot = "Jun–aug 2026 leeg: geen meting op de website van 25 jun t/m 11 aug 2026.";
-    if (d.id === "sollicitaties") noot = "2025 leeg: dit event bestond nog niet.";
-    out.push(kaart(d, series, MAANDEN, scores(r, d.soort), legenda, noot, MAANDEN.map(m => m)));
-  }
-  return out.join("");
+    if (["pcb", "pcm"].includes(site.id) && r[2026][6] == null && r[2026][0] != null) noot = "Jun–aug 2026 leeg: geen meting van 25 jun t/m 11 aug.";
+    if (d.id === "leads" && site.id !== "vdu" && site.id !== "bm") noot += (noot ? " " : "") + "2025: andere meting (één algemeen lead-event).";
+    return kaart(d, series, MAANDEN, scores(r, d.soort), legenda, noot, MAANDEN, def, false);
+  }).join("");
 }
 function tabSamenvatting() {
-  const out = [];
-  const labels = MAANDEN.map(m => m);
-  for (const d of SAMENVATTING) {
+  return SAMENVATTING.map(d => {
     const series = []; let legenda = "";
     const totaal = { 2025: MAANDEN.map(() => null), 2026: MAANDEN.map(() => null) };
     for (const site of SITES) {
       const r = DATA[site.id][d.id];
       const naam = d.id.startsWith("hrm") && HRM_NAAM[site.id] ? HRM_NAAM[site.id] : site.naam;
       if (!r) { if (!(d.id.startsWith("hrm") && site.id === "pgz")) legenda += `<span class="leeg"><i style="background:${site.kleur}"></i>${naam} (niet gemeten)</span>`; continue; }
-      series.push({ naam, kleur: site.kleur, waarden: r[2026] });
-      legenda += `<span><i style="background:${site.kleur}"></i>${naam}</span>`;
-      // Per website alleen maanden die in beide jaren gemeten zijn (behalve als het vorige jaar helemaal niet gemeten is).
+      series.push({ naam, kleur: site.kleur, waarden: r[2026], vdu: site.id === "vdu" });
       const vorigGemeten = r[2025].some(v => v != null);
       for (const j of [2025, 2026]) r[j].forEach((v, i) => {
         if (v == null) return;
         if (vorigGemeten && i < RAPPORT.maand && (r[2025][i] == null || r[2026][i] == null)) return;
         totaal[j][i] = (totaal[j][i] || 0) + v; });
     }
+    // Tweede as: udenhout.nl links, de andere bedrijven rechts, zodra udenhout.nl > 3× de grootste andere lijn is.
+    const maxV = arr => Math.max(...arr.filter(v => v != null), 0);
+    const vdu = series.find(s => s.vdu), anderen = series.filter(s => !s.vdu);
+    const tweeAssen = d.soort !== PCT && vdu && anderen.length && maxV(vdu.waarden) > 2 * Math.max(...anderen.map(s => maxV(s.waarden)));
+    if (tweeAssen) anderen.forEach(s => { s.rechts = true; });
+    if (tweeAssen) vdu.vierkant = true;
+    legenda += ""; // opbouw hieronder, met de as erbij
+    const leg = series.map(s => `<span><i class="${s.vierkant ? "vk" : ""}" style="background:${s.kleur}"></i>${s.naam}${tweeAssen ? (s.rechts ? " (rechteras)" : " (linkeras)") : ""}</span>`).join("") + legenda;
     let sc;
     if (d.soort === PCT) {
-      // gewogen: betaalde sessies ÷ alle sessies over alle websites
-      const w = { 2025: [], 2026: [] };
+      const w = {};
       for (const j of [2025, 2026]) w[j] = MAANDEN.map((_, i) => {
         let b = 0, t = 0; for (const s of SITES) { const p = DATA[s.id].betaald[j][i], n = DATA[s.id].sessies[j][i]; if (p != null && n != null) { b += p * n / 100; t += n; } }
         return t ? +(100 * b / t).toFixed(1) : null; });
       sc = scores(w, PCT);
     } else sc = scores(totaal, d.soort);
-    const noot = d.id === "betaald" || d.id === "sessies" || d.id === "organisch" ? "Porsche Brabant en Maastricht: jun–aug 2026 leeg (geen meting 25 jun t/m 11 aug); in de vergelijking met 2025 tellen die maanden bij beide jaren niet mee." :
-                 d.id.startsWith("hrm") ? "Porsche Groep Zuid = wervingsaccounts van Porsche Centrum Brabant en PGZ samen." : "";
-    out.push(kaart(d, series, labels.map(m => m + " ’26"), sc, legenda, noot, labels.map(m => m + " 2026")).replace(/>([a-z]{3}) ’26</g, ">$1<"));
-  }
-  return out.join("");
+    const noot = ["sessies", "betaald", "organisch", "leads"].includes(d.id) ? "Porsche Brabant en Maastricht: jun–aug 2026 leeg (geen meting)." : "";
+    return kaart(d, series, MAANDEN, sc, leg, noot, MAANDEN.map(m => m + " 2026"), definitie(d.id, null, true), tweeAssen);
+  }).join("");
 }
 
 const TABS = [{ id: "samenvatting", naam: "Samenvatting" }, ...SITES.map(s => ({ id: s.id, naam: s.naam }))];
-const actief = new URLSearchParams(location.search).get("tab") || "samenvatting";
+const params = new URLSearchParams(location.search);
+const actief = params.get("tab") || "samenvatting";
 document.getElementById("tabs").innerHTML = TABS.map(t => `<a href="?tab=${t.id}" class="${t.id === actief ? "actief" : ""}">${t.naam}</a>`).join("");
-document.getElementById("uitleg").textContent = actief === "samenvatting" ? "Grafieken: één lijn per bedrijf, jan 2026 t/m de rapportmaand (loopt door in 2027). Scorekaartjes: alle bedrijven samen." : "Grafieken: één lijn per jaar, per maand. Scorekaartjes: jaar tot nu, rapportmaand tegen de maand ervoor, en rapportmaand tegen dezelfde maand vorig jaar.";
-document.getElementById("raster").innerHTML = actief === "samenvatting" ? tabSamenvatting() : tabMerk(SITES.find(s => s.id === actief));
+document.getElementById("uitleg").textContent = actief === "samenvatting"
+  ? "Grafieken: één lijn per bedrijf, jan 2026 t/m de rapportmaand (loopt door in 2027). Waar udenhout.nl veel groter is, staat het op de linkeras en staan de andere bedrijven op de rechteras. Scorekaartjes: alle bedrijven samen."
+  : "Grafieken: één lijn per jaar, per maand. Scorekaartjes: jaar tot nu tegen dezelfde maanden vorig jaar, de rapportmaand tegen de maand ervoor, en de rapportmaand tegen dezelfde maand vorig jaar.";
+document.getElementById("raster").innerHTML = actief === "samenvatting" ? tabSamenvatting() : tabMerk(SITE[actief]);
+if (params.get("open")) params.get("open").split(",").forEach(i => document.querySelectorAll("details.definitie")[+i]?.setAttribute("open", ""));
 
 // --- hover -------------------------------------------------------------------
 const tip = document.getElementById("tip");

@@ -1,7 +1,44 @@
 # Maandrapport Kirsten (CMO): opzet en metrics
 
-Voorstel, 30 november 2026. Mock-up: `mockup.html` (`?tab=samenvatting`, `?tab=vdu`, `?tab=pcb` …), screenshots
-`samenvatting.png`, `vdu.png` en `pcb.png`. **De cijfers in de mock-up zijn fictief.**
+Voorstel, 30 november 2026, aangepast na de eerste reactie van de eigenaar. Mock-up: `mockup.html`
+(`?tab=samenvatting`, `?tab=vdu`, `?tab=pcb` …; `&open=0,1` klapt definities open), screenshots `samenvatting.png`,
+`vdu.png`, `pcb.png` en `definitie.png`. **De cijfers in de mock-up zijn fictief.**
+
+## Besluiten van de eigenaar (30 november 2026)
+
+- **Samenvatting: twee assen.** udenhout.nl staat op de linkeras (vierkante punten), de andere bedrijven op de
+  rechteras. De assen hebben een kopje ("◂ Van den Udenhout", "overige bedrijven ▸") en de legenda zegt bij elke lijn
+  welke as. Dit geldt voor elke grafiek met aantallen of bedragen waarin udenhout.nl meer dan twee keer zo groot is als
+  het grootste andere bedrijf. Aandeel betaald verkeer (een percentage) houdt één as. De rechteras krijgt evenveel
+  rasterlijnen als de linker, met een ronde stap.
+- **VELOO en Instra horen er niet bij.**
+- **HRM zit niet in de uitgaven.** De wervingscampagnes gaan uit "Totale marketinguitgaven" en uit "Uitgaven
+  advertentieplatformen". Beide titels zeggen "(exclusief HRM)". HRM heeft een eigen grafiek.
+- **Onder elke grafiek staat een uitklapbare "Definitie"** met twee delen: *Wat je ziet* (in gewone taal) en *Technische
+  definitie* (bron, property of accounts, velden, filters, uitzonderingen en wat er niet meetelt). Zo kunnen de
+  gebruiker en de beheerder nalezen wat er precies in de grafiek zit. De teksten staan in `definitie()` in
+  `mockup.html` en gaan straks mee naar het dashboard.
+- **Verder zijn alle verbeterpunten uit de eerste versie doorgevoerd**, met de volgende keuzes:
+  - Leads via de website = de lijst van Maandrapport Jana, **inclusief werkplaatsafspraken**.
+  - Aandeel betaald: de noemer is alle sessies, en Onbekend telt als onbetaald.
+  - Organische vindbaarheid **inclusief** Pepper, Tweakers en forums (Deal- en communitysites) en startpagina's
+    (nieuw kanaal Startpagina's).
+  - Het derde scorekaartje blijft "rapportmaand tegen dezelfde maand vorig jaar".
+
+## Nagelopen in de data (30 november 2026)
+
+- **Kostenverdeling 2025 is gevuld**: `lead_kanaalkosten` bevat 43 regels voor 2025 (€ 91.418) en 46 voor 2026
+  (€ 125.942). Er staan ook al 36 regels voor 2027 (€ 117.600); die tellen pas mee als hun maand is afgelopen.
+- **Lead-events in 2025 (Windsor)**:
+  - Porsche Centrum Brabant en Maastricht maten alleen `generate_lead` en `leadformulier_productpage`. Bij elkaar is
+    dat 25–88 per maand voor Brabant en 10–34 voor Maastricht.
+  - PGZ mat alleen `generate_lead` (0–4 per maand).
+  - Bentley had geen lead-events.
+
+  Beide oude events staan al in de lijst (soort Overig), dus 2025 telt mee. Het is wel een andere meting, en dat staat
+  onder de grafiek. Bij Bentley is 2025 leeg.
+- **Syntec voor 2025 komt uit `dataloket.v_leads`**, niet uit `marketing_analyse_leads`: die laatste bevat alleen de
+  laatste 365 dagen en mist dus een deel van 2025.
 
 ## Opzet
 
@@ -38,10 +75,10 @@ Voorstel, 30 november 2026. Mock-up: `mockup.html` (`?tab=samenvatting`, `?tab=v
 | 1 | Bezoeken op de website | Sessies udenhout.nl, hostregels zoals in de semantic layer | GA4 255949462 |
 | 2 | Aandeel betaald verkeer | Sessies uit betaalde GA4-kanaalgroepen ÷ alle sessies (indeling hieronder) | GA4 + blok Kanaalgroepering |
 | 3 | Organische vindbaarheid | Sessies uit zoekmachines, Google Bedrijfsprofiel en AI-assistenten (indeling hieronder) | GA4 + blok Kanaalgroepering |
-| 4 | Totale marketinguitgaven | Advertentieplatformen (Google Ads "Udenhout", Meta "Van den Udenhout", LinkedIn "Van den Udenhout Groep") + handmatige kosten uit Kostenverdeling (`lead_kanaalkosten`, o.a. Gaspedaal) | Windsor + `lead_kanaalkosten` |
-| 5 | Leads in Syntec | Alle leads, online en offline, geteld op Aangelegd | `marketing_analyse_leads_soort` |
-| 6 | Online leads | Syntec-kanaalgroep Internet (udenhout.nl, merksites en portals) | idem, `internet = true` |
-| 7 | Online proefritaanvragen | Online leads met soort proefrit | idem, `soort = proefrit` |
+| 4 | Totale marketinguitgaven (exclusief HRM) | Advertentieplatformen (Google Ads "Udenhout" en "Van den Udenhout Lease", Meta "Van den Udenhout", LinkedIn "Van den Udenhout Groep") min wervingscampagnes, + handmatige kosten uit Kostenverdeling (`lead_kanaalkosten`, o.a. Gaspedaal) | Windsor + `lead_kanaalkosten` |
+| 5 | Leads in Syntec | Alle leads, online en offline, geteld op Aangelegd | `v_leads` (vanaf 2024) |
+| 6 | Online leads | Syntec-kanaalgroep Internet (udenhout.nl, merksites en portals) | idem, Kanaalgroep = Internet |
+| 7 | Online proefritaanvragen | Online leads met "proefrit" in Onderwerp of Kanaal | idem |
 | 8 | HRM-uitgaven | Uitgaven aan alle wervingscampagnes (Meta + Google Ads), regels uit het blok Werving | Windsor |
 | 9 | HRM-leads via social media | Meta `actions_lead` van wervingscampagnes | Windsor |
 | 10 | Sollicitaties op de website | `generate_lead_vacature` op udenhout.nl, **gemeten vanaf 10 juni 2026** (2025 leeg) | GA4 |
@@ -53,7 +90,7 @@ Dezelfde opzet, **zonder Syntec**, en met twee vervangingen:
 | # | Titel | Definitie |
 |---|---|---|
 | 1–3 | Bezoeken, Aandeel betaald verkeer, Organische vindbaarheid | zoals hierboven, op de eigen GA4-property |
-| 4 | Uitgaven advertentieplatformen | Google Ads + Meta + LinkedIn van de accounts van het bedrijf (zoals Maandrapport Jana), **in plaats van** de totale uitgaven |
+| 4 | Uitgaven advertentieplatformen (exclusief HRM) | Google Ads + Meta + LinkedIn van de accounts van het bedrijf (zoals Maandrapport Jana), zonder wervingscampagnes, **in plaats van** de totale uitgaven |
 | 5 | Leads via de website | GA4-lead-events van de eigen website (lijst hieronder), **in plaats van** de Syntec-leads |
 | 6 | HRM-uitgaven | wervingscampagnes van het eigen account |
 | 7 | HRM-leads via social media | Meta-leads van die campagnes |
@@ -140,18 +177,13 @@ laten, zodat het getal bij Bezoeken past.
 | nee | Paid portals (Gaspedaal en de andere autoportals): altijd betaald |
 | nee | Social organisch, E-mail, Direct & offline, Merk & importeur, Vacaturesites, Overige verwijzingen |
 
-## Open punten
+## Nog open
 
-1. **De derde scorekaart.** Gevraagd waren "jaar tot nu tegen vorig jaar" en "maand tegen de maand ervoor". Voor het
-   derde kaartje heb ik "rapportmaand tegen dezelfde maand vorig jaar" gekozen. Een alternatief is jaar tot nu als
-   los getal zonder vergelijking.
-2. **Schaal op de samenvatting.** udenhout.nl heeft ongeveer vijf keer zoveel bezoek als Porsche Brabant en zeventig
-   keer zoveel als PGZ. Daardoor liggen de kleine lijnen plat tegen de nullijn. Mogelijke oplossingen: zo laten
-   (de scorekaartjes geven het totaal), of op de samenvatting Van den Udenhout en de Porsche-groep in twee rijen splitsen.
-3. **VELOO en Instra** staan niet in de lijst met tabbladen. Moeten ze erbij, en tellen ze mee in de samenvatting?
-4. **Kostenverdeling 2025.** De lijn 2025 van de totale uitgaven klopt alleen als de handmatige bedragen (Gaspedaal)
-   voor 2025 zijn ingevuld.
-5. **Tellen HRM-uitgaven mee in de totale marketinguitgaven** van Van den Udenhout? In het voorstel wel: daar staat
-   alles. HRM is daarnaast los te zien.
-6. Na akkoord: indelingen in de semantic layer (kolom Betaald en Organische vindbaarheid in het blok Kanaalgroepering),
-   een nieuwe opzet met eigen `formaat`, de weergave in het dashboard en een paragraaf in de skill.
+1. **De indelingen moeten in de semantic layer.** In het blok Kanaalgroepering komen een kolom Betaald, een vlag
+   Organische vindbaarheid en het nieuwe kanaal Startpagina's (nu nog in Overige verwijzingen). Dat gebeurt samen met
+   de bouw.
+2. **Bouwen**: een nieuwe opzet met een eigen `formaat`, de weergave in het dashboard (met de uitklapbare definities
+   en de tweede as op de samenvatting) en een paragraaf in de skill.
+3. **Let op bij twee assen**: waar de assen elkaar kruisen, lijkt een lijn op de rechteras soms hoger te liggen dan
+   udenhout.nl. De vierkante punten en "(linkeras)/(rechteras)" in de legenda maken het verschil duidelijk. De echte
+   aantallen staan in de tooltip.
