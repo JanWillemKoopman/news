@@ -46,7 +46,7 @@ const URL_PARAM = "analyse";
 /** Het filter op soort analyse (opzet-id) staat ook in de URL: overleeft een refresh, is te delen. */
 const FILTER_PARAM = "soort";
 /** De soort die standaard aan staat in de filterbalk (sleutel uit `opzetSoort`). */
-const STANDAARD_SOORT = "campagne analyse";
+const STANDAARD_SOORT = "maatwerk rapportage";
 /** Het statusfilter (live / niet-live) staat ook in de URL. */
 const STATUS_PARAM = "status";
 /** Het filter op bedrijf staat ook in de URL. */

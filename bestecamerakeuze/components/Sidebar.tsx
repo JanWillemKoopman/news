@@ -81,16 +81,16 @@ const UITGELICHT: {
     illustratie: <CampagneAnalyseIllustratie />,
   },
   {
-    view: "marketing-analyse",
-    label: "Marketing analyse",
-    icon: <IconChartBar />,
-    illustratie: <AnalyseIllustratie />,
-  },
-  {
     view: "campagne-timeline",
     label: "Campagne timeline",
     icon: <IconCalendarRange />,
     illustratie: <TimelineIllustratie />,
+  },
+  {
+    view: "marketing-analyse",
+    label: "Rapportages",
+    icon: <IconChartBar />,
+    illustratie: <AnalyseIllustratie />,
   },
 ];
 

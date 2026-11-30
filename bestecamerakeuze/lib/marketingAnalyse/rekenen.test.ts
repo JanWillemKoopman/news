@@ -509,7 +509,6 @@ test("opzetFilterKnoppen: gegroepeerd per soort, telt alleen lopend, uitgezet al
     { opzetId: "pm", lopend: true },
   ];
   assert.deepEqual(opzetFilterKnoppen(opzetten, analyses), [
-    { id: "campagne analyse", naam: "Campagne analyse", aantal: 1, opzetIds: ["c"], startOpzetId: "c" },
     {
       id: "maatwerk rapportage",
       naam: "Maatwerk rapportage",
@@ -517,6 +516,7 @@ test("opzetFilterKnoppen: gegroepeerd per soort, telt alleen lopend, uitgezet al
       opzetIds: ["vk", "vm", "pm", "ev", "oud", "weg"],
       startOpzetId: null,
     },
+    { id: "campagne analyse", naam: "Campagne analyse", aantal: 1, opzetIds: ["c"], startOpzetId: "c" },
   ]);
 });
 
