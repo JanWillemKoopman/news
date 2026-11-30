@@ -92,6 +92,13 @@ import {
 } from "@/lib/marketingAnalyse/uitsplitsing";
 import { SkeletTabel } from "@/components/Skelet";
 
+/**
+ * Mag de gebruiker kiezen tussen Verticaal en Horizontaal? Sinds 30 november 2026 niet: de pagina is er
+ * alleen nog in Horizontaal (één rij per campagne). De techniek van Verticaal staat er nog (de
+ * schakelaar, de opgeslagen keuze en de kolomweergave): zet dit op true om hem terug te geven.
+ */
+const WEERGAVE_KEUZE_ZICHTBAAR = false;
+
 const LABELKOLOM = 196;
 const KOLOM_MIN = 280;
 /** Weergave Horizontaal: de campagnekolom links, de minimale breedte per cijfer en de linkskolom rechts. */
@@ -378,21 +385,10 @@ function RijKop({ k }: { k: Kolom }) {
   );
 }
 
-/** Looptijd in twee regels: de datums en daaronder de dag in de looptijd (alleen als hij loopt). */
+/** Looptijd: alleen de datums (30 november 2026, op verzoek), zonder de dag in de looptijd. */
 function LooptijdCel({ k }: { k: Kolom }) {
-  const { c, online, tijd } = k;
-  return (
-    <div className="whitespace-nowrap">
-      <p className="text-sm font-semibold text-ink">{looptijdLabel(c.startdatum, c.einddatum)}</p>
-      {tijd && online ? (
-        <p className="text-meta tabular-nums text-ink-muted">
-          dag {tijd.dag} van {tijd.dagen}
-        </p>
-      ) : (
-        <p className="text-meta text-ink-muted">{online ? "loopt door" : "niet online"}</p>
-      )}
-    </div>
-  );
+  const { c } = k;
+  return <p className="whitespace-nowrap text-sm text-ink">{looptijdLabel(c.startdatum, c.einddatum)}</p>;
 }
 
 /**
@@ -508,9 +504,9 @@ function KolomKiezer({
   }, [open]);
 
   const alle = groepen.flatMap((g) => g.rijen);
-  const zichtbaar = (r: Rij) => kolomZichtbaar(keuzes, r.label, true);
+  const zichtbaar = (r: Rij) => kolomIn(keuzes, r);
   const aantal = alle.filter(zichtbaar).length;
-  const afwijkend = alle.some((r) => !zichtbaar(r));
+  const afwijkend = Object.keys(keuzes).length > 0;
 
   return (
     <div ref={ref} className="relative">
@@ -551,7 +547,7 @@ function KolomKiezer({
                     <input
                       type="checkbox"
                       checked={aan}
-                      onChange={(e) => onChange(zetKolom(keuzes, r.label, true, e.target.checked))}
+                      onChange={(e) => onChange(zetKolom(keuzes, r.label, r.standaard ?? false, e.target.checked))}
                       className="h-4 w-4 shrink-0 accent-ink"
                     />
                     <span className={aan ? "text-ink" : "text-ink-muted"}>{r.label}</span>
@@ -638,7 +634,12 @@ type Rij = {
   render: (k: Kolom) => ReactNode;
   /** Het getal waarop de weergave Horizontaal sorteert; null = geen waarde (onderaan). Zonder: niet sorteerbaar. */
   waarde?: (k: Kolom) => number | null;
+  /** Staat de kolom standaard in beeld? Sinds 30 november 2026 alleen Uitgaven en Leads; de rest via de knop Kolommen. */
+  standaard?: boolean;
 };
+
+/** Is deze kolom in beeld: de keuze van de gebruiker, anders de standaard van de kolom. */
+const kolomIn = (keuzes: KolomKeuzes, r: Rij): boolean => kolomZichtbaar(keuzes, r.label, r.standaard ?? false);
 
 /** Alleen een cijfer als er een analyse is: zonder analyse toont de cel ook een streepje. */
 const alsGeanalyseerd = (k: Kolom, w: number | null | undefined): number | null => (k.geanalyseerd ? (w ?? null) : null);
@@ -973,6 +974,43 @@ const RIJ_MODELLEN: Rij = {
   ),
 };
 
+/**
+ * De kolom Leads (30 november 2026, op verzoek): net als Budget een groot getal met "van …" ernaast en
+ * een balk eronder: de behaalde leads tegen het leaddoel uit de briefing (dezelfde bron en hetzelfde
+ * doel als de kolom Doel leads), met het streepje voor het verstreken deel van de looptijd.
+ */
+const RIJ_LEADS: Rij = {
+  label: "Leads",
+  standaard: true,
+  waarde: (k) => alsGeanalyseerd(k, k.o.leads),
+  uitleg: "Behaalde leads tegen het leaddoel uit de briefing, uit de bron die het doel noemt (Syntec of Google Analytics). Het streepje op de balk is waar het aantal nu zou staan als het gelijk opliep met de looptijd.",
+  render: ({ o, geanalyseerd, tijd, kaartBron }) => {
+    const gehaald = o.gehaaldPct !== null && o.gehaaldPct >= 100;
+    const achter = !gehaald && budgetTempo(o.gehaaldPct, tijd?.pct ?? null) === "te-langzaam";
+    const toon: Toon = gehaald ? "positief" : achter ? "waarschuwing" : "neutraal";
+    return (
+      <Cel kaart={kaartDoel(kaartBron)}>
+        <div className="flex flex-wrap items-baseline gap-x-1.5">
+          {geanalyseerd && o.leads !== null ? <Groot toon={gehaald ? "positief" : "neutraal"}>{formatWaarde(o.leads)}</Groot> : <Leeg />}
+          {o.doelLeads !== null ? (
+            <span className="text-meta text-ink-muted">van {formatWaarde(o.doelLeads)}</span>
+          ) : (
+            <span className="text-meta text-ink-muted">Geen doel opgegeven</span>
+          )}
+        </div>
+        {o.gehaaldPct !== null && (
+          <div
+            className="w-full"
+            data-tip={`${formatWaarde(o.gehaaldPct, "procent")} van het doel${tijd ? `, verwacht ${formatWaarde(Math.round(tijd.pct), "procent")}` : ""}`}
+          >
+            <Meter pct={o.gehaaldPct} tijdPct={tijd?.pct} toon={toon} />
+          </div>
+        )}
+      </Cel>
+    );
+  },
+};
+
 const GROEPEN: Groep[] = [
   {
     titel: "Briefing",
@@ -983,6 +1021,7 @@ const GROEPEN: Groep[] = [
     rijen: [
       {
         label: "Uitgaven",
+        standaard: true,
         waarde: (k) => alsGeanalyseerd(k, k.o.kosten),
         uitleg: "Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads, tegen het totaalbudget. Het driehoekje (▾) op de balk is waar de besteding nu zou staan als hij gelijk opliep met de looptijd.",
         render: ({ o, geanalyseerd, tijd, kaartBron }) => {
@@ -1055,6 +1094,7 @@ const GROEPEN: Groep[] = [
   {
     titel: "Leads en orders",
     rijen: [
+      RIJ_LEADS,
       {
         label: "Google Analytics",
         waarde: (k) => alsGeanalyseerd(k, k.o.ga4Leads),
@@ -1232,7 +1272,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const [fout, setFout] = useState<string | null>(null);
   const [bedrijfFilter, setBedrijfFilter] = useState<string[]>([]);
   const [merkFilter, setMerkFilter] = useState<string[]>([]);
-  const [onlineFilter, setOnlineFilter] = useState<OnlineFilter | null>(null);
+  const [onlineFilter, setOnlineFilter] = useState<OnlineFilter | null>("online");
   // De plusknop rechtsonder: een nieuwe briefing, altijd een Campagne analyse (zie CampagneZijbalk).
   const [nieuwOpen, setNieuwOpen] = useState(false);
   // De balk "Voorgestelde campagne analyses", dezelfde als op Marketing analyse. Toevoegen opent de
@@ -1265,7 +1305,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const [kolomKeuzes, setKolomKeuzes] = useState<KolomKeuzes>({});
   useEffect(() => {
     try {
-      setWeergave(leesWeergave(window.localStorage.getItem(WEERGAVE_SLEUTEL)));
+      if (WEERGAVE_KEUZE_ZICHTBAAR) setWeergave(leesWeergave(window.localStorage.getItem(WEERGAVE_SLEUTEL)));
       setKolomKeuzes(leesKolomKeuzes(window.localStorage.getItem(KOLOMMEN_SLEUTEL)));
     } catch {
       // Geen opslag (privévenster): gewoon horizontaal en de standaardkolommen.
@@ -1514,12 +1554,34 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
     );
   }
 
-  const filterAantal = (bedrijfFilter.length > 0 ? 1 : 0) + (merkFilter.length > 0 ? 1 : 0) + (onlineFilter ? 1 : 0);
+  // Standaard staat Status op Online (30 november 2026): alleen een afwijking daarvan telt als filter, en
+  // "Wis filters" zet alles terug op die standaard.
+  const filterAantal = (bedrijfFilter.length > 0 ? 1 : 0) + (merkFilter.length > 0 ? 1 : 0) + (onlineFilter !== "online" ? 1 : 0);
   const wisFilters = () => {
     setBedrijfFilter([]);
     setMerkFilter([]);
-    setOnlineFilter(null);
+    setOnlineFilter("online");
   };
+  // De filters, rechts in de samengevoegde balk (of in de gewone filterbalk als er geen voorstellen zijn).
+  const filters = (
+    <div className="flex flex-wrap items-center divide-x divide-line">
+      <FilterSelect label="Bedrijf" options={bedrijfOpties(campagnes)} selected={bedrijfFilter} onChange={setBedrijfFilter} />
+      <FilterSelect label="Merk" options={merkOpties(campagnes)} selected={merkFilter} onChange={setMerkFilter} />
+      <OnlineSchakelaar waarde={onlineFilter} onChange={setOnlineFilter} aantallen={aantallen} />
+      {filterAantal > 0 && (
+        <div className="pl-3">
+          <button
+            type="button"
+            onClick={wisFilters}
+            className="rounded-control px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary-light"
+          >
+            Wis filters
+          </button>
+        </div>
+      )}
+    </div>
+  );
+  const metVoorstellen = voorstellen && (voorstellen.open.length > 0 || voorstellen.genegeerd.length > 0);
   const licht = (k: Kolom) => (kolomHover === k.c.id ? "bg-ink/[0.022]" : "");
   const toonSyntec = kolommen.some((k) => k.o.syntec.stand === "cijfers");
   // Wat er te kiezen is: de Syntec-kolommen alleen als minstens één campagne er cijfers voor heeft.
@@ -1529,7 +1591,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   // Wat er in beeld staat: de keuze uit de knop Kolommen, anders de standaard. Een groep zonder
   // zichtbare kolom verdwijnt helemaal.
   const groepen = beschikbaar
-    .map((g) => ({ ...g, rijen: g.rijen.filter((r) => kolomZichtbaar(kolomKeuzes, r.label, true)) }))
+    .map((g) => ({ ...g, rijen: g.rijen.filter((r) => kolomIn(kolomKeuzes, r)) }))
     .filter((g) => g.rijen.length > 0);
   // Weergave Horizontaal: sorteren op een kolom. Staat die kolom niet (meer) in beeld, dan de
   // standaardvolgorde (live eerst).
@@ -1543,19 +1605,37 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
       {/* Rechtsboven, links naast het oogje: de knop Kolommen en de schakelaar Verticaal / Horizontaal. */}
       <div className="fixed right-16 top-4 z-50 flex items-start gap-2">
         <KolomKiezer groepen={beschikbaar} keuzes={kolomKeuzes} onChange={kiesKolommen} />
-        <WeergaveSchakelaar waarde={weergave} onChange={kiesWeergave} />
+        {WEERGAVE_KEUZE_ZICHTBAAR && <WeergaveSchakelaar waarde={weergave} onChange={kiesWeergave} />}
       </div>
-      {balk}
-      <FilterBar
-        totalCount={campagnes.length}
-        filteredCount={kolommen.length}
-        activeFilterCount={filterAantal}
-        onClearAll={wisFilters}
-      >
-        <FilterSelect label="Bedrijf" options={bedrijfOpties(campagnes)} selected={bedrijfFilter} onChange={setBedrijfFilter} />
-        <FilterSelect label="Merk" options={merkOpties(campagnes)} selected={merkFilter} onChange={setMerkFilter} />
-        <OnlineSchakelaar waarde={onlineFilter} onChange={setOnlineFilter} aantallen={aantallen} />
-      </FilterBar>
+      {/* De balk "Voorgestelde campagne analyses" en de filters zijn één balk (30 november 2026): links de
+          voorstellen, uit te klappen, rechts de filters. Zonder voorstellen blijven alleen de filters over. */}
+      {metVoorstellen ? (
+        <VoorstellenBalk
+          open={voorstellen.open}
+          genegeerd={voorstellen.genegeerd}
+          laatsteZoekronde={voorstellen.laatsteZoekronde}
+          bezig={voorstelBezig}
+          onToevoegen={(v) => {
+            setNieuwOpen(false);
+            setVoorstel(v);
+          }}
+          onNegeren={(v) => zetVoorstel(v, "negeren")}
+          onTerugzetten={(v) => zetVoorstel(v, "terugzetten")}
+          kopRechts={filters}
+        />
+      ) : (
+        <FilterBar
+          totalCount={campagnes.length}
+          filteredCount={kolommen.length}
+          activeFilterCount={filterAantal}
+          onClearAll={wisFilters}
+          zonderAantal
+        >
+          <FilterSelect label="Bedrijf" options={bedrijfOpties(campagnes)} selected={bedrijfFilter} onChange={setBedrijfFilter} />
+          <FilterSelect label="Merk" options={merkOpties(campagnes)} selected={merkFilter} onChange={setMerkFilter} />
+          <OnlineSchakelaar waarde={onlineFilter} onChange={setOnlineFilter} aantallen={aantallen} />
+        </FilterBar>
+      )}
 
       <section className="kaart-accent overflow-hidden rounded-panel border border-line bg-card shadow-card vdu:rounded-card">
         {kolommen.length === 0 ? (

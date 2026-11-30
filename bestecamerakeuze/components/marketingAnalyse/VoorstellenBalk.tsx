@@ -15,6 +15,12 @@ type Props = {
   onToevoegen: (v: MaVoorstel) => void;
   onNegeren: (v: MaVoorstel) => void;
   onTerugzetten: (v: MaVoorstel) => void;
+  /**
+   * Samengevoegd met de filterbalk (Campagne analyse, 30 november 2026): de filters staan rechts in de
+   * kopregel van deze balk, de voorstellen links. De balk klipt dan niets af, anders zouden de
+   * uitklaplijsten van de filters afgesneden worden.
+   */
+  kopRechts?: React.ReactNode;
 };
 
 const KOP = "label-theme whitespace-nowrap px-3 py-2.5 font-normal";
@@ -164,7 +170,7 @@ function Bewijs({ v }: { v: MaVoorstel }) {
 /** M9: zoveel voorstellen staan er standaard; de rest achter "Toon alle". */
 const EERSTE = 8;
 
-export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bezig, onToevoegen, onNegeren, onTerugzetten }: Props) {
+export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bezig, onToevoegen, onNegeren, onTerugzetten, kopRechts }: Props) {
   // Standaard ingeklapt (verzoek van de eigenaar): de lopende analyses gaan voor.
   const [ingeklapt, setIngeklapt] = useState(true);
   const [uitgeklapt, setUitgeklapt] = useState<string | null>(null);
@@ -178,8 +184,8 @@ export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bez
   if (open.length === 0 && genegeerd.length === 0) return null;
 
   return (
-    <section className="overflow-hidden rounded-panel border border-line bg-card shadow-subtle">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+    <section className={`rounded-panel border border-line bg-card shadow-subtle ${kopRechts ? "" : "overflow-hidden"}`}>
+      <header className={`flex flex-wrap items-center justify-between gap-3 ${kopRechts ? "px-4 py-3" : "px-6 py-4"}`}>
         <button
           type="button"
           onClick={() => setIngeklapt((x) => !x)}
@@ -201,10 +207,11 @@ export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bez
             </span>
           </span>
         </button>
+        {kopRechts}
       </header>
 
       {!ingeklapt && open.length > 0 && (
-        <div className="overflow-x-auto border-t border-line-soft">
+        <div className={`overflow-x-auto border-t border-line-soft ${kopRechts ? "overflow-y-hidden rounded-b-panel" : ""}`}>
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-left text-label text-ink-faint">

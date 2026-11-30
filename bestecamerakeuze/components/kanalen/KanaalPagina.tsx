@@ -424,7 +424,7 @@ export default function KanaalPagina({
       )}
 
       {/* Het lampje staat rechtsboven in het scherm, links naast het oogje
-          (`ThemeSwitcher.tsx`) — vaste plek, net als dat oogje, en verschijnt alleen als
+          (het oogje van de themewissel is sinds 30 november 2026 weg, zie `VormgevingKeuze.tsx`) — vaste plek, en verschijnt alleen als
           er ook echt iets te melden is (zie `heeftSignalen` hierboven). Klikken opent de
           inzichten ("Wat opvalt") in een zijbalk in plaats van een balk bovenaan de
           pagina: zo blijft de ruimte boven de grafiek voor de cijfers zelf. */}

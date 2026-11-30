@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Sidebar, { STARTPAGINA, type DashboardView } from "@/components/Sidebar";
-import ThemeSwitcher from "@/components/ThemeSwitcher";
 import Toast from "@/components/Toast";
 import MeldingLaag from "@/components/MeldingLaag";
 import TooltipLaag from "@/components/TooltipLaag";
@@ -319,10 +318,6 @@ export default function AppShell({
   return (
     <ActieveWeergaveProvider value={actief}>
       <div className="flex min-h-screen pagina-vlak">
-      {/* Het oogje staat helemaal rechtsboven in het scherm en blijft daar op elk
-          tabblad staan — het hoort bij het venster, niet bij één pagina. */}
-      <ThemeSwitcher />
-
       {/* z-40: moet boven de sticky tabelkoppen (z-30/z-20/z-10 in CampaignTable/
           CampagneTijdlijn) uitkomen. Bij gelijke z-index wint DOM-volgorde, en de tabel
           staat ná de sidebar in de boom — zonder deze hogere waarde priemt de sticky

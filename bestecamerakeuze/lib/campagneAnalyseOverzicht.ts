@@ -160,7 +160,11 @@ export function sorteerOpWaarde<T>(
 // Kolommen tonen of verbergen (knop Kolommen, 29 november 2026, op verzoek)
 // ---------------------------------------------------------------------------
 
-export const KOLOMMEN_SLEUTEL = "campagne-analyse-kolommen";
+/**
+ * v2 sinds 30 november 2026: de standaard is veranderd (alleen Uitgaven en Leads in beeld, de rest via
+ * de knop Kolommen), dus de oude keuzes (toen stond alles aan) zijn niet meer te lezen als wat iemand zelf wilde.
+ */
+export const KOLOMMEN_SLEUTEL = "campagne-analyse-kolommen-v2";
 
 /**
  * Wat de gebruiker heeft aangezet of uitgezet, per kolomsleutel. Alleen afwijkingen van de standaard

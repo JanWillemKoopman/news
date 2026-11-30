@@ -294,10 +294,14 @@ Kleine dingen die het geheel professioneler maken. Gebruik ze bij nieuwe UI:
   kleurovergang. In vlakken met overflow-hidden staat de focusring binnen de rand (G9).
 - Knoptekst in het Nederlands: "E-mailinstellingen" (was "E-mail settings", G10).
 
-### Themes (het oogje rechtsboven)
+### Themes (keuze op Instellingen)
 
-Rechtsboven in het scherm staat een oog-icoon (`components/ThemeSwitcher.tsx`) waarmee
-je de vormgeving van het hele dashboard omzet: VDU V2 (de standaard), de huisstijl van
+**Sinds 30 november 2026 staat de keuze op Instellingen** (kaart "Vormgeving" onder Mijn profiel,
+`components/instellingen/VormgevingKeuze.tsx`) en niet meer als oogje rechtsboven (`ThemeSwitcher` is
+verwijderd, ook van het inlogscherm). Let op: Instellingen is alleen voor de twee accounts van de eigenaar
+(`BEPERKTE_TABBLADEN`), dus collega's kunnen hun vormgeving niet meer wisselen en houden wat ze hadden (de
+standaard VDU V2 of een eerder gekozen theme). De andere vaste knoppen rechtsboven (Kolommen, lampje, i-knop)
+bleven op hun plek (`right-16`, op de rand van de inhoud). Het theme zet de vormgeving van het hele dashboard om: VDU V2 (de standaard), de huisstijl van
 Udenhout, of die van Volkswagen, Audi, Škoda, SEAT, CUPRA, Porsche, Pink Porsche of Bentley.
 
 **VDU V2 is sinds 30 november 2026 het standaardtheme** (op verzoek; daarvoor was dat
@@ -342,10 +346,23 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   uitvoering is op verzoek weer teruggedraaid). Oranje blijft één accent: de signaalpil "Achter op de
   looptijd" is in VDU V2 een navy inzetje met lichte tekst (het systeem kent inzetjes in navy of oranje) en
   een balk die achterloopt is navy (`vdu:`-klassen in `TempoPil` en `Meter`).
+- **Campagne analyse, tweede ronde (30 november 2026, op verzoek)**:
+  - **Alleen Horizontaal.** De schakelaar Verticaal/Horizontaal is weg (`WEERGAVE_KEUZE_ZICHTBAAR = false` in
+    `CampagneAnalyse.tsx`); de Verticale weergave, de schakelaar en de opgeslagen keuze staan er nog en komen terug
+    door die vlag op true te zetten.
+  - **Status staat standaard op Online.** "Wis filters" zet alles terug op die standaard, en alleen een
+    afwijking telt als actief filter.
+  - **Eén balk voor voorstellen en filters**: links "Voorgestelde campagne analyses" (uit te klappen,
+    `VoorstellenBalk` met `kopRechts`), rechts de filters. Het aantal campagnes met icoon is weg. Zonder
+    voorstellen blijft `FilterBar` met `zonderAantal` over. Marketing analyse gebruikt `VoorstellenBalk` ongewijzigd.
+  - **Standaardkolommen**: Campagne, Looptijd (alleen de datums), Uitgaven (Budget) en Leads (`RIJ_LEADS`: behaalde
+    leads, "van" het leaddoel en een balk met streepje voor de looptijd, zoals Budget). Alle andere cijfers staan via de
+    knop Kolommen uit (`standaard?: boolean` op `Rij`, `kolomIn`). De opslagsleutel is `campagne-analyse-kolommen-v2`,
+    dus ieders eerdere keuze is vervallen en iedereen begint op deze standaard.
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
-profiel) tot hij VDU V2 kiest in het oogje.
+profiel) tot hij VDU V2 kiest op Instellingen.
 
 Eén theme is geen automerk maar één auto: **Pink Porsche** is de lichtroze 911 GT3 RS —
 dezelfde technische vormtaal als het Porsche-theme (Barlow, 4px-radii, het raster, het
