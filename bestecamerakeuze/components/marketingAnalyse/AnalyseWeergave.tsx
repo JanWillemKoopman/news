@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Briefing, BriefingZijbalk } from "@/components/marketingAnalyse/Briefing";
+import CampagneStap from "@/components/marketingAnalyse/CampagneStap";
 import CampagneSamenvatting from "@/components/marketingAnalyse/CampagneSamenvatting";
 import SamenvattingPagina from "@/components/marketingAnalyse/SamenvattingPagina";
 import StapNavigatie, { SAMENVATTING, VERANTWOORDING } from "@/components/marketingAnalyse/StapNavigatie";
@@ -378,7 +379,19 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
               ) : (
                 <CampagneSamenvatting key={analyse.id} analyse={analyse} resultaat={r} campagne={campagne} />
               ))}
-            {tab && (
+            {tab && !rapportage && (
+              <CampagneStap
+                key={`${analyse.id}-${tab.sleutel}`}
+                tab={tab}
+                nr={tabIndex + 1}
+                aantal={tabs.length}
+                gebeurtenissen={r.gebeurtenissen ?? []}
+                vorige={vorige}
+                volgende={volgende}
+                onKies={kiesTab}
+              />
+            )}
+            {tab && rapportage && (
               <StapPagina
                 key={`${analyse.id}-${tab.sleutel}`}
                 tab={tab}

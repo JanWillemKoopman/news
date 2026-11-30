@@ -612,7 +612,17 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
     "kop": "Eén zin met het oordeel over dit onderdeel",
     "oordeel": "goed|aandacht|probleem|geen-data",
     "bevindingen": [ "twee tot vijf korte punten, elk met het cijfer erbij" ],
-    "acties": [ { "titel": "…", "toelichting": "wat, waar en hoeveel", "prioriteit": "hoog|middel|laag" } ]
+    "acties": [ { "titel": "…", "toelichting": "wat, waar en hoeveel", "prioriteit": "hoog|middel|laag" } ],
+    "goed": [ "2 tot 4 zinnen: wat ging goed op deze stap, elk met het cijfer erbij" ],
+    "beter": [ "2 tot 4 zinnen: wat kan beter op deze stap, elk met het cijfer erbij" ],
+    "data": [ { "titel": "Per platform, campagne en week",
+                "dimensies": [ { "id": "platform", "label": "Platform" }, { "id": "campagne", "label": "Campagne" }, { "id": "week", "label": "Week" } ],
+                "metrics": [ { "id": "kosten", "label": "Kosten", "eenheid": "euro" }, { "id": "vertoningen", "label": "Vertoningen", "eenheid": "aantal" },
+                             { "id": "klikken", "label": "Klikken", "eenheid": "aantal" },
+                             { "id": "ctr", "label": "CTR", "eenheid": "procent", "teller": "klikken", "noemer": "vertoningen", "factor": 100, "hogerIsBeter": true },
+                             { "id": "cpc", "label": "Kosten per klik", "eenheid": "euro", "teller": "kosten", "noemer": "klikken", "hogerIsBeter": false } ],
+                "rijen": [ { "d": { "platform": "Meta Ads", "campagne": "A2 | Leads", "week": "2026-10-05" }, "m": { "kosten": 420.5, "vertoningen": 180000, "klikken": 5200 } } ],
+                "standaard": { "dimensies": [ "platform", "campagne" ], "metrics": [ "kosten", "klikken", "ctr", "cpc" ] } } ]
   } ],
   "aanbevelingen": [ { "titel": "…", "toelichting": "…", "prioriteit": "hoog|middel|laag",
                        "tabs": ["advertenties", "email"] } ],
@@ -645,6 +655,18 @@ meest bijdraagt aan het doel (en gemeten is), de min is het verbeterpunt dat de 
 opgelost, meestal je belangrijkste actie, en moet in `aanbevelingen` terugkomen. `titel` is één regel (hoogstens 90 tekens) met het
 cijfer erbij; `toelichting` zegt waarom dit het belangrijkste punt is en wat het oplevert of kost. Geen data
 voor een van beide, dan `null` in plaats van een opvulzin.
+
+**Elke stap van een Campagne analyse heeft sinds 30 november 2026 dezelfde opbouw als de samenvatting**: een navy blok met
+titel en oordeel (`kop`, `oordeel`), vijf kaartjes uit de `kerncijfers` van de stap (zet de belangrijkste vooraan; de
+lezer kan er andere kiezen), de grafieken, **één flexibele tabel** uit `data`, `goed` en `beter`, en `acties` (hoog =
+"Nu direct", de rest "Volgende keer"). De tabel is de nieuwe eis aan de data: lever per stap `data` met **rijen op het
+laagste detailniveau** dat je hebt (per week × platform × campagne, of per advertentie, per pagina, per e-mail), zodat de lezer
+zelf kan groeperen. Dimensies zijn tekst; metrics zijn getallen die **optellen**. Een verhouding (CTR, kosten per klik, kosten
+per lead, conversieratio) is **geen metric met waarden** maar heeft `teller`, `noemer` en eventueel `factor`: het dashboard rekent
+hem uit de opgetelde rijen, zodat hij na groeperen klopt. Zet in elke rij alleen de optelbare metrics (`m`); `null` voor wat niet
+gemeten is. Eén dataset per soort gegevens (bijv. "Advertenties" en "Posts"); meer dan vijf dimensies of twaalf metrics wordt
+onoverzichtelijk. De bestaande `tabellen` blijven mogen (oudere analyses hebben alleen die), maar de pagina toont ze alleen
+als er geen `data` is, en dan zonder verhoudingen te kunnen groeperen. Lever dus `data` en laat de vaste tabellen weg.
 
 De samenvatting van een Campagne analyse toont drie dingen die jij meelevert. `weekcijfers`: één regel per week
 (maandag, `JJJJ-MM-DD`, alleen weken van de looptijd) met uitgaven, leads (uit de bron van het doel), sessies op de

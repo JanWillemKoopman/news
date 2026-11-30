@@ -327,6 +327,47 @@ export interface TabelKolom {
   eenheid?: Eenheid;
 }
 
+/**
+ * Een dataset voor de flexibele tabel op een stap van een Campagne analyse (30 november 2026): rijen met
+ * dimensies (platform, campagne, week, advertentie …) en metrics (uitgaven, klikken …), waaruit de lezer zelf kiest
+ * wat er in de tabel staat en waarop er wordt gegroepeerd. Zie `lib/marketingAnalyse/stapTabel.ts`.
+ */
+export interface DataDimensie {
+  id: string;
+  label: string;
+}
+
+export interface DataMetric {
+  id: string;
+  label: string;
+  eenheid: Exclude<Eenheid, "tekst">;
+  /**
+   * Een verhouding (CTR, kosten per klik): `teller` ÷ `noemer` × `factor` (standaard 1; CTR 100), beide ids van andere
+   * metrics. Zo blijft hij kloppen als de rijen worden samengevoegd. Zonder teller en noemer telt de metric op.
+   */
+  teller?: string;
+  noemer?: string;
+  factor?: number;
+  /** Kleurt het verschil of de balk: true = hoger is beter, false = lager is beter, weglaten = geen oordeel. */
+  hogerIsBeter?: boolean;
+}
+
+export interface DataRij {
+  /** Dimensie-id → waarde ("Meta Ads", "Audi A2 | Leads", "2026-10-05"). */
+  d: Record<string, string>;
+  /** Metric-id → waarde; null als het niet gemeten is. */
+  m: Record<string, number | null>;
+}
+
+export interface DataSet {
+  titel?: string;
+  dimensies: DataDimensie[];
+  metrics: DataMetric[];
+  rijen: DataRij[];
+  /** Wat er standaard in de tabel staat; zonder: de eerste twee dimensies en de eerste vijf metrics. */
+  standaard?: { dimensies: string[]; metrics: string[] };
+}
+
 export interface Tabel {
   titel?: string;
   kolommen: TabelKolom[];
@@ -430,6 +471,11 @@ export interface Sectie {
   bevindingen?: string[];
   /** Formaat 2, rechterkolom: nul tot drie acties voor dit onderdeel. */
   acties?: Aanbeveling[];
+  /** Vanaf 30 november 2026: de data voor de flexibele tabel onder de grafiek. Ontbreekt hij, dan komt die uit `tabellen`. */
+  data?: DataSet[];
+  /** Vanaf 30 november 2026: wat goed ging en wat beter kan op deze stap, 2 tot 4 zinnen met een cijfer elk. */
+  goed?: string[];
+  beter?: string[];
 }
 
 export interface FunnelStap {

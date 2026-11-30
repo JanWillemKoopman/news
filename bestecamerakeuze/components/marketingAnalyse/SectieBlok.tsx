@@ -26,7 +26,7 @@ const BENCHMARK: Record<BenchmarkOordeel, { naam: string; tekst: string; stip: s
  * een dunne balk. Het grijze vlak is de middelste helft van de vergelijkingsgroep, het streepje
  * de mediaan, de stip het cijfer zelf; rechts is altijd beter, ook bij kosten.
  */
-function BenchmarkRegel({ cijfer }: { cijfer: Kerncijfer }) {
+export function BenchmarkRegel({ cijfer }: { cijfer: Kerncijfer }) {
   const b = cijfer.benchmark;
   if (!b || typeof cijfer.waarde !== "number") return null;
   const oordeel = benchmarkOordeel(cijfer.waarde, b);
@@ -65,7 +65,7 @@ const VERSCHIL: Record<VergelijkingOordeel, string> = {
  * percentage in procentpunten) en het cijfer van de vorige periode. De kleur zegt "gunstig", niet
  * "hoger": bij kosten per lead is een daling goed nieuws, uitgaven krijgen geen kleur.
  */
-function VergelijkingRegel({ cijfer }: { cijfer: Kerncijfer }) {
+export function VergelijkingRegel({ cijfer }: { cijfer: Kerncijfer }) {
   const v = cijfer.vergelijking;
   if (!v) return null;
   // C6: een vergelijking met het doel zegt "Doel gehaald" of hoeveel er nog nodig is, niet
