@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Markdown from "@/components/chat/Markdown";
 import { IconCheck, IconChevronDown, IconClose, IconInfo } from "@/components/icons";
+import { MetInfo, StapBronProvider } from "@/components/marketingAnalyse/CijferInfo";
 import AnalyseGrafiek, { vasteKleur } from "@/components/marketingAnalyse/AnalyseGrafiek";
 import { useGrafiekKleuren } from "@/components/ThemeProvider";
 import {
@@ -13,6 +14,7 @@ import {
   type BenchmarkOordeel,
   type VergelijkingOordeel,
 } from "@/lib/marketingAnalyse/rekenen";
+import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
 import type { Kerncijfer, Sectie, Tabel } from "@/lib/marketingAnalyse/types";
 
 const BENCHMARK: Record<BenchmarkOordeel, { naam: string; tekst: string; stip: string }> = {
@@ -144,12 +146,11 @@ export function KerncijferRij({ cijfers }: { cijfers: Kerncijfer[] }) {
         const tekst = typeof c.waarde === "string";
         // C21: een tegel met alleen een label en een cijfer zet het cijfer onderaan, zodat hij
         // naast tegels met een toelichting niet half leeg oogt.
-        const kaal = !nietGemeten && !tekst && !c.vergelijking && !c.toelichting && !c.benchmark;
+        const kaal = !nietGemeten && !tekst && !c.vergelijking && !c.benchmark;
         return (
+          <MetInfo key={`${c.label}-${i}`} cijfer={c} style={{ flex: `1 1 ${basis}` }} className="min-w-0">
           <div
-            key={`${c.label}-${i}`}
-            style={{ flex: `1 1 ${basis}` }}
-            className={`flex min-w-0 flex-col rounded-card border px-4 py-3 ${kaal ? "justify-center" : ""} ${
+            className={`flex h-full min-w-0 flex-col rounded-card border px-4 py-3 ${kaal ? "justify-center" : ""} ${
               nietGemeten ? "border-orange/30 bg-orange/[0.06]" : "border-line-soft bg-surface-tint"
             }`}
           >
@@ -170,11 +171,11 @@ export function KerncijferRij({ cijfers }: { cijfers: Kerncijfer[] }) {
                   {formatWaarde(c.waarde, c.eenheid)}
                 </p>
                 <VergelijkingRegel cijfer={c} />
-                {c.toelichting && <p className="mt-1 text-meta text-ink-muted">{c.toelichting}</p>}
               </>
             )}
             <BenchmarkRegel cijfer={c} />
           </div>
+          </MetInfo>
         );
       })}
     </div>
@@ -546,7 +547,9 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
  * acties staan niet hier maar in de rechterkolom van het tabblad.
  */
 export default function SectieBlok({ sectie }: { sectie: Sectie }) {
+  const bron = useMemo(() => ({ datasets: datasetsVan([sectie]), grafieken: sectie.grafieken ?? [] }), [sectie]);
   return (
+    <StapBronProvider value={bron}>
     <section className="rounded-panel border border-line bg-card shadow-subtle">
       <header className="border-b border-line-soft px-6 py-4">
         <h3 className="font-sans-w7 text-base font-bold text-ink">{sectie.titel}</h3>
@@ -569,5 +572,6 @@ export default function SectieBlok({ sectie }: { sectie: Sectie }) {
         {sectie.tabellen?.map((t, i) => <AnalyseTabel key={i} tabel={t} />)}
       </div>
     </section>
+    </StapBronProvider>
   );
 }

@@ -320,6 +320,22 @@ export interface Kerncijfer {
    */
   vergelijking?: { label: string; waarde: number | null; hogerIsBeter?: boolean };
   benchmark?: KerncijferBenchmark;
+  /**
+   * Vanaf 30 november 2026: waaruit dit cijfer bestaat, voor de hover op het kaartje (bijvoorbeeld de sessies per
+   * kanaal bij "Sessies"). Ontbreekt hij, dan zoekt het dashboard zelf een uitsplitsing in de data en grafieken van de
+   * stap (`lib/marketingAnalyse/cijferUitsplitsing.ts`).
+   */
+  uitsplitsing?: KerncijferUitsplitsing[];
+}
+
+export interface KerncijferUitsplitsing {
+  /** Bijv. "Sessies per kanaal". */
+  titel: string;
+  rijen: { label: string; waarde: number }[];
+  /** Standaard de eenheid van het kerncijfer. */
+  eenheid?: Exclude<Eenheid, "tekst">;
+  /** Staat het aandeel (%) bij elke rij? Standaard ja als de rijen optellen tot het cijfer. */
+  aandeel?: boolean;
 }
 
 export interface TabelKolom {

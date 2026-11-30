@@ -5,7 +5,9 @@ import AnalyseGrafiek from "@/components/marketingAnalyse/AnalyseGrafiek";
 import { AnalyseTabel, KerncijferRij } from "@/components/marketingAnalyse/SectieBlok";
 import { OordeelBadge, PrioriteitLabel } from "@/components/marketingAnalyse/onderdelen";
 import type { AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { StapBronProvider } from "@/components/marketingAnalyse/CijferInfo";
+import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
 import { IconCheck, IconChevronDown } from "@/components/icons";
 import type { Aanbeveling, Gebeurtenis, Grafiek, Kerncijfer, Tabel } from "@/lib/marketingAnalyse/types";
 
@@ -179,8 +181,10 @@ export default function StapPagina({
   const acties: Aanbeveling[] = tab.secties.flatMap((s) => s.acties ?? []);
   const metTitels = tab.secties.length > 1;
   const uitleg = tab.secties.filter((s) => s.tekst?.trim());
+  const bron = useMemo(() => ({ datasets: datasetsVan(tab.secties), grafieken: tab.secties.flatMap((s) => s.grafieken ?? []) }), [tab.secties]);
 
   return (
+    <StapBronProvider value={bron}>
     <div className="flex flex-col gap-5" aria-label={tab.naam}>
       <section className={`${KAART} px-8 py-6`}>
         <p className="text-meta text-ink-muted">
@@ -326,5 +330,6 @@ export default function StapPagina({
         </button>
       </div>
     </div>
+    </StapBronProvider>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 const BREEDTE = 320;
@@ -21,6 +21,7 @@ export default function HoverKaart({
   children,
   className = "",
   focusbaar = true,
+  style,
 }: {
   titel: string;
   kaart: ReactNode;
@@ -31,6 +32,7 @@ export default function HoverKaart({
    * krijgt (focus borrelt op), zonder een tweede tabstop voor hetzelfde.
    */
   focusbaar?: boolean;
+  style?: CSSProperties;
 }) {
   const anker = useRef<HTMLDivElement>(null);
   const kaartRef = useRef<HTMLDivElement>(null);
@@ -82,6 +84,7 @@ export default function HoverKaart({
   return (
     <div
       ref={anker}
+      style={style}
       tabIndex={focusbaar ? 0 : undefined}
       role={focusbaar ? "group" : undefined}
       aria-label={focusbaar ? titel : undefined}

@@ -5,7 +5,7 @@ import Markdown from "@/components/chat/Markdown";
 import { IconKolomKeuze } from "@/components/icons";
 import AnalyseGrafiek from "@/components/marketingAnalyse/AnalyseGrafiek";
 import FlexTabel from "@/components/marketingAnalyse/FlexTabel";
-import { MetInfo, OordeelRegel } from "@/components/marketingAnalyse/CijferInfo";
+import { MetInfo, OordeelRegel, StapBronProvider } from "@/components/marketingAnalyse/CijferInfo";
 import { VergelijkingRegel } from "@/components/marketingAnalyse/SectieBlok";
 import type { Buur } from "@/components/marketingAnalyse/StapPagina";
 import { formatWaarde, sorteerOpPrioriteit, type AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
@@ -128,6 +128,7 @@ export default function CampagneStap({
   const grafieken = tab.secties.flatMap((s) => s.grafieken ?? []);
   const datasets = useMemo(() => datasetsVan(tab.secties), [tab.secties]);
   const uitleg = tab.secties.filter((s) => s.tekst?.trim());
+  const bron = useMemo(() => ({ datasets, grafieken }), [datasets, grafieken]);
 
   const kaartIds = kerncijfers.map(sleutelVan);
   const kaartLabels = Object.fromEntries(kerncijfers.map((c, i) => [sleutelVan(c, i), c.label]));
@@ -163,6 +164,7 @@ export default function CampagneStap({
   const metOordeel = goed.length > 0 || beter.length > 0;
 
   return (
+    <StapBronProvider value={bron}>
     <div className="flex flex-col gap-8" aria-label={tab.naam}>
       {/* 1. De stap: titel, oordeel en conclusie in een navy blok over de volle breedte. */}
       <section className="rounded-panel bg-brand px-9 py-8 text-on-primary">
@@ -211,7 +213,6 @@ export default function CampagneStap({
                         <p className="mt-1 font-sans-w7 text-[22px] font-bold leading-tight tabular-nums text-ink">{formatWaarde(c.waarde, c.eenheid)}</p>
                       )}
                       <VergelijkingRegel cijfer={c} />
-                      {c.toelichting && <p className="mt-1 text-meta text-ink-muted">{c.toelichting}</p>}
                       <OordeelRegel cijfer={c} />
                     </div>
                     </MetInfo>
@@ -343,5 +344,6 @@ export default function CampagneStap({
         </button>
       </div>
     </div>
+    </StapBronProvider>
   );
 }
