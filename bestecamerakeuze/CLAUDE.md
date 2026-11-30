@@ -301,12 +301,37 @@ je de vormgeving van het hele dashboard omzet: VDU V2 (de standaard), de huissti
 Udenhout, of die van Volkswagen, Audi, Škoda, SEAT, CUPRA, Porsche, Pink Porsche of Bentley.
 
 **VDU V2 is sinds 30 november 2026 het standaardtheme** (op verzoek; daarvoor was dat
-Udenhout). Gebaseerd op de HTML-rapportages van udenhout.nl (Evaluatie actieshow e.d.):
-wit paginavlak met dun omlijnde kaarten (`#d9dee5`), marineblauw `#0f2a4a` voor sidebar,
-koppen en hoofdactie, een oranje streepje (`#e8641b`) boven de paginatitel en naast het
-actieve sidebaritem, zand `#f3ede4` als accentvlak, zacht groen/rood voor goed en minder,
-labels in gewone letters (geen kapitalen). Het blok staat onderaan `app/globals.css`
-(`[data-theme="vdu-v2"]`). VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
+Udenhout) en volgt sinds dezelfde dag het designsysteem **"Van den Udenhout – design
+guidelines"** (artifact `claude.ai/artifact/NaoYEGDMMN6PdD3fBgDRJ8`, bestanden `project/README.md`
+en `project/tokens.json`). Het blok staat onderaan `app/globals.css` (`[data-theme="vdu-v2"]`);
+de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dashboard:
+- **Kleur** (codes uit het stylesheet van augustus 2025, niet de oudere #051B3F e.d.): navy
+  `#16243D` voor sidebar, tekst, koppen en hoofdactie (knop op licht = navy met lichte tekst),
+  licht `#F6F4F0` als paginavlak met witte kaarten, zand `#E3DDD0` voor lijnen, tabelkoppen en
+  uitgelichte vlakken, blauw `#003DA5` voor selectie, focusring en `Online` in grafieken. Grijs is
+  een navy-grijs (`#4F5A6E`, `#5C6679`, ≥ 5:1 op alle vlakken). Groen/rood voor goed/minder is geen
+  onderdeel van het systeem maar nodig voor data.
+- **Lettertype: Open Sans**, geladen via `next/font` in `layout.tsx`. Het systeem schrijft The Sans
+  voor beeld (social, eDM) en Open Sans voor "PowerPoints en rapportages"; het dashboard is een
+  digitale rapportage. Wie The Sans wil: de fontbestanden (W5, W9) staan in het artifact; alleen
+  `--font-sans` en `--font-sans-w7` in het vdu-v2-blok hoeven te veranderen. Koppen en labels 700,
+  gewone tekst 400.
+- **Alles in onderkast** (regel 2): `.uppercase` doet niets in VDU V2 (globals.css), labels staan
+  met `--theme-label-transform: none`. Zet in nieuwe UI geen kapitalen als opmaak.
+- **Oranje is één accent** (regel 5): het streepje (36 × 6, `h1.titel-theme::before`) boven de
+  paginatitel. Het actieve sidebaritem heeft daarom een lichte streep (`--theme-nav-streep-kleur`).
+  Zet geen tweede oranje element op een scherm; de tijdlijnbalk "bijna af" is een signaal en dus
+  de uitzondering. Oranje tekst gebruikt `--color-orange-dark` (oranje zelf haalt ± 3:1 op licht).
+- **Vorm**: kaarten 24px, panelen 32px, controls 12px (de afrondingsschaal van het systeem),
+  knoppen, pills en tijdlijnbalken een volle pil, kaarten zonder schaduw; alleen zwevende lagen
+  (dropdown, pop-up, uitgeklapte sidebar) hebben een navy schaduw.
+- **De swirl** (`components/Swirl.tsx`, geometrie uit het systeem): altijd wit, helemaal binnen
+  een navy/blauw/zand vlak, stilstaand. Staat op het inlogscherm; in de sidebar staat bewust geen
+  beeldmerk (zie "Geen startscherm").
+- **Niet overgenomen** omdat ze voor beeld gelden en niet voor een dashboard: ",-" achter bedragen
+  (`€ 6.000,-`; de cijfers hier hebben ook decimalen en tarieven), de maten van social/eDM/narrowcasting,
+  en "geen logo in social".
+VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
 profiel) tot hij VDU V2 kiest in het oogje.
