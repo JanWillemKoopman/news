@@ -5,15 +5,10 @@ import GebruikersMenu from "@/components/GebruikersMenu";
 import NavigationItem from "@/components/NavigationItem";
 import { magTabbladZien } from "@/lib/beperkteTabbladen";
 import {
-  IconArrowRight,
   IconBrain,
-  IconCalendarRange,
-  IconChartBar,
   IconChevronDown,
-  IconColumns,
   IconTrophy,
 } from "@/components/icons";
-import { AnalyseIllustratie, CampagneAnalyseIllustratie, TimelineIllustratie } from "@/components/home/Illustraties";
 import {
   NAV_GROEPEN,
   zichtbarePaginas,
@@ -66,41 +61,8 @@ type Props = {
   profielAvatarUrl: string | null;
 };
 
-/**
- * De drie pagina's waar de sidebar om draait (november 2026, op verzoek): Campagne analyse,
- * Marketing analyse en Campagne timeline staan bovenaan als grote tegel met een illustratie, in plaats van
- * als gewone rij. De rest van de groep Campagnes (Campagnes, Tijdlijn, Campagnebeheer)
- * staat niet in de sidebar en is sinds 30 november 2026 voor iedereen verborgen
- * (`lib/beperkteTabbladen.ts`), samen met het startscherm. De groepen KPI's 2027, Kanalen en Tools staan eronder, standaard ingeklapt.
- */
-const UITGELICHT: {
-  view: DashboardView;
-  label: string;
-  icon: React.ReactNode;
-  illustratie: React.ReactNode;
-}[] = [
-  {
-    view: "campagne-analyse",
-    label: "Campagne analyse",
-    icon: <IconColumns />,
-    illustratie: <CampagneAnalyseIllustratie />,
-  },
-  {
-    view: "campagne-timeline",
-    label: "Campagne timeline",
-    icon: <IconCalendarRange />,
-    illustratie: <TimelineIllustratie />,
-  },
-  {
-    view: "marketing-analyse",
-    label: "Rapportages",
-    icon: <IconChartBar />,
-    illustratie: <AnalyseIllustratie />,
-  },
-];
-
-/** De groep Campagnes staat niet als groep in de sidebar: zie `UITGELICHT`. */
-const SIDEBAR_GROEPEN = NAV_GROEPEN.filter((g) => g.id !== "campagnes");
+/** Alleen "AI analyses" staat standaard uitgeklapt; KPI's 2027, Kanalen en Tools zijn ingeklapt. */
+const STANDAARD_OPEN: NavGroepId[] = ["ai-analyses"];
 
 /** Zo lang moet de muis op de rail blijven voor de sidebar uitklapt (G5). */
 const OPEN_VERTRAGING_MS = 150;
@@ -138,12 +100,12 @@ export default function Sidebar({
   // alleen de eigenaar.
   const zie = (view: DashboardView) => magTabbladZien(view, gebruikerEmail);
 
-  // Welke groepen zijn uitgeklapt? Standaard geen enkele. Kom je via
+  // Welke groepen zijn uitgeklapt? Standaard alleen AI analyses. Kom je via
   // een link (`?tab=…`) op een pagina uit een ingeklapte groep, dan klapt die groep open,
   // zodat de actieve pagina altijd in de sidebar te zien is.
-  const [open, setOpen] = useState<Set<NavGroepId>>(() => new Set());
+  const [open, setOpen] = useState<Set<NavGroepId>>(() => new Set(STANDAARD_OPEN));
   useEffect(() => {
-    const groep = SIDEBAR_GROEPEN.find((g) => g.paginas.some((pg) => pg.view === actief));
+    const groep = NAV_GROEPEN.find((g) => g.paginas.some((pg) => pg.view === actief));
     if (groep) setOpen((eerder) => (eerder.has(groep.id) ? eerder : new Set(eerder).add(groep.id)));
   }, [actief]);
   const wissel = (id: NavGroepId) =>
@@ -227,25 +189,11 @@ export default function Sidebar({
             />
           )}
 
-          {/* De twee hoofdpagina's als tegels. */}
-          <div className="flex flex-col gap-2 group-data-[uit=true]:gap-2.5">
-            {UITGELICHT.filter((t) => zie(t.view)).map((t) => (
-              <SidebarTegel
-                key={t.view}
-                label={t.label}
-                icon={t.icon}
-                illustratie={t.illustratie}
-                active={actief === t.view}
-                onClick={() => onNavigate(t.view)}
-              />
-            ))}
-          </div>
-
           {/* De groepen zelf (KPI's 2027, Kanalen, Tools) staan in `components/navigatie.tsx`,
               Een groep zonder zichtbare pagina krijgt ook geen
               kopje. */}
           <div className="mt-3">
-            {SIDEBAR_GROEPEN.map((groep) => (
+            {NAV_GROEPEN.map((groep) => (
               <InklapGroep
                 key={groep.id}
                 groep={groep}
@@ -281,57 +229,7 @@ export default function Sidebar({
 }
 
 /**
- * Een uitgelichte pagina als tegel. Ingeklapt (rail op 72px) is het een vierkantje met
- * alleen het icoon, net zo groot als een gewone rij; klapt de sidebar uit, dan groeit hij
- * tot een blok met de isometrische illustratie (isometrische lijntekening) en de
- * titel eronder. De kleuren staan in `.sidebar-tegel` (globals.css): die zet de kaart- en
- * inktkleur van de illustratie op die van de sidebar, zodat hij in elk theme klopt.
- */
-function SidebarTegel({
-  label,
-  icon,
-  illustratie,
-  active,
-  onClick,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  illustratie: React.ReactNode;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      aria-label={label}
-      className={`sidebar-tegel iso-blok group/tegel relative block h-10 w-full overflow-hidden rounded-control border text-left transition-[height,background-color,border-color] duration-[var(--duur)] ease-merk group-data-[uit=true]:h-[140px] ${
-        active ? "nav-item-actief" : ""
-      }`}
-    >
-      {/* Rail: alleen het icoon, gecentreerd. */}
-      <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-[var(--duur-snel)] group-data-[uit=true]:opacity-0 [&>svg]:h-[18px] [&>svg]:w-[18px]">
-        {icon}
-      </span>
-
-      {/* Uitgeklapt: illustratie met de titel eronder. */}
-      <span className="absolute inset-0 flex flex-col opacity-0 transition-opacity duration-[var(--duur)] ease-merk group-data-[uit=true]:opacity-100 group-data-[uit=true]:delay-75">
-        <span className="sidebar-tegel-gloed pointer-events-none absolute inset-0" aria-hidden="true" />
-        <span className="relative flex min-h-0 flex-1 items-center justify-center px-6 pt-3">
-          <span className="block h-full w-full">{illustratie}</span>
-        </span>
-        <span className="relative flex items-center justify-between gap-2 whitespace-nowrap px-3.5 pb-3 pt-1">
-          <span className="text-sm font-semibold">{label}</span>
-          <IconArrowRight className="h-3.5 w-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-[var(--duur-snel)] ease-merk group-hover/tegel:translate-x-0 group-hover/tegel:opacity-70" />
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/**
- * Een navigatiegroep die je in- en uitklapt met het kopje. Standaard ingeklapt; het pijltje
+ * Een navigatiegroep die je in- en uitklapt met het kopje. Het pijltje
  * rechts van het kopje wijst naar rechts (dicht) of omlaag (open). In de smalle rail staat
  * er in plaats van het kopje een kort streepje, en alleen de iconen van open groepen.
  */
