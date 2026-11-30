@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maandrapport Kirsten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f7f6f3; --card: #ffffff; --ink: #0f1115;
+    --ink-muted: color-mix(in srgb, #0f1115 74%, transparent);
+    --ink-faint: color-mix(in srgb, #0f1115 60%, transparent);
+    --line: rgba(15, 23, 42, 0.08); --line-soft: color-mix(in srgb, #0f1115 8%, transparent);
+    --surface: #f6f4f0; --sidebar: #14192b; --sidebar-ink: #f5f6f8;
+    --raster: rgba(25, 36, 59, 0.10); --as: #5b6472;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--page); color: var(--ink);
+    font-family: "TheSansB", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .schil { display: grid; grid-template-columns: 72px 1fr; min-height: 100vh; }
+  .rail { background: var(--sidebar); display: flex; flex-direction: column; align-items: center; padding-top: 22px; gap: 14px; }
+  .rail .m { color: var(--sidebar-ink); font-weight: 600; font-size: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(245,246,248,.2); width: 40px; text-align: center; }
+  .rail .ic { width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .rail .ic.actief { background: rgba(255,255,255,.16); }
+  main { padding: 36px 64px 64px; min-width: 0; }
+  .kop { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 22px; }
+  .kop .terug { font-size: 13px; color: var(--ink-muted); margin-bottom: 6px; }
+  .kop h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .kop .sub { font-size: 14px; color: var(--ink-muted); margin-top: 4px; }
+  .kop .status { font-size: 13px; color: var(--ink-muted); text-align: right; line-height: 1.6; }
+  .mock { display: inline-block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8a5a00; background: #fff4dc; border-radius: 6px; padding: 2px 8px; }
+  .tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+  .tabs a { font-size: 14px; color: var(--ink-muted); text-decoration: none; padding: 10px 0 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs a.actief { color: var(--ink); border-bottom-color: var(--ink); font-weight: 500; }
+  .uitleg { font-size: 12px; color: var(--ink-faint); margin: -10px 0 16px; }
+  .raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .kaart { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 16px; position: relative; }
+  .kaart-kop { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; height: 100px; }
+  .titel h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .titel .wat { font-size: 11px; color: var(--ink-faint); margin-top: 4px; line-height: 1.35; max-width: 150px; }
+  .scores { display: flex; gap: 6px; flex-shrink: 0; }
+  .score { border: 1px solid var(--line-soft); border-radius: 10px; padding: 7px 8px; width: 94px; }
+  .score .per { font-size: 10px; color: var(--ink-faint); white-space: nowrap; }
+  .score .waarde { font-size: 16px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .score .delta { font-size: 11px; color: var(--ink-muted); margin-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .score .vs { font-size: 10px; color: var(--ink-faint); white-space: nowrap; }
+  svg.grafiek { display: block; width: 100%; height: 210px; margin-top: 10px; overflow: visible; }
+  svg text { font-family: inherit; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-muted); }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda i { width: 16px; height: 2px; border-radius: 2px; display: inline-block; position: relative; }
+  .legenda i::after { content: ""; position: absolute; left: 5px; top: -2.5px; width: 7px; height: 7px; border-radius: 50%; background: inherit; }
+  .legenda .leeg { color: var(--ink-faint); }
+  .legenda .leeg i { opacity: .35; }
+  .noot { font-size: 11px; color: var(--ink-faint); margin-top: 6px; }
+  .nietgemeten { height: 210px; margin-top: 10px; display: flex; align-items: center; justify-content: center; text-align: center;
+    border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-muted); font-size: 13px; line-height: 1.5; padding: 0 24px; }
+  .tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+    font-size: 12px; box-shadow: 0 6px 20px rgba(15,17,21,.12); display: none; z-index: 10; min-width: 150px; }
+  .tip b { display: block; margin-bottom: 4px; font-weight: 600; }
+  .tip div { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+  .tip div span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
+  .tip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="schil">
+  <nav class="rail" aria-hidden="true"><div class="m">M</div><div class="ic"></div><div class="ic actief"></div><div class="ic"></div><div class="ic"></div></nav>
+  <main>
+    <div class="kop">
+      <div>
+        <div class="terug">‹ Marketing analyse</div>
+        <h1>Maandrapport Kirsten — november 2026</h1>
+        <div class="sub">Hoofd-KPI's per bedrijf, per maand. Alleen cijfers, geen interpretatie.</div>
+      </div>
+      <div class="status"><span class="mock">Mock-up · fictieve cijfers</span><br>Rapportmaand nov 2026 · gemaakt op 1 dec 2026</div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="uitleg" id="uitleg"></div>
+    <div class="raster" id="raster"></div>
+  </main>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const MAANDEN = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+const JAARKLEUR = { 2025: "#0d8f7f", 2026: "#2563c9", 2027: "#ed6935" };
+const SITES = [
+  { id: "vdu", naam: "Van den Udenhout", web: "udenhout.nl", kleur: "#2563c9" },
+  { id: "pcb", naam: "Porsche Centrum Brabant", web: "porschecentrumbrabant.nl", kleur: "#b3312c" },
+  { id: "pcm", naam: "Porsche Centrum Maastricht", web: "porschecentrummaastricht.nl", kleur: "#ed6935" },
+  { id: "pgz", naam: "PGZ", web: "pgz.nl", kleur: "#0d8f7f" },
+  { id: "bm",  naam: "Bentley Maastricht", web: "bentley-maastricht.nl", kleur: "#8258c4" },
+];
+const RAPPORT = { jaar: 2026, maand: 11 }; // november 2026
+
+// --- deterministische fictieve reeksen --------------------------------------
+function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const SEIZOEN = [1.02, 0.98, 1.08, 1.0, 0.97, 0.93, 0.86, 0.9, 1.03, 1.06, 1.04, 0.84];
+function reeks(seed, basis, groei, ruis = 0.06, seizoen = SEIZOEN) {
+  const r = rnd(seed);
+  const uit = {};
+  for (const jaar of [2025, 2026]) {
+    uit[jaar] = MAANDEN.map((_, m) => {
+      if (jaar === 2026 && m + 1 > RAPPORT.maand) return null;
+      const f = jaar === 2026 ? 1 + groei : 1;
+      return Math.round(basis * f * seizoen[m] * (1 + (r() - 0.5) * 2 * ruis));
+    });
+  }
+  uit[2027] = MAANDEN.map(() => null);
+  return uit;
+}
+function procentReeks(seed, basis, verschil) {
+  const r = rnd(seed); const uit = {};
+  for (const jaar of [2025, 2026]) uit[jaar] = MAANDEN.map((_, m) =>
+    jaar === 2026 && m + 1 > RAPPORT.maand ? null : +(basis + (jaar === 2026 ? verschil : 0) + (r() - 0.5) * 5).toFixed(1));
+  uit[2027] = MAANDEN.map(() => null); return uit;
+}
+function zonder(r, jaar, maanden) { maanden.forEach(m => r[jaar][m - 1] = null); return r; }
+function vanaf(r, jaar, maand) { r[jaar] = r[jaar].map((v, i) => i + 1 < maand ? null : v); return r; }
+function leeg(r, jaar) { r[jaar] = r[jaar].map(() => null); return r; }
+
+// Per bedrijf: [metric-id] -> reeks per jaar
+const PCB_UITVAL = [6, 7, 8];
+const DATA = {
+  vdu: {
+    sessies: reeks(11, 101000, 0.09),
+    betaald: procentReeks(12, 63, 3),
+    organisch: reeks(13, 17200, 0.07),
+    uitgaven: reeks(14, 72000, 0.06, 0.12),
+    syntecAlle: reeks(15, 3050, 0.05, 0.07),
+    syntecOnline: reeks(16, 1160, 0.08, 0.08),
+    proefrit: reeks(17, 255, 0.1, 0.12),
+    hrmUitgaven: reeks(18, 5200, 0.15, 0.25),
+    hrmLeads: reeks(19, 105, 0.2, 0.25),
+    sollicitaties: vanaf(leeg(reeks(20, 44, 0, 0.2), 2025), 2026, 6),
+  },
+  pcb: {
+    sessies: zonder(reeks(21, 21500, 0.07), 2026, PCB_UITVAL),
+    betaald: zonder(procentReeks(22, 47, 2), 2026, PCB_UITVAL),
+    organisch: zonder(reeks(23, 6700, 0.05), 2026, PCB_UITVAL),
+    media: reeks(24, 13800, 0.04, 0.15),
+    leads: zonder(reeks(25, 118, 0.06, 0.15), 2026, PCB_UITVAL),
+    hrmUitgaven: reeks(26, 1450, 0.1, 0.3),
+    hrmLeads: reeks(27, 14, 0.1, 0.35),
+  },
+  pcm: { sessies: zonder(reeks(31, 9700, 0.05), 2026, PCB_UITVAL), betaald: zonder(procentReeks(32, 51, 1), 2026, PCB_UITVAL),
+         organisch: zonder(reeks(33, 3200, 0.05), 2026, PCB_UITVAL), media: reeks(34, 6900, 0.03, 0.15),
+         leads: zonder(reeks(35, 52, 0.05, 0.18), 2026, PCB_UITVAL), hrmUitgaven: reeks(36, 600, 0, 0.3), hrmLeads: reeks(37, 6, 0, 0.4) },
+  pgz: { sessies: reeks(41, 1480, 0.12, 0.1), betaald: procentReeks(42, 38, 2), organisch: reeks(43, 520, 0.1, 0.1),
+         media: reeks(44, 900, 0.05, 0.2), leads: reeks(45, 9, 0.1, 0.3), sollicitaties: vanaf(leeg(reeks(46, 7, 0, 0.3), 2025), 2026, 5) },
+  bm:  { sessies: reeks(51, 6600, 0.08, 0.1), betaald: procentReeks(52, 78, 1), organisch: reeks(53, 640, 0.05, 0.12),
+         media: reeks(54, 5200, 0.04, 0.15), leads: vanaf(reeks(55, 6, 0.1, 0.35), 2025, 1), hrmUitgaven: reeks(56, 300, 0, 0.4), hrmLeads: reeks(57, 3, 0, 0.5) },
+};
+
+// --- metric-definities -------------------------------------------------------
+const EURO = "euro", AANTAL = "aantal", PCT = "pct";
+function defs(site) {
+  const w = site.web;
+  const basis = [
+    { id: "sessies", titel: "Bezoeken op de website", wat: `Sessies · GA4 ${w} · per maand`, soort: AANTAL },
+    { id: "betaald", titel: "Aandeel betaald verkeer", wat: "Sessies uit betaalde GA4-kanaalgroepen ÷ alle sessies", soort: PCT },
+    { id: "organisch", titel: "Organische vindbaarheid", wat: "Sessies uit zoekmachines, Google Bedrijfsprofiel en AI-assistenten", soort: AANTAL },
+  ];
+  if (site.id === "vdu") return [...basis,
+    { id: "uitgaven", titel: "Totale marketinguitgaven", wat: "Advertentieplatformen + kostenverdeling (o.a. Gaspedaal)", soort: EURO },
+    { id: "syntecAlle", titel: "Leads in Syntec", wat: "Alle leads, online en offline · op Aangelegd", soort: AANTAL },
+    { id: "syntecOnline", titel: "Online leads", wat: "Syntec-kanaalgroep Internet · alle kanalen", soort: AANTAL },
+    { id: "proefrit", titel: "Online proefritaanvragen", wat: "Syntec · kanaalgroep Internet · soort proefrit", soort: AANTAL },
+    { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: "Alle wervingscampagnes · Meta + Google Ads", soort: EURO },
+    { id: "hrmLeads", titel: "HRM-leads via social media", wat: "Meta-leads van wervingscampagnes", soort: AANTAL },
+    { id: "sollicitaties", titel: "Sollicitaties op de website", wat: "generate_lead_vacature · gemeten vanaf 10 jun 2026", soort: AANTAL },
+  ];
+  const hrmNaam = site.id === "pcb" ? "Porsche Groep Zuid (Brabant + PGZ samen)" : "Meta + Google Ads";
+  const rest = [
+    { id: "media", titel: "Uitgaven advertentieplatformen", wat: "Google Ads + Meta + LinkedIn · per maand", soort: EURO },
+    { id: "leads", titel: "Leads via de website", wat: `GA4-lead-events ${w} · lijst in de opzet`, soort: AANTAL },
+  ];
+  if (site.id !== "pgz") rest.push(
+    { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: `Wervingscampagnes · ${hrmNaam}`, soort: EURO },
+    { id: "hrmLeads", titel: "HRM-leads via social media", wat: `Meta-leads van wervingscampagnes · ${site.id === "pcb" ? "Porsche Groep Zuid" : "eigen account"}`, soort: AANTAL });
+  rest.push({ id: "sollicitaties", titel: "Sollicitaties op de website", wat: site.id === "pgz" ? "generate_lead_vacature · gemeten vanaf 27 mei 2026" : `Geen sollicitatie-event op ${w}`, soort: AANTAL });
+  return [...basis, ...rest];
+}
+const SAMENVATTING = [
+  { id: "sessies", titel: "Bezoeken op de website", wat: "Sessies · GA4 · per website", soort: AANTAL },
+  { id: "betaald", titel: "Aandeel betaald verkeer", wat: "Betaalde sessies ÷ alle sessies · per website", soort: PCT },
+  { id: "organisch", titel: "Organische vindbaarheid", wat: "Zoekmachines, Bedrijfsprofiel en AI-assistenten", soort: AANTAL },
+  { id: "media", titel: "Uitgaven advertentieplatformen", wat: "Google Ads + Meta + LinkedIn · per bedrijf", soort: EURO },
+  { id: "leads", titel: "Leads via de website", wat: "GA4-lead-events · per website", soort: AANTAL },
+  { id: "hrmUitgaven", titel: "HRM-uitgaven", wat: "Wervingscampagnes · per bedrijf", soort: EURO },
+  { id: "hrmLeads", titel: "HRM-leads via social media", wat: "Meta-leads van wervingscampagnes", soort: AANTAL },
+  { id: "sollicitaties", titel: "Sollicitaties op de website", wat: "Alleen udenhout.nl en pgz.nl meten dit", soort: AANTAL },
+];
+// Samenvatting: VDU-uitgaven = alleen advertentieplatformen, website-leads = GA4.
+DATA.vdu.media = reeks(61, 61000, 0.05, 0.12);
+DATA.vdu.leads = reeks(62, 2400, 0.12, 0.1);
+const HRM_NAAM = { pcb: "Porsche Groep Zuid" };
+
+// --- rekenen -----------------------------------------------------------------
+const nl = new Intl.NumberFormat("nl-NL");
+function fmt(v, soort, compact = false) {
+  if (v == null) return "—";
+  if (soort === PCT) return v.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+  const euro = soort === EURO ? "€ " : "";
+  if (compact && Math.abs(v) >= 1e6) return euro + (v / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 2 }) + " mln";
+  if (compact && Math.abs(v) >= 1e5) return euro + Math.round(v / 1e3).toLocaleString("nl-NL") + "k";
+  if (compact && Math.abs(v) >= 1e4) return euro + (v / 1e3).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "k";
+  return euro + nl.format(Math.round(v));
+}
+function som(arr, tot) { let s = 0, n = 0; for (let i = 0; i < tot; i++) if (arr[i] != null) { s += arr[i]; n++; } return n ? s : null; }
+function gem(arr, tot) { let s = 0, n = 0; for (let i = 0; i < tot; i++) if (arr[i] != null) { s += arr[i]; n++; } return n ? s / n : null; }
+function verschil(nu, toen, soort) {
+  if (nu == null || toen == null || toen === 0) return null;
+  if (soort === PCT) return { tekst: (nu - toen >= 0 ? "▲ +" : "▼ ") + (nu - toen).toLocaleString("nl-NL", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " pp" };
+  const p = (nu / toen - 1) * 100;
+  return { tekst: (p >= 0 ? "▲ +" : "▼ ") + p.toLocaleString("nl-NL", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + "%" };
+}
+// Scores voor één reeks-per-jaar (of opgeteld over websites)
+function scores(r, soort) {
+  const { jaar, maand } = RAPPORT;
+  const agg = soort === PCT ? gem : som;
+  const jj = String(jaar - 1).slice(2);
+  // Jaar tot nu: alleen maanden die in beide jaren gemeten zijn, anders vergelijk je ongelijke periodes.
+  const beide = MAANDEN.slice(0, maand).map((_, i) => r[jaar][i] != null && (r[jaar - 1][i] != null));
+  const heeftVorig = r[jaar - 1].slice(0, maand).some(v => v != null);
+  const ytd = agg(r[jaar], maand);
+  const ytdNu = heeftVorig ? agg(r[jaar].map((v, i) => beide[i] ? v : null), maand) : ytd;
+  const ytdVorig = heeftVorig ? agg(r[jaar - 1].map((v, i) => beide[i] ? v : null), maand) : null;
+  const uitgesloten = MAANDEN.slice(0, maand).filter((_, i) => heeftVorig && !beide[i] && (r[jaar][i] != null || r[jaar - 1][i] != null || true) && !beide[i]);
+  const m = r[jaar][maand - 1], mVorig = r[jaar][maand - 2], mJaar = r[jaar - 1][maand - 1];
+  const mn = MAANDEN[maand - 1], mv = MAANDEN[maand - 2];
+  const excl = heeftVorig && uitgesloten.length ? ` excl. ${uitgesloten[0]}–${uitgesloten[uitgesloten.length - 1]}` : "";
+  return [
+    { per: `Jan–${mn} ${jaar}`, waarde: fmt(ytd, soort, true), delta: verschil(ytdNu, ytdVorig, soort),
+      vs: ytdVorig == null ? `geen meting ${jaar - 1}` : `vs ’${jj}${excl ? "*" : ""}: ${fmt(ytdVorig, soort, true)}`, excl },
+    { per: `${mn} vs ${mv}`, waarde: fmt(m, soort, true), delta: verschil(m, mVorig, soort), vs: `${mv}: ${fmt(mVorig, soort, true)}` },
+    { per: `${mn} vs ${mn} ’${jj}`, waarde: fmt(m, soort, true), delta: verschil(m, mJaar, soort), vs: mJaar == null ? `geen meting ${jaar - 1}` : `${mn} ’${jj}: ${fmt(mJaar, soort, true)}` },
+  ];
+}
+function scoreHtml(s, i) {
+  const d = s.delta ? s.delta.tekst : "—";
+  return `<div class="score"><div class="per">${s.per}</div><div class="waarde">${s.waarde}</div><div class="delta">${d}</div><div class="vs">${s.vs}</div></div>`;
+}
+
+// --- grafiek -----------------------------------------------------------------
+function lijnGrafiek(series, labels, soort, id) {
+  const W = 440, H = 210, L = 44, R = 8, T = 10, B = 24;
+  const alle = series.flatMap(s => s.waarden).filter(v => v != null);
+  let max = Math.max(...alle, 0) * 1.1 || 1; let min = 0;
+  const stap = niceStap(max / 4); max = Math.ceil(max / stap) * stap;
+  const x = i => L + (i * (W - L - R)) / (labels.length - 1);
+  const y = v => T + (H - T - B) * (1 - (v - min) / (max - min));
+  let s = `<svg class="grafiek" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-id="${id}">`;
+  for (let v = 0; v <= max + 1e-9; v += stap) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--raster)" stroke-width="1"/>`;
+    s += `<text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end" font-size="10" fill="var(--as)">${asLabel(v, soort)}</text>`;
+  }
+  labels.forEach((l, i) => s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--as)">${l}</text>`);
+  for (const se of series) {
+    let pad = "", open = false;
+    se.waarden.forEach((v, i) => { if (v == null) { open = false; return; } pad += (open ? "L" : "M") + x(i) + " " + y(v) + " "; open = true; });
+    s += `<path d="${pad}" fill="none" stroke="${se.kleur}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    se.waarden.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="${se.kleur}" stroke="#fff" stroke-width="1.5"/>`; });
+  }
+  s += `<line class="kruis" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--as)" stroke-width="1" stroke-dasharray="2 3" opacity="0"/>`;
+  labels.forEach((l, i) => s += `<rect x="${x(i) - (W - L - R) / (labels.length - 1) / 2}" y="${T}" width="${(W - L - R) / (labels.length - 1)}" height="${H - T - B}" fill="transparent" data-i="${i}"/>`);
+  return s + "</svg>";
+}
+function niceStap(r) { const p = Math.pow(10, Math.floor(Math.log10(r))); const n = r / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function asLabel(v, soort) {
+  if (soort === PCT) return v + "%";
+  const e = soort === EURO ? "€" : "";
+  if (v >= 1e6) return e + (v / 1e6).toLocaleString("nl-NL") + "M";
+  if (v >= 1e3) return e + (v / 1e3).toLocaleString("nl-NL") + "k";
+  return e + v;
+}
+const HOVER = {};
+function kaart(d, series, labels, scoresLijst, legenda, noot, tipLabel) {
+  const id = "g" + Math.random().toString(36).slice(2, 8);
+  HOVER[id] = { series, labels: tipLabel, soort: d.soort };
+  return `<section class="kaart">
+    <div class="kaart-kop">
+      <div class="titel"><h2>${d.titel}</h2><div class="wat">${d.wat}</div></div>
+      <div class="scores">${scoresLijst.map(scoreHtml).join("")}</div>
+    </div>
+    ${lijnGrafiek(series, labels, d.soort, id)}
+    <div class="legenda">${legenda}</div>
+    ${scoresLijst[0].excl ? `<div class="noot">* Jun–aug 2026 geen meting (25 jun t/m 11 aug); jaar tot nu is in beide jaren zonder jun–aug vergeleken.</div>` : (noot ? `<div class="noot">${noot}</div>` : "")}
+  </section>`;
+}
+function leegKaart(d, tekst) {
+  return `<section class="kaart"><div class="kaart-kop"><div class="titel"><h2>${d.titel}</h2><div class="wat">${d.wat}</div></div>
+    <div class="scores">${["Jan–nov 2026", "nov vs okt", "nov vs nov ’25"].map(p => `<div class="score"><div class="per">${p}</div><div class="waarde">—</div><div class="delta">niet gemeten</div><div class="vs">&nbsp;</div></div>`).join("")}</div></div>
+    <div class="nietgemeten">${tekst}</div>
+    <div class="legenda"><span class="leeg"><i style="background:${JAARKLEUR[2025]}"></i>2025</span><span class="leeg"><i style="background:${JAARKLEUR[2026]}"></i>2026</span><span class="leeg"><i style="background:${JAARKLEUR[2027]}"></i>2027</span></div></section>`;
+}
+
+// --- tabbladen -----------------------------------------------------------------
+function tabMerk(site) {
+  const out = [];
+  for (const d of defs(site)) {
+    const r = DATA[site.id][d.id];
+    if (!r) { out.push(leegKaart(d, `Niet gemeten: ${site.web} heeft geen event voor een verzonden sollicitatie.<br>De kaart blijft staan zodat elk tabblad dezelfde opbouw heeft.`)); continue; }
+    const series = [2025, 2026, 2027].map(j => ({ naam: String(j), kleur: JAARKLEUR[j], waarden: r[j] }));
+    const legenda = series.map(s => {
+      const heeft = s.waarden.some(v => v != null);
+      return `<span class="${heeft ? "" : "leeg"}"><i style="background:${s.kleur}"></i>${s.naam}${heeft ? "" : " (nog geen data)"}</span>`;
+    }).join("");
+    let noot = "";
+    if (["pcb", "pcm"].includes(site.id) && r[2026][6] == null && r[2026][0] != null) noot = "Jun–aug 2026 leeg: geen meting op de website van 25 jun t/m 11 aug 2026.";
+    if (d.id === "sollicitaties") noot = "2025 leeg: dit event bestond nog niet.";
+    out.push(kaart(d, series, MAANDEN, scores(r, d.soort), legenda, noot, MAANDEN.map(m => m)));
+  }
+  return out.join("");
+}
+function tabSamenvatting() {
+  const out = [];
+  const labels = MAANDEN.map(m => m);
+  for (const d of SAMENVATTING) {
+    const series = []; let legenda = "";
+    const totaal = { 2025: MAANDEN.map(() => null), 2026: MAANDEN.map(() => null) };
+    for (const site of SITES) {
+      const r = DATA[site.id][d.id];
+      const naam = d.id.startsWith("hrm") && HRM_NAAM[site.id] ? HRM_NAAM[site.id] : site.naam;
+      if (!r) { if (!(d.id.startsWith("hrm") && site.id === "pgz")) legenda += `<span class="leeg"><i style="background:${site.kleur}"></i>${naam} (niet gemeten)</span>`; continue; }
+      series.push({ naam, kleur: site.kleur, waarden: r[2026] });
+      legenda += `<span><i style="background:${site.kleur}"></i>${naam}</span>`;
+      // Per website alleen maanden die in beide jaren gemeten zijn (behalve als het vorige jaar helemaal niet gemeten is).
+      const vorigGemeten = r[2025].some(v => v != null);
+      for (const j of [2025, 2026]) r[j].forEach((v, i) => {
+        if (v == null) return;
+        if (vorigGemeten && i < RAPPORT.maand && (r[2025][i] == null || r[2026][i] == null)) return;
+        totaal[j][i] = (totaal[j][i] || 0) + v; });
+    }
+    let sc;
+    if (d.soort === PCT) {
+      // gewogen: betaalde sessies ÷ alle sessies over alle websites
+      const w = { 2025: [], 2026: [] };
+      for (const j of [2025, 2026]) w[j] = MAANDEN.map((_, i) => {
+        let b = 0, t = 0; for (const s of SITES) { const p = DATA[s.id].betaald[j][i], n = DATA[s.id].sessies[j][i]; if (p != null && n != null) { b += p * n / 100; t += n; } }
+        return t ? +(100 * b / t).toFixed(1) : null; });
+      sc = scores(w, PCT);
+    } else sc = scores(totaal, d.soort);
+    const noot = d.id === "betaald" || d.id === "sessies" || d.id === "organisch" ? "Porsche Brabant en Maastricht: jun–aug 2026 leeg (geen meting 25 jun t/m 11 aug); in de vergelijking met 2025 tellen die maanden bij beide jaren niet mee." :
+                 d.id.startsWith("hrm") ? "Porsche Groep Zuid = wervingsaccounts van Porsche Centrum Brabant en PGZ samen." : "";
+    out.push(kaart(d, series, labels.map(m => m + " ’26"), sc, legenda, noot, labels.map(m => m + " 2026")).replace(/>([a-z]{3}) ’26</g, ">$1<"));
+  }
+  return out.join("");
+}
+
+const TABS = [{ id: "samenvatting", naam: "Samenvatting" }, ...SITES.map(s => ({ id: s.id, naam: s.naam }))];
+const actief = new URLSearchParams(location.search).get("tab") || "samenvatting";
+document.getElementById("tabs").innerHTML = TABS.map(t => `<a href="?tab=${t.id}" class="${t.id === actief ? "actief" : ""}">${t.naam}</a>`).join("");
+document.getElementById("uitleg").textContent = actief === "samenvatting" ? "Grafieken: één lijn per bedrijf, jan 2026 t/m de rapportmaand (loopt door in 2027). Scorekaartjes: alle bedrijven samen." : "Grafieken: één lijn per jaar, per maand. Scorekaartjes: jaar tot nu, rapportmaand tegen de maand ervoor, en rapportmaand tegen dezelfde maand vorig jaar.";
+document.getElementById("raster").innerHTML = actief === "samenvatting" ? tabSamenvatting() : tabMerk(SITES.find(s => s.id === actief));
+
+// --- hover -------------------------------------------------------------------
+const tip = document.getElementById("tip");
+document.querySelectorAll("svg.grafiek").forEach(svg => {
+  const h = HOVER[svg.dataset.id]; const kruis = svg.querySelector(".kruis");
+  svg.querySelectorAll("rect[data-i]").forEach(rect => {
+    rect.addEventListener("mousemove", e => {
+      const i = +rect.dataset.i; const cx = +rect.getAttribute("x") + +rect.getAttribute("width") / 2;
+      kruis.setAttribute("x1", cx); kruis.setAttribute("x2", cx); kruis.setAttribute("opacity", 1);
+      tip.innerHTML = `<b>${h.labels[i]}</b>` + h.series.map(s => `<div><span><i style="background:${s.kleur}"></i>${s.naam}</span><span>${fmt(s.waarden[i], h.soort)}</span></div>`).join("");
+      tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 14 + "px";
+    });
+    rect.addEventListener("mouseleave", () => { tip.style.display = "none"; kruis.setAttribute("opacity", 0); });
+  });
+});
+</script>
+</body>
+</html>
