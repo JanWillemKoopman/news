@@ -331,6 +331,14 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
 - **Niet overgenomen** omdat ze voor beeld gelden en niet voor een dashboard: ",-" achter bedragen
   (`€ 6.000,-`; de cijfers hier hebben ook decimalen en tarieven), de maten van social/eDM/narrowcasting,
   en "geen logo in social".
+- **Campagne analyse (overzicht) is schoner en donkerblauw** (30 november 2026, op verzoek; de
+  resultaten in Marketing analyse blijven ongewijzigd en licht). De tabel in `CampagneAnalyse.tsx` is
+  standaard Horizontaal (één rij per campagne; wie zelf Verticaal koos houdt dat): vaste kolommen
+  Campagne, Looptijd, de gekozen cijfers, Signaal en één knop "Bekijk resultaten"; elke cel heeft
+  hoogstens twee regels. De hele rij is klikbaar (`rijKlik`) en gaat altijd naar de resultaten van die
+  campagne. De Dataverantwoording-link staat alleen nog in Verticaal; de analyseversie staat niet meer in
+  de rij. Het donkerblauw komt uit `data-pagina="campagne-analyse"` op de schil (`AppShell`) en een
+  tokenblok onderaan `globals.css`, alleen in VDU V2.
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of

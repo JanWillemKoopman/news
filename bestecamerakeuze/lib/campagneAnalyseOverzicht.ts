@@ -116,9 +116,12 @@ export type Weergave = "verticaal" | "horizontaal";
 
 export const WEERGAVE_SLEUTEL = "campagne-analyse-weergave";
 
-/** Een opgeslagen keuze terug naar een weergave; alles wat geen geldige keuze is, is verticaal. */
+/**
+ * Een opgeslagen keuze terug naar een weergave; alles wat geen geldige keuze is, is horizontaal (de
+ * standaard sinds 30 november 2026: één rij per campagne). Wie zelf Verticaal koos, houdt dat.
+ */
 export function leesWeergave(waarde: string | null | undefined): Weergave {
-  return waarde === "horizontaal" ? "horizontaal" : "verticaal";
+  return waarde === "verticaal" ? "verticaal" : "horizontaal";
 }
 
 export type Sortering = { sleutel: string; richting: "af" | "op" } | null;

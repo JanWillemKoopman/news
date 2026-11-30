@@ -1790,3 +1790,54 @@ body {
 [data-theme="vdu-v2"] h1.titel-theme.text-center::before {
   margin-inline: auto;
 }
+
+/* ── Campagne analyse in VDU V2: donkerblauwe uitvoering ────────────────────────────────────────
+   Alleen de overzichtspagina Campagne analyse (op verzoek, 30 november 2026); de resultaten
+   (Marketing analyse) en alle andere pagina's blijven licht. Elk component gebruikt alleen
+   tokens, dus het volstaat ze hier op de schil te herdefiniëren: navy kaarten op een donkerder
+   navy vlak, licht op navy. De sidebar houdt zijn eigen tokens. Zwevende lagen die naar body
+   renderen (pop-ups, zijbalken, hoverkaarten) blijven licht, zoals andere zwevende lagen. De
+   waarden zijn die van het donkere voorbeeld "Campagnetabel voorstel". Terugdraaien = dit blok
+   weghalen. */
+[data-theme="vdu-v2"] [data-pagina="campagne-analyse"] {
+  --color-page: #0f1828;
+  --color-card: #16243d;
+  --color-surface: #1b2b47;
+  --color-surface-tint: #1a2a45;
+  --color-accent: #1f3050;
+  --color-accent-dark: #2a3a58;
+
+  --color-ink: #f6f4f0;
+  --color-ink-muted: #b9c0cc;
+  --color-ink-faint: #a3acbb;
+  --color-line: #2a3a58;
+  --color-line-soft: #233250;
+
+  --color-brand: #f6f4f0;
+  --color-brand-light: rgba(246, 244, 240, 0.1);
+  --color-primary: #f6f4f0;
+  --color-primary-dark: #ffffff;
+  --color-primary-light: rgba(246, 244, 240, 0.1);
+  --color-on-primary: #16243d;
+
+  --color-orange-dark: #ffb591;
+  --color-open: #6cc592;
+  --color-open-light: rgba(108, 197, 146, 0.14);
+  --color-closed: #8a93a3;
+  --color-closed-light: rgba(246, 244, 240, 0.08);
+  --color-positive: #6cc592;
+  --color-negative: #ff8a7a;
+
+  --color-progress-track: #2a3a58;
+  --color-progress-fill: #f6f4f0;
+  /* De accentlijn boven een paneel is op :root al omgerekend; hier opnieuw laten volgen. */
+  --theme-kaart-accent: var(--color-line);
+  --color-selectie: rgba(122, 167, 255, 0.3);
+  --focus-ring-kleur: #7aa7ff;
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.4);
+
+  color: var(--color-ink);
+}
+[data-theme="vdu-v2"] [data-pagina="campagne-analyse"] main :is(h1, h2) {
+  color: var(--color-ink);
+}
