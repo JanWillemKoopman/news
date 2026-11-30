@@ -288,7 +288,7 @@ Kleine dingen die het geheel professioneler maken. Gebruik ze bij nieuwe UI:
 - **Sidebar** (G5/G6): klapt pas uit na 150 ms op de rail (`data-uit` + `group-data-[uit=true]:`,
   niet meer `group-hover:`), met Tab meteen; uitgeklapt een duidelijke schaduw (`.sidebar-schil`). In
   de rail staat per groep het groepsicoon (`icon` in `navigatie.tsx`) i.p.v. een streepje.
-- **Marges** (G8): `<main>` heeft links en rechts 64px (`px-16`); alleen de Kanalen-pagina's houden
+- **Marges** (G8): `<main>` heeft links 96px (`pl-24`, ruimte naast de hamburgerknop linksboven) en rechts 64px (`pr-16`); alleen de Kanalen-pagina's houden
   `pr-28` vanwege het lampje naast het oogje.
 - **Alleen in de huisstijl** (globals.css, blok "Afwerking"): waarschuwingstekst `text-orange-dark`
   10% donkerder (4,8:1), gedempte sidebartekst 70% (G1), en een knop wordt bij indrukken een fractie

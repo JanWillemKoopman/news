@@ -367,7 +367,7 @@ export default function AppShell({
           Kanalen-pagina's houden pr-28: daar staat naast het oogje nog het lampje
           (`KanaalPagina.tsx`), en de status-/updateknop in de PageHeader mag daar niet
           onder verdwijnen. */}
-      <main className={`min-w-0 flex-1 py-6 ${KANAAL_VIEWS.includes(actief) ? "pl-16 pr-28" : "px-16"}`}>
+      <main className={`min-w-0 flex-1 py-6 ${KANAAL_VIEWS.includes(actief) ? "pl-24 pr-28" : "pl-24 pr-16"}`}>
         {actief !== "chat" && !(actief === "marketing-analyse" && analyseOpen) && (
           <PageHeader
             title={title}
