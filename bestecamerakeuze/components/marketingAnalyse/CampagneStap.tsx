@@ -9,6 +9,7 @@ import { MetInfo, OordeelRegel, StapBronProvider } from "@/components/marketingA
 import { VergelijkingRegel } from "@/components/marketingAnalyse/SectieBlok";
 import type { Buur } from "@/components/marketingAnalyse/StapPagina";
 import { formatWaarde, sorteerOpPrioriteit, type AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
+import type { StapBron } from "@/lib/marketingAnalyse/cijferUitsplitsing";
 import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
 import { TAB_OORDEEL_NAAM, type Aanbeveling, type Gebeurtenis, type Kerncijfer } from "@/lib/marketingAnalyse/types";
 
@@ -110,6 +111,8 @@ export default function CampagneStap({
   volgende,
   onKies,
   gebeurtenissen = [],
+  overig,
+  maand,
 }: {
   tab: AnalyseTab;
   nr: number;
@@ -118,6 +121,10 @@ export default function CampagneStap({
   volgende: Buur;
   onKies: (sleutel: string) => void;
   gebeurtenissen?: Gebeurtenis[];
+  /** De data en grafieken van de andere stappen, voor de uitsplitsing in de hover (rapportages). */
+  overig?: StapBron["overig"];
+  /** De laatste maand van de analyse (0 = januari). */
+  maand?: number | null;
 }) {
   const kop = tab.secties.find((s) => s.kop)?.kop ?? null;
   const kerncijfers = useMemo(() => tab.secties.flatMap((s) => s.kerncijfers ?? []), [tab.secties]);
@@ -128,7 +135,7 @@ export default function CampagneStap({
   const grafieken = tab.secties.flatMap((s) => s.grafieken ?? []);
   const datasets = useMemo(() => datasetsVan(tab.secties), [tab.secties]);
   const uitleg = tab.secties.filter((s) => s.tekst?.trim());
-  const bron = useMemo(() => ({ datasets, grafieken }), [datasets, grafieken]);
+  const bron = useMemo<StapBron>(() => ({ datasets, grafieken, overig, maand }), [datasets, grafieken, overig, maand]);
 
   const kaartIds = kerncijfers.map(sleutelVan);
   const kaartLabels = Object.fromEntries(kerncijfers.map((c, i) => [sleutelVan(c, i), c.label]));

@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Briefing, BriefingZijbalk } from "@/components/marketingAnalyse/Briefing";
 import CampagneStap from "@/components/marketingAnalyse/CampagneStap";
 import CampagneSamenvatting from "@/components/marketingAnalyse/CampagneSamenvatting";
-import SamenvattingPagina from "@/components/marketingAnalyse/SamenvattingPagina";
+import RapportageSamenvatting from "@/components/marketingAnalyse/RapportageSamenvatting";
 import StapNavigatie, { SAMENVATTING, VERANTWOORDING } from "@/components/marketingAnalyse/StapNavigatie";
-import StapPagina, { type Buur } from "@/components/marketingAnalyse/StapPagina";
+import { type Buur } from "@/components/marketingAnalyse/StapPagina";
 import MaandrapportWeergave from "@/components/marketingAnalyse/MaandrapportWeergave";
 import Verantwoording, { DataCorrectie } from "@/components/marketingAnalyse/Verantwoording";
 import VolgersZijbalk from "@/components/marketingAnalyse/VolgersZijbalk";
@@ -21,6 +21,7 @@ import { toonMelding } from "@/lib/meldingen";
 import { luisterNaarNavigatie, terugOf, vervangZoek } from "@/lib/interneNavigatie";
 import { analyseUrl, bewaard, haal, LANG, vergeet, versiesUrl, type AnalyseAntwoord, type VersiesAntwoord } from "@/lib/marketingAnalyse/cache";
 import { AnalyseSkelet } from "@/components/marketingAnalyse/AnalyseSkelet";
+import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
 
 export { DoelRegel, LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 
@@ -151,6 +152,16 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // Bij een rapportage leest de hover van een kaartje ook de data van de andere stappen (uitsplitsing per bedrijf enz.).
+  const stapData = useMemo(
+    () => tabs.map((t) => ({ sleutel: t.sleutel, datasets: datasetsVan(t.secties), grafieken: t.secties.flatMap((s) => s.grafieken ?? []) })),
+    [tabs],
+  );
+  const overigVoor = (sleutel: string) => {
+    const rest = stapData.filter((s) => s.sleutel !== sleutel);
+    return { datasets: rest.flatMap((s) => s.datasets), grafieken: rest.flatMap((s) => s.grafieken) };
+  };
+
   const vorige: Buur = tabIndex > 0 ? tabs[tabIndex - 1] : { sleutel: SAMENVATTING, naam: "Samenvatting" };
   const volgende: Buur = tabIndex >= 0 && tabIndex < tabs.length - 1 ? tabs[tabIndex + 1] : { sleutel: VERANTWOORDING, naam: "Dataverantwoording" };
   const b = analyse?.briefing;
@@ -186,9 +197,10 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
   ] as (Feit | null)[]).filter((x): x is Feit => x !== null);
 
   // Bij een Campagne analyse staat de titel sinds 30 november 2026 in het conclusieblok en is de kop met kruimelpad,
-  // versiekeuze, Briefing, Volgers, bewerken en de acties (E-mailinstellingen) weg (op verzoek). De techniek ervan
-  // staat er nog; rapportages houden hun kop. Zonder analyse blijft hij staan, want dan is de briefing de enige ingang.
-  const verbergKop = !rapportage && (versies === null || versies.length > 0);
+  // versiekeuze, Briefing, Volgers, bewerken en de acties (E-mailinstellingen) weg (op verzoek). Sinds 1 december 2026
+  // geldt dat ook voor rapportages (HRM campagne, E-mail VDU), op verzoek; alleen het Maandrapport (formaat 4) houdt
+  // zijn kop. De techniek ervan staat er nog. Zonder analyse blijft hij staan, want dan is de briefing de enige ingang.
+  const verbergKop = rapportage ? !!r && r.formaat !== 4 : versies === null || versies.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -362,11 +374,15 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
           <div className="-ml-6 -mt-2 flex h-12 items-center">
             <button
               type="button"
-              // Naar het overzicht Campagne analyse (de startpagina), niet naar de lijst van Marketing analyse.
-              // Zonder herladen: terug in de geschiedenis als je van Campagne analyse kwam (dan staat de
-              // pagina weer waar je was), anders naar Campagne analyse.
-              onClick={() => terugOf("/")}
-              aria-label="Terug naar Campagne analyse"
+              // Een campagne: naar het overzicht Campagne analyse (de startpagina), niet naar de lijst van Marketing
+              // analyse. Zonder herladen: terug in de geschiedenis als je van Campagne analyse kwam (dan staat de
+              // pagina weer waar je was), anders naar Campagne analyse. Een rapportage: terug naar de lijst Rapportages.
+              onClick={() => {
+                if (!rapportage) return terugOf("/");
+                zetTabInUrl(null);
+                onTerug();
+              }}
+              aria-label={rapportage ? "Terug naar Rapportages" : "Terug naar Campagne analyse"}
               className="flex h-10 items-center gap-2 rounded-full px-3 text-base font-semibold text-brand transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface"
             >
               <IconArrowLeft className="h-6 w-6" />
@@ -388,29 +404,19 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
           <div className="flex min-w-0 flex-col gap-5">
             {actief === SAMENVATTING &&
               (rapportage ? (
-                <SamenvattingPagina key={analyse.id} analyse={analyse} resultaat={r} tabs={tabs} onKies={kiesTab} />
+                <RapportageSamenvatting key={analyse.id} analyse={analyse} resultaat={r} campagne={campagne} tabs={tabs} />
               ) : (
                 <CampagneSamenvatting key={analyse.id} analyse={analyse} resultaat={r} campagne={campagne} />
               ))}
-            {tab && !rapportage && (
+            {/* Sinds 1 december 2026 hebben ook de stappen van een rapportage de opmaak van een Campagne analyse. */}
+            {tab && (
               <CampagneStap
+                overig={rapportage ? overigVoor(tab.sleutel) : undefined}
+                maand={rapportage && analyse.periodeTot ? Number(analyse.periodeTot.slice(5, 7)) - 1 : null}
                 key={`${analyse.id}-${tab.sleutel}`}
                 tab={tab}
                 nr={tabIndex + 1}
                 aantal={tabs.length}
-                gebeurtenissen={r.gebeurtenissen ?? []}
-                vorige={vorige}
-                volgende={volgende}
-                onKies={kiesTab}
-              />
-            )}
-            {tab && rapportage && (
-              <StapPagina
-                key={`${analyse.id}-${tab.sleutel}`}
-                tab={tab}
-                nr={tabIndex + 1}
-                aantal={tabs.length}
-                formaat={r.formaat}
                 gebeurtenissen={r.gebeurtenissen ?? []}
                 vorige={vorige}
                 volgende={volgende}

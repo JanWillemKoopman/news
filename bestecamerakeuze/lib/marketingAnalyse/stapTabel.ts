@@ -40,7 +40,8 @@ export function datasetUitTabel(t: Tabel): DataSet | null {
     }
   });
   if (metrics.length === 0) return null;
-  const rijen: DataRij[] = t.rijen.map((r) => ({
+  // Een regel die zelf al een optelling is ("Subtotaal PGZ", "Totaal groep") telt anders dubbel bij het groeperen.
+  const rijen: DataRij[] = t.rijen.filter((r) => !(typeof r[0] === "string" && /^\s*(sub)?totaal\b/i.test(r[0]))).map((r) => ({
     d: Object.fromEntries(dimIndex.map((i) => [`d${i}`, String(r[i] ?? "")])),
     m: Object.fromEntries(metricIndex.map((i) => [`m${i}`, typeof r[i] === "number" ? (r[i] as number) : null])),
   }));

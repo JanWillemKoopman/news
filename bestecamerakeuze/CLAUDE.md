@@ -415,6 +415,50 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   kanaal. Een kaartje zonder iets te vertellen krijgt geen hover. Meer benchmarks komen er alleen als de analyse ze meelevert
   (`kerncijfer.benchmark` in de skill).
 - **Hover bij scorekaartjes, tweede ronde (30 november 2026, op verzoek)**: de toelichting staat niet meer op het kaartje (alleen label, cijfer, verschil en oordeel) maar in de hover ("Wat telt mee"), en de hover staat nu op **alle** kerncijferkaartjes van de resultaatpagina's, ook in `KerncijferRij` (rapportages en oudere analyses). Daarbij komt een **uitsplitsing** (staafjes met aandeel, bijvoorbeeld sessies per kanaal) en een **weekverloop**, uit `lib/marketingAnalyse/cijferUitsplitsing.ts` (getest): eerst `kerncijfer.uitsplitsing` van de analyse zelf, anders een dataset-metric van dezelfde stap met dezelfde naam, gesplitst per kanaal, platform, bedrijf of campagne (nooit per week), of een grafiek met dezelfde naam verdeeld over zijn reeksen. De stap geeft zijn data door via `StapBronProvider` (`CijferInfo.tsx`). Zonder passende data blijft het bij toelichting, oordeel en vergelijking. Wil je een bepaalde verdeling zeker tonen, laat de analyse hem meegeven in `uitsplitsing`; de skill kan dat per kerncijfer vragen.
+- **De resultatenpagina van een rapportage** (HRM campagne, E-mail VDU; 1 december 2026, op verzoek: "precies dit redesign"):
+  dezelfde opmaak als de resultatenpagina van een Campagne analyse. De kop (kruimelpad, versiekeuze, Briefing, Volgers, bewerken,
+  E-mailinstellingen) is weg (`verbergKop`); de pijl "terug" gaat naar de lijst Rapportages. Alleen het Maandrapport (formaat 4)
+  houdt zijn kop en eigen weergave. De samenvatting is `RapportageSamenvatting.tsx` en de stappen zijn `CampagneStap` (de oude
+  `SamenvattingPagina` en `StapPagina` worden voor formaat 3 niet meer gebruikt; `useAfgevinkt` staat nog in `SamenvattingPagina`).
+  De gedeelde bouwstenen (kop met oranje streepje, navy conclusieblok, scorekaartje met mini grafiekje, filterknop "Kaartjes",
+  staafgrafiek met twee schalen, goed/beter, Verbeteren en aanpassen) staan in `samenvattingOnderdelen.tsx` en worden ook door
+  `CampagneSamenvatting` gebruikt: verander de opmaak daar, dan blijven beide pagina's gelijk.
+  - **Kaartjes**: een rapportage heeft geen doel, budget of campagnepagina, dus de kaartjes komen uit de kerncijfers van de stappen
+    (`lib/marketingAnalyse/rapportageKaarten.ts`, getest). Standaard alle cijfers van de eerste stap (het overzicht) aangevuld met
+    het hoofdcijfer van elke volgende stap, zonder hetzelfde getal twee keer (HRM: Uitgaven, Leads via social media, Kosten per
+    lead, Sollicitaties, Vacaturepagina's: sessies). Via "Kaartjes" is elk getal-kerncijfer te kiezen; de keuze onthoudt de
+    browser per rapportage. Naast het cijfer het verschil met `vergelijking` ("+49% vs sep", groen/rood op gunstig); bij hover
+    dezelfde verdieping als op de stap (`MetInfo` met de data van de eigen stap).
+  - **Mini grafiekje**: uit de grafiek met dezelfde kernwoorden in de titel ("Kosten per lead oktober" ↔ "Kosten per lead per
+    maand"), eerste woord gelijk, maand gaat voor week. Een reeks "Groep"/"Totaal" wordt gebruikt als die er is, anders de som;
+    een lijn per onderdeel zonder totaal (een verhouding) wordt niet opgeteld en geeft een stippellijn.
+  - **Verloop per maand**: de eerste twee standaardcijfers met een optelbare reeks in dezelfde korrel, bij voorkeur met
+    verschillende eenheden (HRM: uitgaven en leads via social media), elk met een eigen schaal (`verloopVan`).
+  - **Uitsplitsing bij hover, op periode** (1 december 2026, op verzoek: "heel goed onderzoeken waar een mouse over kan en een
+    uitsplitsing per bedrijf enz."). Waar het kan: elk kaartje op de samenvatting, elk kaartje op een stap, en elke staaf in
+    "Verloop per maand" (tooltip met per maand de verdeling van beide reeksen). Rekenwerk in
+    `lib/marketingAnalyse/periodeUitsplitsing.ts` (getest met de HRM-tabellen), aangeroepen vanuit `uitsplitsingenVan`:
+    - Het cijfer noemt een periode ("Leads via social media **oktober**", "Uitgaven **sinds 1 januari**"); we zoeken de kolom met
+      dezelfde periode ("Oktober", "Leads oktober", "Per lead oktober", "Totaal sinds 1 jan") of een maandgrafiek op die maand.
+      Een kolom of cijfer zonder maand krijgt de laatste maand van de analyse (`periodeTot`, `StapBron.maand`); een tabeltitel
+      met een maand ("Wervingscampagnes in oktober") geldt voor zijn kolommen.
+    - De woorden van de kolom (zonder periode) moeten in het cijfer staan ("Per lead oktober" past bij "Kosten per lead oktober",
+      niet bij "Leads oktober"). Een kolom zonder eigen woorden ("Oktober") past alleen via de optelling.
+    - **Optelbaar** (uitgaven, leads, sessies): alleen als de onderdelen samen het cijfer zijn (op 2% na), met aandeel. Zo valt
+      "Vacaturepagina's per website" (4.624, pagina's overlappen) af voor "Sessies oktober" (4.169) en blijft per cluster over.
+      **Verhouding** (kosten per lead): nooit opgeteld; de waarde per bedrijf uit een kolom met dezelfde naam, of per cluster uit
+      een lijn waarvan de reeks "Groep" in die maand het cijfer is.
+    - Er wordt gezocht in de eigen stap én in de andere stappen (`StapBron.overig`, doorgegeven door `RapportageSamenvatting`
+      en, bij rapportages, `AnalyseWeergave` → `CampagneStap`). Volgorde in de hover: bedrijf/cluster, platform/kanaal/herkomst,
+      website, functiegroep, campagne, pagina; hoogstens drie blokken, cluster en bedrijf tellen als één indeling, het eerste blok
+      tot zeven regels, de volgende vijf, nullen weg. Het verloop in de hover komt uit dezelfde maandgrafiek als het mini
+      grafiekje (`reeksVoor`).
+    - **Subtotaalregels** ("Subtotaal PGZ", "Totaal groep") staan niet meer in een dataset uit een tabel (`datasetUitTabel`): ze
+      telden dubbel bij het groeperen, ook in de flexibele tabel.
+    - `HoverKaart` opent naast het anker als het kaartje onder noch boven past, verticaal binnen het scherm.
+  - "Wat ging goed, wat kan beter" en "Verbeteren en aanpassen" komen net als bij een campagne uit `terugblikVan` en
+    `verbeterKolommen`. De probleemregels en "Alle stappen in één oogopslag" van de oude samenvatting zijn vervallen (de stappen
+    met hun oordeel staan links).
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
