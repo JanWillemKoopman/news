@@ -242,7 +242,7 @@ export default function CampagneZijbalk({
           hint={
             campagne
               ? "Ligt vast voor deze analyse."
-              : "Vanuit het dashboard maak je altijd een campagne-analyse; hij komt daarna op Campagne analyse."
+              : "Vanuit het dashboard maak je altijd een campagne-analyse; hij komt daarna op AI analyses."
           }
         >
           <p className="rounded-control border border-line-soft bg-surface-tint px-3 py-2 text-sm text-ink">{opzetNaam}</p>

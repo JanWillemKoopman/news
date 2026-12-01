@@ -264,8 +264,8 @@ export default function CampagneTimeline({ ingelogd }: { ingelogd: boolean }) {
     return (
       <div className="rounded-panel border border-line bg-card px-5 py-6 shadow-subtle">
         <p className="text-sm text-ink-muted">Er zijn nog geen campagne-analyses.</p>
-        <a href="/?tab=marketing-analyse" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
-          Naar Marketing analyse
+        <a href="/" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+          Naar AI analyses
         </a>
       </div>
     );

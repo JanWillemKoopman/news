@@ -1,5 +1,5 @@
 import type { DashboardView } from "@/components/Sidebar";
-import { magTabbladZien } from "@/lib/beperkteTabbladen";
+import { magTabbladInMenu } from "@/lib/beperkteTabbladen";
 import {
   IconAdHeart,
   IconBrain,
@@ -59,7 +59,7 @@ export const NAV_GROEPEN: NavGroep[] = [
     naam: "AI analyses",
     icon: <IconBrain />,
     paginas: [
-      { view: "campagne-analyse", label: "Campagne analyse", icon: <IconColumns /> },
+      { view: "campagne-analyse", label: "AI analyses", icon: <IconColumns /> },
       { view: "campagne-timeline", label: "Campagne timeline", icon: <IconCalendarRange /> },
       { view: "marketing-analyse", label: "Rapportages", icon: <IconChartBar /> },
     ],
@@ -103,5 +103,5 @@ export const NAV_GROEPEN: NavGroep[] = [
 
 /** De pagina's uit een groep die deze gebruiker mag zien — voor de sidebar. */
 export function zichtbarePaginas(groep: NavGroep, email: string | null): NavPagina[] {
-  return groep.paginas.filter((pg) => magTabbladZien(pg.view, email));
+  return groep.paginas.filter((pg) => magTabbladInMenu(pg.view, email));
 }

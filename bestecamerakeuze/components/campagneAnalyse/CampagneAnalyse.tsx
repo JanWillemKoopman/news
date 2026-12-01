@@ -1634,9 +1634,6 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           <p className="text-sm text-ink-muted">
             Er zijn nog geen campagne-analyses. Maak er een aan met de plusknop rechtsonder.
           </p>
-          <a href="/?tab=marketing-analyse" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
-            Naar Marketing analyse
-          </a>
           {nieuw}
         </div>
       </div>

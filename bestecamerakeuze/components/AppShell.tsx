@@ -13,7 +13,7 @@ import { IconMenu, IconPlus } from "@/components/icons";
 import { ActieveWeergaveProvider } from "@/lib/kanalen/actieveWeergave";
 import { wisUrlStand } from "@/lib/kanalen/urlstand";
 import { useTeamData } from "@/lib/teamData";
-import { magTabbladZien } from "@/lib/beperkteTabbladen";
+import { magTabbladOpenen, magTabbladZien } from "@/lib/beperkteTabbladen";
 import { interneUrl, luisterNaarNavigatie, navigeerIntern, vervangZoek } from "@/lib/interneNavigatie";
 import { haalAnalyseVooraf } from "@/lib/marketingAnalyse/cache";
 
@@ -110,7 +110,7 @@ const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
       "Full-funnel analyses per campagne: van kosten en bereik tot bezoek, gedrag en leads. Gemaakt door Claude Code, met elke versie bewaard.",
   },
   "campagne-analyse": {
-    title: "Campagne analyse",
+    title: "AI analyses",
     subtitle:
       "Alle campagne-analyses naast elkaar: uitgaven, bereik, leads en doel in één oogopslag. Klik op een campagne voor de volledige analyse.",
   },
@@ -301,10 +301,12 @@ export default function AppShell({
     function uitUrl() {
       const params = new URLSearchParams(window.location.search);
       const gevraagd = params.get("tab");
-      // Een tabblad dat alleen de eigenaar ziet (Leads, Landingspagina), opent via de URL ook
-      // niet voor een ander: dan blijft de startpagina staan.
+      // Een tabblad dat alleen de eigenaar ziet (Instellingen, de lijst Rapportages), opent via de URL
+      // ook niet voor een ander: dan blijft de startpagina staan. Een analyse in Rapportages wel.
       const view: DashboardView =
-        gevraagd && gevraagd in TITLES && magTabbladZien(gevraagd, gebruikerEmail) ? (gevraagd as DashboardView) : STARTPAGINA;
+        gevraagd && gevraagd in TITLES && magTabbladOpenen(gevraagd, gebruikerEmail, params)
+          ? (gevraagd as DashboardView)
+          : STARTPAGINA;
       setActief(view);
       setBezocht((eerder) => (eerder.has(view) ? eerder : new Set(eerder).add(view)));
       // Meteen, in dezelfde render als het tabblad: anders staat de kop "Rapportages" er heel even

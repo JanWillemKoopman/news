@@ -865,10 +865,6 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
             campagne={geopend}
             opzet={opzetPerId.get(geopend.opzetId) ?? null}
             isEigenaar={isEigenaar}
-            onTerug={() => {
-              open(null);
-              laad();
-            }}
             onBewerk={() => setZijbalk({ campagne: geopend })}
             onCampagneBijgewerkt={bijgewerkt}
           />
@@ -981,7 +977,8 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
           }}
           onVerwijderd={(id) => {
             setCampagnes((lijst) => lijst?.filter((x) => x.id !== id) ?? lijst);
-            if (openId === id) open(null);
+            // Was dit de open analyse, dan naar Campagne analyse, nooit naar de lijst Rapportages (alleen de eigenaar).
+            if (openId === id) navigeerIntern("/");
           }}
         />
       )}
