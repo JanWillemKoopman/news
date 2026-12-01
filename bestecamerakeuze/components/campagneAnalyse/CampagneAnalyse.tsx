@@ -21,6 +21,7 @@ import CampagneZijbalk from "@/components/marketingAnalyse/CampagneZijbalk";
 import VoorstellenBalk from "@/components/marketingAnalyse/VoorstellenBalk";
 import { toonMelding } from "@/lib/meldingen";
 import HoverKaart from "@/components/campagneAnalyse/HoverKaart";
+import RapportBlokken from "@/components/campagneAnalyse/RapportBlokken";
 import {
   analyseDatumLabel,
   kaartBezoekers,
@@ -1612,6 +1613,11 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
     return (
       <div className="flex flex-col gap-5">
         <div className="h-[86px] rounded-panel border border-line bg-card" />
+        <div className="grid grid-cols-5 gap-4">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="h-[132px] rounded-card border border-line bg-card" />
+          ))}
+        </div>
         <div className="rounded-panel border border-line bg-card">
           <SkeletTabel rijen={5} kolommen={4} />
         </div>
@@ -1623,6 +1629,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
     return (
       <div className="flex flex-col gap-5">
         {balk}
+        <RapportBlokken regels={regels} opzetten={opzetten} />
         <div className="rounded-panel border border-line bg-card px-5 py-6 shadow-subtle">
           <p className="text-sm text-ink-muted">
             Er zijn nog geen campagne-analyses. Maak er een aan met de plusknop rechtsonder.
@@ -1718,6 +1725,9 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           <OnlineSchakelaar waarde={onlineFilter} onChange={setOnlineFilter} aantallen={aantallen} />
         </FilterBar>
       )}
+
+      {/* De maatwerk rapportages (1 december 2026): vijf blokken, los van de filters. */}
+      <RapportBlokken regels={regels} opzetten={opzetten} />
 
       <section className="kaart-accent overflow-hidden rounded-panel border border-line bg-card shadow-card vdu:rounded-card">
         {kolommen.length === 0 ? (
