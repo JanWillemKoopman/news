@@ -13,6 +13,7 @@ import {
   IconChevronUpDown,
   IconKolomKeuze,
   IconPlus,
+  IconSettings,
   IconWeergaveHorizontaal,
   IconWeergaveVerticaal,
 } from "@/components/icons";
@@ -95,6 +96,7 @@ import { SkeletTabel } from "@/components/Skelet";
 import { navigeerIntern } from "@/lib/interneNavigatie";
 import {
   haal,
+  vergeet,
   haalAnalysesVoorafNaElkaar,
   KORT,
   OVERZICHT_URL,
@@ -444,6 +446,24 @@ function SignaalCel({ k }: { k: Kolom }) {
       {regel("+", plus, "text-positive")}
       {regel("−", min, "text-negative")}
     </div>
+  );
+}
+
+/**
+ * Het tandwieltje rechts van Bekijk resultaten: opent de briefing (doel, budget, looptijd …) in de
+ * zijbalk om aan te passen, dezelfde als het potlood op Marketing analyse.
+ */
+function BriefingKnop({ k, onBewerk }: { k: Kolom; onBewerk: (c: MaCampagne) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onBewerk(k.c)}
+      data-tip="Briefing bewerken"
+      aria-label={`Briefing van ${k.c.naam} bewerken`}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-line-soft hover:text-ink"
+    >
+      <IconSettings className="h-[18px] w-[18px]" />
+    </button>
   );
 }
 
@@ -1318,6 +1338,8 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const [voorstellen, setVoorstellen] = useState<Voorstellen | null>(null);
   const [voorstelBezig, setVoorstelBezig] = useState<Set<string>>(new Set());
   const [voorstel, setVoorstel] = useState<MaVoorstel | null>(null);
+  // Het tandwieltje per rij: de briefing van een bestaande campagne aanpassen.
+  const [bewerk, setBewerk] = useState<MaCampagne | null>(null);
   // Ontwerp 2 "Uitschuiflabel": rond in rust, schuift bij hover open tot een pil met tekst. Bij het
   // laden laat hij zijn tekst één keer even zien, zodat duidelijk is waar de knop voor is.
   const [labelPiek, setLabelPiek] = useState(false);
@@ -1484,6 +1506,29 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
         />
       )}
     </>
+  );
+
+  const briefing = bewerk && (
+    <CampagneZijbalk
+      key={bewerk.id}
+      campagne={bewerk}
+      voorstel={null}
+      opzetten={opzetten}
+      bedrijven={bedrijven}
+      isEigenaar={isEigenaar}
+      onClose={() => setBewerk(null)}
+      onOpgeslagen={(c) => {
+        // De cijfers in de rij (doel, budget, looptijd) komen uit de briefing: meteen bijwerken, en het
+        // bewaarde overzicht weggooien zodat Marketing analyse en de resultaten niet de oude briefing tonen.
+        setRegels((lijst) => lijst?.map((x) => (x.id === c.id ? { ...x, ...c } : x)) ?? lijst);
+        vergeet(OVERZICHT_URL);
+      }}
+      onVerwijderd={(id) => {
+        setRegels((lijst) => lijst?.filter((x) => x.id !== id) ?? lijst);
+        vergeet(OVERZICHT_URL);
+        setBewerk(null);
+      }}
+    />
   );
 
   const balk = voorstellen && (
@@ -1815,7 +1860,10 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                         <SignaalCel k={k} />
                       </td>
                       <td className={`border-l border-line-soft px-4 py-[18px] text-right align-middle ${laatste} ${licht(k)}`}>
-                        <ResultatenKnop k={k} />
+                        <div className="flex items-center justify-end gap-1">
+                          <ResultatenKnop k={k} />
+                          <BriefingKnop k={k} onBewerk={setBewerk} />
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1920,6 +1968,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
         )}
       </section>
       {nieuw}
+      {briefing}
     </div>
   );
 }
