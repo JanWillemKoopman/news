@@ -727,6 +727,31 @@ body {
   animation: laadauto-weg 0.35s linear infinite;
 }
 
+/* Wisselende laadtekst onder het autootje (app/loading.tsx): vijf regels op dezelfde plek, elk
+   1,6 s in beeld (20% van de cyclus van 8 s), met een cross-fade en een paar pixels omhoog
+   schuiven. De vertraging per regel staat inline (i × 1,6 s). Pas je het aantal merken of de
+   stap aan, pas dan ook de duur hieronder en de percentages aan. */
+@keyframes laadtekst {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  4%,
+  18% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  22%,
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+.laadtekst > span {
+  opacity: 0;
+  animation: laadtekst 8s cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .laadbalk > span {
     animation: none;
@@ -736,6 +761,23 @@ body {
   .laadauto-wiel,
   .laadauto-weg {
     animation: none;
+  }
+  /* Bij minder beweging blijft het een rustige fade, zonder verschuiven. */
+  .laadtekst > span {
+    animation-name: laadtekst-stil;
+  }
+}
+@keyframes laadtekst-stil {
+  0% {
+    opacity: 0;
+  }
+  4%,
+  18% {
+    opacity: 1;
+  }
+  22%,
+  100% {
+    opacity: 0;
   }
 }
 
