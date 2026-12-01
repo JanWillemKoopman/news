@@ -3,7 +3,6 @@ import { magTabbladZien } from "@/lib/beperkteTabbladen";
 import {
   IconAdHeart,
   IconBrain,
-  IconCalendarRange,
   IconChartBar,
   IconColumns,
   IconCoin,
@@ -38,8 +37,11 @@ export type NavGroep = {
  * anders. Volgorde = volgorde in de sidebar.
  *
  * - **AI analyses** staat bovenaan en is als enige groep standaard uitgeklapt
- *   (`STANDAARD_OPEN` in `Sidebar.tsx`): Campagne analyse, Campagne timeline en Rapportages,
- *   als gewone links. Campagnes, Tijdlijn en Campagnebeheer zijn verborgen. De overige
+ *   (`STANDAARD_OPEN` in `Sidebar.tsx`): Campagne analyse en Rapportages, als gewone links.
+ *   Campagne timeline staat sinds 1 december 2026 niet meer hier: die bereik je met de
+ *   schakelaar Overzicht / Timeline rechtsboven op Campagne analyse (`CampagneWeergaveSwitch`),
+ *   en Campagne analyse blijft in de sidebar gemarkeerd zolang de timeline open is
+ *   (`actieveNavView`). Campagnes, Tijdlijn en Campagnebeheer zijn verborgen. De overige
  *   groepen zijn standaard ingeklapt.
  * - **KPI's 2027**: de targets per GA4-website, per Syntec-bron en per social-account. KPI's 2026
  *   (`kpi-overzicht`) is er in november 2026 op verzoek uit gehaald en staat verborgen.
@@ -60,7 +62,6 @@ export const NAV_GROEPEN: NavGroep[] = [
     icon: <IconBrain />,
     paginas: [
       { view: "campagne-analyse", label: "Campagne analyse", icon: <IconColumns /> },
-      { view: "campagne-timeline", label: "Campagne timeline", icon: <IconCalendarRange /> },
       { view: "marketing-analyse", label: "Rapportages", icon: <IconChartBar /> },
     ],
   },
@@ -100,6 +101,14 @@ export const NAV_GROEPEN: NavGroep[] = [
     ],
   },
 ];
+
+/**
+ * Welk sidebaritem gemarkeerd staat. Campagne timeline staat niet in de sidebar maar is de andere
+ * kant van Campagne analyse (schakelaar rechtsboven), dus dan blijft Campagne analyse gemarkeerd.
+ */
+export function actieveNavView(actief: DashboardView): DashboardView {
+  return actief === "campagne-timeline" ? "campagne-analyse" : actief;
+}
 
 /** De pagina's uit een groep die deze gebruiker mag zien — voor de sidebar. */
 export function zichtbarePaginas(groep: NavGroep, email: string | null): NavPagina[] {

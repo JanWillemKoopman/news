@@ -11,6 +11,7 @@ import {
 } from "@/components/icons";
 import {
   NAV_GROEPEN,
+  actieveNavView,
   zichtbarePaginas,
   type NavGroep,
   type NavGroepId,
@@ -267,7 +268,7 @@ function InklapGroep({
               key={pg.view}
               icon={pg.icon}
               label={pg.label}
-              active={actief === pg.view}
+              active={actieveNavView(actief) === pg.view}
               onClick={() => onNavigate(pg.view)}
             />
           ))}
