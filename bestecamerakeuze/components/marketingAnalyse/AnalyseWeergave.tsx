@@ -29,7 +29,6 @@ type Props = {
   /** De analyse opzet van deze campagne (null zolang de opzetten laden). */
   opzet: MaOpzet | null;
   isEigenaar: boolean;
-  onTerug: () => void;
   onBewerk: () => void;
   onCampagneBijgewerkt: (c: MaCampagne) => void;
   /** Beheeracties van de pagina (Beheer, E-mailinstellingen), rechts in de kruimelrij. */
@@ -56,7 +55,7 @@ function zetTabInUrl(sleutel: string | null) {
  * navigatie, rechts de open stap. De pagina opent op de samenvatting met de conclusie, de
  * voortgang en wat nu te doen; elke stap heeft dezelfde opbouw (`StapPagina`).
  */
-export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, onBewerk, onCampagneBijgewerkt, acties }: Props) {
+export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onBewerk, onCampagneBijgewerkt, acties }: Props) {
   // Wat al vooraf is opgehaald (hover op Campagne analyse, of rustig na het laden daarvan) staat meteen in
   // beeld; zie lib/marketingAnalyse/cache.ts.
   const [versies, setVersies] = useState<MaVersie[] | null>(() => bewaard<VersiesAntwoord>(versiesUrl(campagne.id))?.versies ?? null);
@@ -197,15 +196,14 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
         {/* Rij 1: waar je bent (links) en de beheeracties van de pagina (rechts). */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Kruimelpad" className="flex items-center gap-2 text-sm">
+            {/* Naar Campagne analyse (de startpagina), nooit naar de lijst Rapportages (1 december 2026, op
+                verzoek): die is alleen voor de eigenaar. Zelfde weg als de pijl "terug" hieronder. */}
             <button
               type="button"
-              onClick={() => {
-                zetTabInUrl(null);
-                onTerug();
-              }}
+              onClick={() => terugOf("/")}
               className="text-ink-muted transition-colors hover:text-ink"
             >
-              Marketing analyse
+              AI analyses
             </button>
             <span aria-hidden="true" className="text-ink-faint">
               /
@@ -366,7 +364,7 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
               // Zonder herladen: terug in de geschiedenis als je van Campagne analyse kwam (dan staat de
               // pagina weer waar je was), anders naar Campagne analyse.
               onClick={() => terugOf("/")}
-              aria-label="Terug naar Campagne analyse"
+              aria-label="Terug naar AI analyses"
               className="flex h-10 items-center gap-2 rounded-full px-3 text-base font-semibold text-brand transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface"
             >
               <IconArrowLeft className="h-6 w-6" />

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import GebruikersMenu from "@/components/GebruikersMenu";
 import NavigationItem from "@/components/NavigationItem";
-import { magTabbladZien } from "@/lib/beperkteTabbladen";
+import { magTabbladInMenu } from "@/lib/beperkteTabbladen";
 import {
   IconBrain,
   IconChevronDown,
@@ -86,7 +86,7 @@ export default function Sidebar({
   // Wie welk tabblad ziet staat in `lib/beperkteTabbladen.ts`: Scores, Kennis en acties,
   // Budget beheer, Koppeltabel en Kosten niemand; Leads, Landingspagina en Instellingen
   // alleen de eigenaar.
-  const zie = (view: DashboardView) => magTabbladZien(view, gebruikerEmail);
+  const zie = (view: DashboardView) => magTabbladInMenu(view, gebruikerEmail);
 
   // Welke groepen zijn uitgeklapt? Standaard alleen AI analyses. Kom je via
   // een link (`?tab=…`) op een pagina uit een ingeklapte groep, dan klapt die groep open,
@@ -126,7 +126,7 @@ export default function Sidebar({
         <button
           type="button"
           onClick={() => onNavigate(STARTPAGINA)}
-          aria-label="Naar Campagne analyse"
+          aria-label="Naar AI analyses"
                     className="flex h-9 w-full items-center justify-center text-center"
         >
           {/* Ingeklapt staat er alleen de letter "M" als logo (op verzoek); bij uitklappen

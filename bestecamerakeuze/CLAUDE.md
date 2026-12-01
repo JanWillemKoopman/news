@@ -65,7 +65,11 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   Kennis en acties, Budget beheer, Koppeltabel, Kosten, Landingspagina, KPI's 2026 en (sinds 30 november
   2026) Campagnes, Tijdlijn en Campagnebeheer — de code
   staat er nog, terugzetten is ze uit `VERBORGEN_TABBLADEN` halen. **Alleen voor de eigenaar**
-  (zijn twee accounts): Instellingen. **Online leads** (view `leads`, eerst "Leads" en alleen voor de
+  (zijn twee accounts): Instellingen. **Rapportages** (view `marketing-analyse`) staat sinds 1 december 2026 alleen voor
+  de eigenaar in de sidebar en alleen hij opent de lijst (`OVERZICHT_ALLEEN_EIGENAAR`, `magTabbladInMenu`,
+  `magTabbladOpenen`); de resultatenpagina's in dat tabblad (`&analyse=…`, ook HRM en E-mail) blijven voor iedereen.
+  Een gebruiker komt nooit op de lijst: het kruimelpad en de pijl "terug" op elke resultatenpagina (ook rapportages)
+  gaan naar Campagne analyse (`terugOf("/")`), net als het verwijderen van de open analyse. **Online leads** (view `leads`, eerst "Leads" en alleen voor de
   eigenaar) is sinds eind november 2026 voor iedereen; alleen de knop Kostenverdeling en
   `/api/leads/kanaalkosten` blijven voor de eigenaar. Toegepast in de sidebar en het profielmenu, in
   `AppShell` (`?tab=…` opent een verborgen tabblad niet, en de weekwinnaar-pop-up van
@@ -74,6 +78,10 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   het standaardwachtwoord in. Waar hieronder nog over Scores, Kennis en acties, Budget
   beheer, Koppeltabel of Kosten staat, gaat dat over tabbladen die nu niet in beeld zijn.
   "KPI overzicht" heet sindsdien **KPI's 2026** (view blijft `kpi-overzicht`).
+- **De pagina Campagne analyse heet sinds 1 december 2026 "AI analyses"** (op verzoek): sidebar, paginatitel
+  (`TITLES`), kruimelpad en terugknop. De view blijft `campagne-analyse`, de sidebargroep heet ook AI analyses, en de
+  opzet (soort analyse) "Campagne analyse" in Marketing analyse en de skill heet gewoon nog zo. Waar hieronder
+  "Campagne analyse" als pagina staat, is dit de pagina.
 - **Page header**: paginatitel + korte subtitel links; rechts contextuele status (bv.
   "N campagnes live", "Laatst bijgewerkt HH:MM") en een subtiele update-actie — geen
   grote primaire knop voor een routinehandeling.

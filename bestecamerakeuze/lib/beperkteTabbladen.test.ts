@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { magBeperkteTabbladenZien, magTabbladZien } from "@/lib/beperkteTabbladen";
+import { magBeperkteTabbladenZien, magTabbladInMenu, magTabbladOpenen, magTabbladZien } from "@/lib/beperkteTabbladen";
 import { VERGRENDELDE_EMAILS } from "@/lib/gebruikersbeheer";
 
 const EIGENAAR = ["koopman.janwillem@gmail.com", "JKoopman@Udenhout.nl"];
@@ -27,4 +27,22 @@ test("de rest voor iedereen", () => {
 
 test("dezelfde accounts als de beheerders", () => {
   for (const email of VERGRENDELDE_EMAILS) assert.equal(magBeperkteTabbladenZien(email), true, email);
+});
+
+test("Rapportages: alleen de eigenaar in het menu en op de lijst, een analyse erin voor iedereen", () => {
+  for (const email of EIGENAAR) {
+    assert.equal(magTabbladInMenu("marketing-analyse", email), true, String(email));
+    assert.equal(magTabbladOpenen("marketing-analyse", email, "?tab=marketing-analyse"), true, String(email));
+  }
+  for (const email of ANDEREN) {
+    assert.equal(magTabbladInMenu("marketing-analyse", email), false, String(email));
+    assert.equal(magTabbladOpenen("marketing-analyse", email, "?tab=marketing-analyse"), false, String(email));
+    assert.equal(magTabbladOpenen("marketing-analyse", email, "?tab=marketing-analyse&analyse=abc"), true, String(email));
+    // Het paneel moet er zijn, anders opent geen enkele resultatenpagina.
+    assert.equal(magTabbladZien("marketing-analyse", email), true, String(email));
+  }
+  // Andere tabbladen: menu en openen volgen gewoon magTabbladZien.
+  assert.equal(magTabbladInMenu("campagne-timeline", "collega@udenhout.nl"), true);
+  assert.equal(magTabbladOpenen("instellingen", "collega@udenhout.nl", "?analyse=x"), false);
+  assert.equal(magTabbladOpenen("scores", EIGENAAR[0], ""), false);
 });
