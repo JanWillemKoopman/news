@@ -9,6 +9,7 @@ import TooltipLaag from "@/components/TooltipLaag";
 import NieuweCampagneKnop from "@/components/NieuweCampagneKnop";
 import NieuwBerichtZijbalk from "@/components/kennisacties/NieuwBerichtZijbalk";
 import WeekwinnaarPopup from "@/components/scores/WeekwinnaarPopup";
+import CampagneWeergaveSwitch, { isCampagneWeergave } from "@/components/campagneAnalyse/CampagneWeergaveSwitch";
 import { IconMenu, IconPlus } from "@/components/icons";
 import { ActieveWeergaveProvider } from "@/lib/kanalen/actieveWeergave";
 import { wisUrlStand } from "@/lib/kanalen/urlstand";
@@ -410,6 +411,14 @@ export default function AppShell({
       >
         <IconMenu className="h-6 w-6" />
       </button>
+
+      {/* Rechtsboven op Campagne analyse en Campagne timeline: de schakelaar tussen die twee
+          (1 december 2026, op verzoek). Eén keer hier, zodat hij bij het wisselen blijft staan. */}
+      {isCampagneWeergave(actief) && (
+        <div className="fixed right-16 top-4 z-30">
+          <CampagneWeergaveSwitch actief={actief} onKies={navigeer} />
+        </div>
+      )}
 
       {menuOpen && (
         <div

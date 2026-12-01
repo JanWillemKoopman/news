@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import FilterBar from "@/components/FilterBar";
 import FilterSelect from "@/components/FilterSelect";
 import Inlogprompt from "@/components/Inlogprompt";
@@ -531,7 +532,9 @@ function AnalyseLinks({ k, actief, onderElkaar = false }: { k: Kolom; actief: bo
 }
 
 /**
- * De knop Kolommen (links naast Verticaal / Horizontaal): een lijstje met vinkjes per groep, om
+ * De knop Kolommen (sinds 1 december 2026 rechtsboven in de tabel, in de kop van de kolom met
+ * "Bekijk resultaten"; rechtsboven in het scherm staat nu de schakelaar Overzicht / Timeline):
+ * een lijstje met vinkjes per groep, om
  * kolommen (in Verticaal: rijen) te tonen of te verbergen. Elke kolom kan uit; de campagnekolom
  * staat er niet in en blijft altijd staan.
  */
@@ -546,19 +549,34 @@ function KolomKiezer({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const lijstRef = useRef<HTMLDivElement>(null);
+  // De knop staat in de tabelkop, en de tabel knipt af (overflow): de lijst gaat daarom via een
+  // portal naar <body>, vast onder de knop, rechts uitgelijnd.
+  const [plek, setPlek] = useState<{ top: number; right: number } | null>(null);
   useEffect(() => {
     if (!open) return;
+    const zet = () => {
+      const r = ref.current?.getBoundingClientRect();
+      if (r) setPlek({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+    };
+    zet();
     const klik = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const doel = e.target as Node;
+      if (ref.current?.contains(doel) || lijstRef.current?.contains(doel)) return;
+      setOpen(false);
     };
     const toets = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("mousedown", klik);
     document.addEventListener("keydown", toets);
+    window.addEventListener("scroll", zet, true);
+    window.addEventListener("resize", zet);
     return () => {
       document.removeEventListener("mousedown", klik);
       document.removeEventListener("keydown", toets);
+      window.removeEventListener("scroll", zet, true);
+      window.removeEventListener("resize", zet);
     };
   }, [open]);
 
@@ -568,7 +586,7 @@ function KolomKiezer({
   const afwijkend = Object.keys(keuzes).length > 0;
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative inline-flex">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -585,11 +603,13 @@ function KolomKiezer({
           {aantal}/{alle.length}
         </span>
       </button>
-      {open && (
+      {open && plek && createPortal(
         <div
+          ref={lijstRef}
           role="group"
           aria-label="Kolommen tonen of verbergen"
-          className="absolute right-0 top-full mt-2 max-h-[min(70vh,560px)] w-[280px] overflow-y-auto rounded-card border border-line bg-card p-2 shadow-dropdown"
+          style={{ top: plek.top, right: plek.right }}
+          className="fixed z-50 max-h-[min(70vh,560px)] w-[280px] overflow-y-auto rounded-card border border-line bg-card p-2 text-left font-normal shadow-dropdown"
         >
           {groepen.map((g) => (
             <fieldset key={g.titel} className="px-1 pb-1 pt-2 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-line-soft">
@@ -628,7 +648,8 @@ function KolomKiezer({
               Standaard herstellen
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
@@ -1685,14 +1706,18 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   const rijvolgorde =
     sorteerRij?.waarde && sortering ? sorteerOpWaarde(kolommen, sorteerRij.waarde, sortering.richting) : kolommen;
   const metriekAantal = groepen.reduce((n, g) => n + g.rijen.length, 0);
+  const tabelKnoppen = (
+    <div className="flex items-center justify-end gap-2">
+      {WEERGAVE_KEUZE_ZICHTBAAR && <WeergaveSchakelaar waarde={weergave} onChange={kiesWeergave} />}
+      <KolomKiezer groepen={beschikbaar} keuzes={kolomKeuzes} onChange={kiesKolommen} />
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Rechtsboven, links naast het oogje: de knop Kolommen en de schakelaar Verticaal / Horizontaal. */}
-      <div className="fixed right-16 top-4 z-50 flex items-start gap-2">
-        <KolomKiezer groepen={beschikbaar} keuzes={kolomKeuzes} onChange={kiesKolommen} />
-        {WEERGAVE_KEUZE_ZICHTBAAR && <WeergaveSchakelaar waarde={weergave} onChange={kiesWeergave} />}
-      </div>
+      {/* De knop Kolommen (en, als die zichtbaar is, Verticaal / Horizontaal) staat sinds 1 december 2026
+          rechtsboven in de tabel zelf; rechtsboven in het scherm staat de schakelaar Overzicht / Timeline
+          (`CampagneWeergaveSwitch`, in AppShell). */}
       {/* De balk "Voorgestelde campagne analyses" en de filters zijn één balk (30 november 2026): links de
           voorstellen, uit te klappen, rechts de filters. Zonder voorstellen blijven alleen de filters over. */}
       {metVoorstellen ? (
@@ -1784,8 +1809,13 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                   >
                     Signaal
                   </th>
-                  <th rowSpan={2} className="border-b border-l border-line border-l-line-soft" style={{ width: ACTIES_KOLOM }}>
+                  <th
+                    rowSpan={2}
+                    className="border-b border-l border-line border-l-line-soft px-3 py-3 text-right align-middle font-normal"
+                    style={{ width: ACTIES_KOLOM }}
+                  >
                     <span className="sr-only">Resultaten</span>
+                    {tabelKnoppen}
                   </th>
                 </tr>
                 <tr>
@@ -1900,6 +1930,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                     className="label-theme sticky left-0 z-20 border-b border-r border-line bg-card px-5 py-5 align-top text-label text-ink-faint"
                   >
                     Campagne
+                    <div className="mt-3">{tabelKnoppen}</div>
                   </th>
                   {kolommen.map((k) => (
                     <th

@@ -45,7 +45,9 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   acties** — wat het team zelf vastlegt komt vóór de cijfers, en de stand komt vóór de
   inhoud omdat de weekstand de aanleiding is om iets vast te leggen. **Sinds 30 november 2026 (op
   verzoek, "veel cleaner")** staat bovenaan de groep **AI analyses**, als enige standaard uitgeklapt
-  (`STANDAARD_OPEN` in `Sidebar.tsx`), met gewone links: Campagne analyse, Campagne timeline en Rapportages.
+  (`STANDAARD_OPEN` in `Sidebar.tsx`), met gewone links: Campagne analyse en Rapportages. **Campagne timeline staat sinds
+  1 december 2026 niet meer in de sidebar** (op verzoek): je bereikt hem met de schakelaar Overzicht / Timeline
+  rechtsboven op Campagne analyse, zie "Campagne analyse, schakelaar en Kolommen".
   Er zijn geen tegels of illustraties meer in de sidebar. Campagnes, Tijdlijn en Campagnebeheer staan **niet in de sidebar** en zijn
   sinds 30 november 2026 verborgen (zie "Geen startscherm"). Daaronder de groepen **KPI's 2027**,
   **Kanalen** en **Tools**, **standaard ingeklapt**: het kopje is een knop met een pijltje
@@ -310,7 +312,7 @@ Kleine dingen die het geheel professioneler maken. Gebruik ze bij nieuwe UI:
 `components/instellingen/VormgevingKeuze.tsx`) en niet meer als oogje rechtsboven (`ThemeSwitcher` is
 verwijderd, ook van het inlogscherm). Let op: Instellingen is alleen voor de twee accounts van de eigenaar
 (`BEPERKTE_TABBLADEN`), dus collega's kunnen hun vormgeving niet meer wisselen en houden wat ze hadden (de
-standaard VDU V2 of een eerder gekozen theme). De andere vaste knoppen rechtsboven (Kolommen, lampje, i-knop)
+standaard VDU V2 of een eerder gekozen theme). De andere vaste knoppen rechtsboven (lampje, i-knop; Kolommen staat sinds 1 december 2026 in de tabel)
 bleven op hun plek (`right-16`, op de rand van de inhoud). Het theme zet de vormgeving van het hele dashboard om: VDU V2 (de standaard), de huisstijl van
 Udenhout, of die van Volkswagen, Audi, Škoda, SEAT, CUPRA, Porsche, Pink Porsche of Bentley.
 
@@ -377,6 +379,16 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     laatste volle kwartaal ervoor. Zonder analyse staat er "Binnenkort beschikbaar" in fel oranje (`text-orange`, op
     verzoek; een bewuste uitzondering op oranje als één accent) en is het blok geen link; zodra de rapportage voor het
     eerst gemaakt is, linkt het vanzelf. Rechtsonder een groot lijnicoon op 7% dekking. Los van de filters.
+- **Campagne analyse, schakelaar en Kolommen** (1 december 2026, op verzoek):
+  - **Rechtsboven op Campagne analyse én Campagne timeline staat een schakelaar Overzicht / Timeline**
+    (`components/campagneAnalyse/CampagneWeergaveSwitch.tsx`), op dezelfde vaste plek (`right-16 top-4`). Hij staat
+    één keer in `AppShell` (zichtbaar als `isCampagneWeergave(actief)`), zodat het bolletje bij het wisselen
+    meeschuift; wisselen gaat via `navigeer`, net als de sidebar. Campagne timeline staat daarom niet meer in
+    `NAV_GROEPEN`; zolang hij open is, blijft Campagne analyse in de sidebar gemarkeerd (`actieveNavView` in
+    `navigatie.tsx`). `?tab=campagne-timeline` werkt gewoon.
+  - **De knop Kolommen staat rechtsboven in de tabel**, in de kop van de kolom met "Bekijk resultaten" (in
+    Verticaal onder "Campagne"). De tabel knipt af (overflow), dus het lijstje gaat via een portal naar `<body>`
+    en staat vast onder de knop (`KolomKiezer`).
 - **De resultatenpagina van een Campagne analyse** (30 november 2026, op verzoek; rapportages en het Maandrapport
   zijn niet veranderd): de kop met kruimelpad, versiekeuze, Briefing, Volgers, bewerken, het menu en de
   E-mailinstellingen is weg (`verbergKop` in `AnalyseWeergave.tsx`; de techniek staat er nog, en zonder analyse blijft de
