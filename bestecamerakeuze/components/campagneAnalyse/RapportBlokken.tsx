@@ -38,7 +38,7 @@ export default function RapportBlokken({
               </>
             ) : (
               // Op verzoek in fel oranje (de merkkleur, niet orange-dark), ook al is oranje elders één accent.
-              <span className="relative mt-1 text-sm font-semibold text-orange">Binnenkort beschikbaar</span>
+              <span className="relative mt-1 text-sm text-orange">Binnenkort beschikbaar</span>
             )}
           </>
         );
@@ -88,7 +88,7 @@ function Illustratie({ soort }: { soort: RapportIcoon }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="pointer-events-none absolute -bottom-4 -right-3 -top-4 h-[calc(100%+2rem)] w-full text-ink opacity-[0.45] transition-opacity duration-[var(--duur)] ease-merk group-hover:opacity-[0.6] [&_*]:[vector-effect:non-scaling-stroke]"
+      className="pointer-events-none absolute -right-3 top-1/2 h-[calc(150%+3rem)] w-[150%] -translate-y-1/2 text-ink opacity-[0.45] transition-opacity duration-[var(--duur)] ease-merk group-hover:opacity-[0.6] [&_*]:[vector-effect:non-scaling-stroke]"
     >
       {soort === "kwartaal" && <Kwartaal />}
       {soort === "maand" && <Maand />}

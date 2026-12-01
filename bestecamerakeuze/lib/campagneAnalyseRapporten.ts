@@ -26,6 +26,8 @@ export interface RapportBlok {
   periode: RapportPeriode;
   /** Hoort een opzet (op naam) bij dit blok? */
   hoortBij: (opzetNaam: string) => boolean;
+  /** Altijd "Binnenkort beschikbaar" en geen link, ook als er al een analyse is. */
+  binnenkort?: boolean;
 }
 
 const schoon = (naam: string) => naam.trim().toLocaleLowerCase("nl");
@@ -35,7 +37,9 @@ export const RAPPORT_BLOKKEN: readonly RapportBlok[] = [
   { sleutel: "kwartaal", titel: "Kwartaal analyse", icoon: "kwartaal", periode: "kwartaal", hoortBij: precies("VDU kwartaalrapportage") },
   { sleutel: "maand", titel: "Maand analyse", icoon: "maand", periode: "maand", hoortBij: precies("VDU maandrapportage") },
   { sleutel: "hrm", titel: "HRM", icoon: "hrm", periode: "tot-en-met-maand", hoortBij: precies("HRM campagne") },
-  { sleutel: "email", titel: "E-mail", icoon: "email", periode: "maand", hoortBij: precies("E-mail VDU") },
+  { sleutel: "email", titel: "E-mail", icoon: "email", periode: "maand", hoortBij: precies("E-mail VDU"), binnenkort: true },
+  // E-mail: op verzoek (1 december 2026) nog "Binnenkort beschikbaar" en geen link naar E-mail VDU. Haal
+  // `binnenkort` weg om het blok weer naar die rapportage te laten linken.
   // De opzet bestaat nog niet; elke naam met het woord SEO of GEO telt.
   { sleutel: "seo-geo", titel: "SEO/GEO", icoon: "seo", periode: "maand", hoortBij: (naam) => /\b(seo|geo)\b/i.test(naam) },
 ];
@@ -92,6 +96,7 @@ export interface RapportBlokStand extends RapportBlok {
 /** Per blok de meest recent geanalyseerde campagne van zijn opzet(ten), met het periodelabel. */
 export function rapportBlokken(regels: readonly Regel[], opzetten: readonly Opzet[]): RapportBlokStand[] {
   return RAPPORT_BLOKKEN.map((blok) => {
+    if (blok.binnenkort) return { ...blok, campagneId: null, label: null };
     const ids = new Set(opzetten.filter((o) => blok.hoortBij(o.naam)).map((o) => o.id));
     let beste: { id: string; op: string } | null = null;
     for (const r of regels) {
