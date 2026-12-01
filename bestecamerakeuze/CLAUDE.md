@@ -415,6 +415,28 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   kanaal. Een kaartje zonder iets te vertellen krijgt geen hover. Meer benchmarks komen er alleen als de analyse ze meelevert
   (`kerncijfer.benchmark` in de skill).
 - **Hover bij scorekaartjes, tweede ronde (30 november 2026, op verzoek)**: de toelichting staat niet meer op het kaartje (alleen label, cijfer, verschil en oordeel) maar in de hover ("Wat telt mee"), en de hover staat nu op **alle** kerncijferkaartjes van de resultaatpagina's, ook in `KerncijferRij` (rapportages en oudere analyses). Daarbij komt een **uitsplitsing** (staafjes met aandeel, bijvoorbeeld sessies per kanaal) en een **weekverloop**, uit `lib/marketingAnalyse/cijferUitsplitsing.ts` (getest): eerst `kerncijfer.uitsplitsing` van de analyse zelf, anders een dataset-metric van dezelfde stap met dezelfde naam, gesplitst per kanaal, platform, bedrijf of campagne (nooit per week), of een grafiek met dezelfde naam verdeeld over zijn reeksen. De stap geeft zijn data door via `StapBronProvider` (`CijferInfo.tsx`). Zonder passende data blijft het bij toelichting, oordeel en vergelijking. Wil je een bepaalde verdeling zeker tonen, laat de analyse hem meegeven in `uitsplitsing`; de skill kan dat per kerncijfer vragen.
+- **De resultatenpagina van een rapportage** (HRM campagne, E-mail VDU; 1 december 2026, op verzoek: "precies dit redesign"):
+  dezelfde opmaak als de resultatenpagina van een Campagne analyse. De kop (kruimelpad, versiekeuze, Briefing, Volgers, bewerken,
+  E-mailinstellingen) is weg (`verbergKop`); de pijl "terug" gaat naar de lijst Rapportages. Alleen het Maandrapport (formaat 4)
+  houdt zijn kop en eigen weergave. De samenvatting is `RapportageSamenvatting.tsx` en de stappen zijn `CampagneStap` (de oude
+  `SamenvattingPagina` en `StapPagina` worden voor formaat 3 niet meer gebruikt; `useAfgevinkt` staat nog in `SamenvattingPagina`).
+  De gedeelde bouwstenen (kop met oranje streepje, navy conclusieblok, scorekaartje met mini grafiekje, filterknop "Kaartjes",
+  staafgrafiek met twee schalen, goed/beter, Verbeteren en aanpassen) staan in `samenvattingOnderdelen.tsx` en worden ook door
+  `CampagneSamenvatting` gebruikt: verander de opmaak daar, dan blijven beide pagina's gelijk.
+  - **Kaartjes**: een rapportage heeft geen doel, budget of campagnepagina, dus de kaartjes komen uit de kerncijfers van de stappen
+    (`lib/marketingAnalyse/rapportageKaarten.ts`, getest). Standaard alle cijfers van de eerste stap (het overzicht) aangevuld met
+    het hoofdcijfer van elke volgende stap, zonder hetzelfde getal twee keer (HRM: Uitgaven, Leads via social media, Kosten per
+    lead, Sollicitaties, Vacaturepagina's: sessies). Via "Kaartjes" is elk getal-kerncijfer te kiezen; de keuze onthoudt de
+    browser per rapportage. Naast het cijfer het verschil met `vergelijking` ("+49% vs sep", groen/rood op gunstig); bij hover
+    dezelfde verdieping als op de stap (`MetInfo` met de data van de eigen stap).
+  - **Mini grafiekje**: uit de grafiek met dezelfde kernwoorden in de titel ("Kosten per lead oktober" ↔ "Kosten per lead per
+    maand"), eerste woord gelijk, maand gaat voor week. Een reeks "Groep"/"Totaal" wordt gebruikt als die er is, anders de som;
+    een lijn per onderdeel zonder totaal (een verhouding) wordt niet opgeteld en geeft een stippellijn.
+  - **Verloop per maand**: de eerste twee standaardcijfers met een optelbare reeks in dezelfde korrel, bij voorkeur met
+    verschillende eenheden (HRM: uitgaven en leads via social media), elk met een eigen schaal (`verloopVan`).
+  - "Wat ging goed, wat kan beter" en "Verbeteren en aanpassen" komen net als bij een campagne uit `terugblikVan` en
+    `verbeterKolommen`. De probleemregels en "Alle stappen in één oogopslag" van de oude samenvatting zijn vervallen (de stappen
+    met hun oordeel staan links).
 VDU V2 bouwt voort op "Rustig en vlak": de `vdu:`-variant en de
 regels onder `[data-theme="udenhout"]` gelden voor beide (`:is([data-theme="udenhout"],
 [data-theme="vdu-v2"])`). Wie eerder zelf Udenhout koos, houdt dat (localStorage of
