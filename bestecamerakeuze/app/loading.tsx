@@ -7,7 +7,7 @@ import { IconMenu } from "@/components/icons";
  *   hamburgerknop, zie AppShell.tsx). Het laadscherm toont daarom dezelfde opbouw als de
  *   geladen pagina — knop linksboven, dezelfde marges — zodat er bij het wisselen niets
  *   verspringt.
- * - Een dunne laadbalk bovenin en een autootje met draaiende wielen boven een voorbijschuivende weg laten zien dat er
+ * - Een dunne laadbalk bovenin en een Porsche 911 met draaiende wielen boven een voorbijschuivende weg laten zien dat er
  *   echt iets gebeurt; de vlakken eronder ademen rustig (`.skelet`). Bij "minder beweging"
  *   staat alles stil (globals.css).
  */
@@ -44,26 +44,30 @@ export default function Loading() {
           <div className="relative h-12 w-56 overflow-hidden" aria-hidden="true">
             <span className="laadauto-weg absolute inset-x-0 bottom-1 h-px" />
             <svg
-              viewBox="0 0 64 28"
-              className="laadauto-auto absolute bottom-px left-1/2 h-9 w-[5.25rem] -translate-x-1/2 text-ink"
+              viewBox="0 0 64 24"
+              className="laadauto-auto absolute bottom-[2px] left-1/2 h-8 w-[5.25rem] -translate-x-1/2 text-ink"
               fill="none"
               stroke="currentColor"
-              strokeWidth={1.5}
+              strokeWidth={1.25}
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              {/* Zijaanzicht, in dezelfde dunne lijn als de iconenset. */}
-              <path d="M6 20H3.5a1.5 1.5 0 0 1-1.5-1.5V15a2 2 0 0 1 1.6-2l8.4-1.7 7.2-5.6A4 4 0 0 1 21.7 5h15.6a4 4 0 0 1 3 1.4l5.2 5.6 12 1.8A3 3 0 0 1 60 16.8v1.7a1.5 1.5 0 0 1-1.5 1.5H55" />
-              <path d="M21 20h22" />
-              <path d="M19.5 11.3h23.5l-4.6-4.6a2.4 2.4 0 0 0-1.7-.7H23a2.4 2.4 0 0 0-1.5.5Z" />
-              <path d="M31 6v5.3" />
+              {/* Porsche 911 in zijaanzicht (op verzoek): de aflopende fastback, korte neus en
+                  ronde koplamp, in dezelfde dunne lijn als de iconenset. Rijdt naar rechts. */}
+              <path d="M11.2 19H5.5Q3.2 19 3.1 17L3 15.2Q3 13.6 4.6 12.9C9.5 11.2 14.5 7 21 5.1Q27 3.4 31.5 4.3Q34.5 5 38 9.4L46 10.6Q50.5 11.1 52.6 10.4Q56.2 9.6 58 11.8Q59.8 13.6 59.8 15.6V17.2Q59.8 19 58 19H53.8A4.8 4.8 0 0 0 44.2 19H20.8A4.8 4.8 0 0 0 11.2 19Z" />
+              <path d="M18.4 10.2C21.4 7.8 25.2 6.2 29.6 6.1Q33.2 6.2 35.8 9.7Z" />
+              <path d="M29.2 6.2V9.8" />
+              <path d="M37.9 9.9V16.4" />
+              <path d="M54 10.3Q56.9 10.2 58 12.1" />
               <g className="laadauto-wiel">
-                <circle cx="13.5" cy="20" r="5" />
-                <path d="M13.5 15.8v8.4M9.3 20h8.4" />
+                <circle cx="16" cy="19" r="4.2" />
+                <circle cx="16" cy="19" r="1.2" />
+                <path d="M16 14.8v3M16 20.2v3M11.8 19h3M17.2 19h3" />
               </g>
               <g className="laadauto-wiel">
-                <circle cx="49" cy="20" r="5" />
-                <path d="M49 15.8v8.4M44.8 20h8.4" />
+                <circle cx="49" cy="19" r="4.2" />
+                <circle cx="49" cy="19" r="1.2" />
+                <path d="M49 14.8v3M49 20.2v3M44.8 19h3M50.2 19h3" />
               </g>
             </svg>
           </div>
