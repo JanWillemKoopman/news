@@ -59,8 +59,16 @@ export default function HoverKaart({
     const hoogte = kaartRef.current.offsetHeight;
     const links = Math.min(Math.max(r.left, RAND), window.innerWidth - BREEDTE - RAND);
     const onder = r.bottom + 8;
-    const top = onder + hoogte > window.innerHeight - RAND && r.top - 8 - hoogte > RAND ? r.top - 8 - hoogte : onder;
-    setPos({ left: links, top });
+    const pastOnder = onder + hoogte <= window.innerHeight - RAND;
+    const pastBoven = r.top - 8 - hoogte >= RAND;
+    if (pastOnder || !pastBoven) {
+      if (pastOnder) return setPos({ left: links, top: onder });
+      // Past hij onder noch boven (een lange uitsplitsing), dan naast het anker, verticaal binnen het scherm.
+      const rechts = r.right + 8;
+      const naast = rechts + BREEDTE <= window.innerWidth - RAND ? rechts : Math.max(RAND, r.left - 8 - BREEDTE);
+      return setPos({ left: naast, top: Math.max(RAND, Math.min(r.top, window.innerHeight - RAND - hoogte)) });
+    }
+    setPos({ left: links, top: r.top - 8 - hoogte });
   }, [open]);
 
   // Scrollen of van grootte veranderen: het anker verschuift, dus sluiten we het kaartje.

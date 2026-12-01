@@ -15,7 +15,10 @@ import {
   xLabel,
   type RapportageKaart,
 } from "@/lib/marketingAnalyse/rapportageKaarten";
+import type { StapBron } from "@/lib/marketingAnalyse/cijferUitsplitsing";
+import { MAANDEN, periodeUitsplitsingen, type Bronnen } from "@/lib/marketingAnalyse/periodeUitsplitsing";
 import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
+import type { PuntDeel } from "@/components/marketingAnalyse/samenvattingOnderdelen";
 import { terugblikVan, verbeterKolommen } from "@/lib/marketingAnalyse/terugblik";
 import { LABEL_NAAM, type MaAnalyse, type MaOverzichtRegel, type MaResultaat } from "@/lib/marketingAnalyse/types";
 
@@ -49,12 +52,28 @@ function Verschil({ k }: { k: RapportageKaart }) {
   );
 }
 
-/** Elk kaartje leest de data van zijn eigen stap voor de hover (uitsplitsing en verloop), net als op de stap. */
-function KaartMetHover({ k, tweeRegels }: { k: RapportageKaart; tweeRegels: boolean }) {
-  const bron = useMemo(() => {
-    const grafieken = k.tab.secties.flatMap((s) => s.grafieken ?? []);
-    return { datasets: datasetsVan(k.tab.secties), grafieken };
-  }, [k.tab]);
+type StapData = { sleutel: string; datasets: ReturnType<typeof datasetsVan>; grafieken: NonNullable<Bronnen["overig"]>["grafieken"] };
+
+/** De data en grafieken van elke stap, één keer uitgerekend voor alle kaartjes en de grafiek. */
+function dataPerStap(tabs: readonly AnalyseTab[]): StapData[] {
+  return tabs.map((t) => ({ sleutel: t.sleutel, datasets: datasetsVan(t.secties), grafieken: t.secties.flatMap((s) => s.grafieken ?? []) }));
+}
+
+/**
+ * Elk kaartje leest voor de hover de data van zijn eigen stap, en daarnaast die van de andere stappen: het overzicht
+ * noemt "Uitgaven oktober", maar de verdeling per bedrijf en per functiegroep staat bij Investering (1 december 2026).
+ */
+function KaartMetHover({ k, tweeRegels, stappen, maand }: { k: RapportageKaart; tweeRegels: boolean; stappen: StapData[]; maand: number | null }) {
+  const bron = useMemo<StapBron>(() => {
+    const eigen = stappen.find((s) => s.sleutel === k.tab.sleutel);
+    const rest = stappen.filter((s) => s.sleutel !== k.tab.sleutel);
+    return {
+      datasets: eigen?.datasets ?? [],
+      grafieken: eigen?.grafieken ?? [],
+      overig: { datasets: rest.flatMap((s) => s.datasets), grafieken: rest.flatMap((s) => s.grafieken) },
+      maand,
+    };
+  }, [k.tab.sleutel, stappen, maand]);
   return (
     <StapBronProvider value={bron}>
       <MetInfo cijfer={k.cijfer} className="h-full">
@@ -91,6 +110,26 @@ export default function RapportageSamenvatting({
   const langeLabels = zichtbaar.some((k) => k.label.length > 26);
 
   const verloop = useMemo(() => verloopVan(kaarten, standaard), [kaarten, standaard]);
+  const stappen = useMemo(() => dataPerStap(tabs), [tabs]);
+  // De laatste maand van de analyse: de periode van een cijfer of kolom zonder maand in de naam.
+  const maand = analyse.periodeTot ? Number(analyse.periodeTot.slice(5, 7)) - 1 : null;
+  const alles = useMemo<Bronnen["overig"]>(
+    () => ({ datasets: stappen.flatMap((s) => s.datasets), grafieken: stappen.flatMap((s) => s.grafieken) }),
+    [stappen],
+  );
+  /** De verdeling van één staaf in de tooltip: dezelfde uitsplitsing als in de hover van een kaartje, voor die maand. */
+  const delenVan = (naam: string, x: string, waarde: number | null, eenheid: "euro" | "aantal"): PuntDeel[] => {
+    if (waarde === null || verloop?.korrel !== "maand") return [];
+    const m = Number(x.slice(5, 7)) - 1;
+    return periodeUitsplitsingen({ label: `${naam} ${MAANDEN[m]}`, waarde, eenheid }, { datasets: [], grafieken: [], overig: alles, maand: m }, 2).map((sp) => {
+      const rijen = [...sp.rijen].sort((p, q) => q.waarde - p.waarde);
+      const som = rijen.reduce((t, r) => t + r.waarde, 0);
+      return {
+        titel: `per ${sp.dimensie}`,
+        rijen: rijen.slice(0, 5).map((r) => ({ ...r, aandeel: sp.optelbaar && som > 0 ? (r.waarde / som) * 100 : null })),
+      };
+    });
+  };
   const terugblik = useMemo(() => terugblikVan(r), [r]);
   const { nu, later } = useMemo(() => verbeterKolommen(r.aanbevelingen), [r.aanbevelingen]);
 
@@ -112,7 +151,7 @@ export default function RapportageSamenvatting({
         <section aria-label="Scorekaartjes" className="flex items-stretch gap-3">
           <div className="grid min-w-0 flex-1 grid-cols-5 gap-3">
             {zichtbaar.map((k) => (
-              <KaartMetHover key={k.id} k={k} tweeRegels={langeLabels} />
+              <KaartMetHover key={k.id} k={k} tweeRegels={langeLabels} stappen={stappen} maand={maand} />
             ))}
           </div>
           <KaartjesKiezer
@@ -140,7 +179,13 @@ export default function RapportageSamenvatting({
             <p className="py-10 text-center text-sm text-ink-muted">Deze analyse heeft geen maand- of weekcijfers voor een verloop.</p>
           ) : (
             <TweeReeksenGrafiek
-              data={verloop.punten.map((p) => ({ label: xLabel(p.x, verloop.korrel), a: p.a, b: p.b }))}
+              data={verloop.punten.map((p) => ({
+                label: xLabel(p.x, verloop.korrel),
+                a: p.a,
+                b: p.b,
+                detailA: delenVan(verloop.a.naam, p.x, p.a, verloop.a.eenheid),
+                detailB: verloop.b ? delenVan(verloop.b.naam, p.x, p.b, verloop.b.eenheid) : [],
+              }))}
               a={verloop.a.naam}
               b={verloop.b?.naam ?? null}
               eenheidA={verloop.a.eenheid}

@@ -21,6 +21,7 @@ import { toonMelding } from "@/lib/meldingen";
 import { luisterNaarNavigatie, terugOf, vervangZoek } from "@/lib/interneNavigatie";
 import { analyseUrl, bewaard, haal, LANG, vergeet, versiesUrl, type AnalyseAntwoord, type VersiesAntwoord } from "@/lib/marketingAnalyse/cache";
 import { AnalyseSkelet } from "@/components/marketingAnalyse/AnalyseSkelet";
+import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
 
 export { DoelRegel, LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 
@@ -150,6 +151,16 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
     zetTabInUrl(sleutel === SAMENVATTING ? null : sleutel);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  // Bij een rapportage leest de hover van een kaartje ook de data van de andere stappen (uitsplitsing per bedrijf enz.).
+  const stapData = useMemo(
+    () => tabs.map((t) => ({ sleutel: t.sleutel, datasets: datasetsVan(t.secties), grafieken: t.secties.flatMap((s) => s.grafieken ?? []) })),
+    [tabs],
+  );
+  const overigVoor = (sleutel: string) => {
+    const rest = stapData.filter((s) => s.sleutel !== sleutel);
+    return { datasets: rest.flatMap((s) => s.datasets), grafieken: rest.flatMap((s) => s.grafieken) };
+  };
 
   const vorige: Buur = tabIndex > 0 ? tabs[tabIndex - 1] : { sleutel: SAMENVATTING, naam: "Samenvatting" };
   const volgende: Buur = tabIndex >= 0 && tabIndex < tabs.length - 1 ? tabs[tabIndex + 1] : { sleutel: VERANTWOORDING, naam: "Dataverantwoording" };
@@ -400,6 +411,8 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
             {/* Sinds 1 december 2026 hebben ook de stappen van een rapportage de opmaak van een Campagne analyse. */}
             {tab && (
               <CampagneStap
+                overig={rapportage ? overigVoor(tab.sleutel) : undefined}
+                maand={rapportage && analyse.periodeTot ? Number(analyse.periodeTot.slice(5, 7)) - 1 : null}
                 key={`${analyse.id}-${tab.sleutel}`}
                 tab={tab}
                 nr={tabIndex + 1}

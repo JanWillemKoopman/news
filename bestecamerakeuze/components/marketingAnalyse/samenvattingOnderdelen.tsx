@@ -231,10 +231,18 @@ export function Scorekaartje({
   );
 }
 
+/** Een korte verdeling van één punt in de tooltip (bijv. de leads van oktober per cluster). */
+export interface PuntDeel {
+  titel: string;
+  rijen: { label: string; waarde: number; aandeel: number | null }[];
+}
+
 export interface TweeReeksenPunt {
   label: string;
   a: number | null;
   b: number | null;
+  detailA?: PuntDeel[];
+  detailB?: PuntDeel[];
 }
 
 /** De staafgrafiek met twee reeksen, elk met een eigen schaal en het getal boven de staaf. */
@@ -266,11 +274,44 @@ export function TweeReeksenGrafiek({
           <YAxis yAxisId="b" hide orientation="right" domain={[0, "dataMax"]} />
           <Tooltip
             cursor={{ fill: "transparent" }}
-            formatter={(v, n, item) => {
-              const sleutel = String((item as { dataKey?: unknown })?.dataKey ?? "");
-              return [formatWaarde(typeof v === "number" ? v : null, eenheid[sleutel] ?? "aantal"), naam[sleutel] ?? String(n)];
+            content={({ active, label, payload }) => {
+              if (!active || !payload?.length) return null;
+              const punt = (payload[0] as { payload?: TweeReeksenPunt }).payload;
+              const reeksen = (["a", "b"] as const).filter((k) => (k === "a" ? a : b) && punt?.[k] !== null && punt?.[k] !== undefined);
+              return (
+                <div className="max-w-[340px] rounded-control border border-line bg-card px-3.5 py-3 text-meta shadow-dropdown">
+                  <p className="font-sans-w7 font-bold text-ink">{tooltipLabel(String(label))}</p>
+                  {reeksen.map((k) => {
+                    const delen = punt?.[k === "a" ? "detailA" : "detailB"] ?? [];
+                    return (
+                      <div key={k} className="mt-2">
+                        <p className="flex items-baseline justify-between gap-4">
+                          <span className="flex items-center gap-1.5 text-ink">
+                            <span aria-hidden="true" className="h-2 w-2 rounded-[2px]" style={{ background: kleuren.categorieen[k === "a" ? 0 : 3] }} />
+                            {naam[k]}
+                          </span>
+                          <span className="font-semibold tabular-nums text-ink">{formatWaarde(punt?.[k] ?? null, eenheid[k])}</span>
+                        </p>
+                        {delen.map((d) => (
+                          <div key={d.titel} className="mt-1 border-l border-line pl-2.5">
+                            <p className="text-ink-faint">{d.titel}</p>
+                            {d.rijen.map((r) => (
+                              <p key={r.label} className="flex justify-between gap-4 tabular-nums text-ink-muted">
+                                <span className="truncate">{r.label}</span>
+                                <span className="shrink-0">
+                                  {formatWaarde(r.waarde, eenheid[k])}
+                                  {r.aandeel !== null && <span className="ml-1.5 text-ink-faint">{formatWaarde(r.aandeel, "procent")}</span>}
+                                </span>
+                              </p>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
             }}
-            labelFormatter={(l) => tooltipLabel(String(l))}
           />
           <Legend verticalAlign="bottom" iconType="square" iconSize={10} wrapperStyle={{ paddingTop: 12, fontSize: AS_GROOTTE, color: kleuren.as }} />
           {a && (

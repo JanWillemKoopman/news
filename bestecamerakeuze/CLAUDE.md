@@ -434,6 +434,28 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     een lijn per onderdeel zonder totaal (een verhouding) wordt niet opgeteld en geeft een stippellijn.
   - **Verloop per maand**: de eerste twee standaardcijfers met een optelbare reeks in dezelfde korrel, bij voorkeur met
     verschillende eenheden (HRM: uitgaven en leads via social media), elk met een eigen schaal (`verloopVan`).
+  - **Uitsplitsing bij hover, op periode** (1 december 2026, op verzoek: "heel goed onderzoeken waar een mouse over kan en een
+    uitsplitsing per bedrijf enz."). Waar het kan: elk kaartje op de samenvatting, elk kaartje op een stap, en elke staaf in
+    "Verloop per maand" (tooltip met per maand de verdeling van beide reeksen). Rekenwerk in
+    `lib/marketingAnalyse/periodeUitsplitsing.ts` (getest met de HRM-tabellen), aangeroepen vanuit `uitsplitsingenVan`:
+    - Het cijfer noemt een periode ("Leads via social media **oktober**", "Uitgaven **sinds 1 januari**"); we zoeken de kolom met
+      dezelfde periode ("Oktober", "Leads oktober", "Per lead oktober", "Totaal sinds 1 jan") of een maandgrafiek op die maand.
+      Een kolom of cijfer zonder maand krijgt de laatste maand van de analyse (`periodeTot`, `StapBron.maand`); een tabeltitel
+      met een maand ("Wervingscampagnes in oktober") geldt voor zijn kolommen.
+    - De woorden van de kolom (zonder periode) moeten in het cijfer staan ("Per lead oktober" past bij "Kosten per lead oktober",
+      niet bij "Leads oktober"). Een kolom zonder eigen woorden ("Oktober") past alleen via de optelling.
+    - **Optelbaar** (uitgaven, leads, sessies): alleen als de onderdelen samen het cijfer zijn (op 2% na), met aandeel. Zo valt
+      "Vacaturepagina's per website" (4.624, pagina's overlappen) af voor "Sessies oktober" (4.169) en blijft per cluster over.
+      **Verhouding** (kosten per lead): nooit opgeteld; de waarde per bedrijf uit een kolom met dezelfde naam, of per cluster uit
+      een lijn waarvan de reeks "Groep" in die maand het cijfer is.
+    - Er wordt gezocht in de eigen stap én in de andere stappen (`StapBron.overig`, doorgegeven door `RapportageSamenvatting`
+      en, bij rapportages, `AnalyseWeergave` → `CampagneStap`). Volgorde in de hover: bedrijf/cluster, platform/kanaal/herkomst,
+      website, functiegroep, campagne, pagina; hoogstens drie blokken, cluster en bedrijf tellen als één indeling, het eerste blok
+      tot zeven regels, de volgende vijf, nullen weg. Het verloop in de hover komt uit dezelfde maandgrafiek als het mini
+      grafiekje (`reeksVoor`).
+    - **Subtotaalregels** ("Subtotaal PGZ", "Totaal groep") staan niet meer in een dataset uit een tabel (`datasetUitTabel`): ze
+      telden dubbel bij het groeperen, ook in de flexibele tabel.
+    - `HoverKaart` opent naast het anker als het kaartje onder noch boven past, verticaal binnen het scherm.
   - "Wat ging goed, wat kan beter" en "Verbeteren en aanpassen" komen net als bij een campagne uit `terugblikVan` en
     `verbeterKolommen`. De probleemregels en "Alle stappen in één oogopslag" van de oude samenvatting zijn vervallen (de stappen
     met hun oordeel staan links).

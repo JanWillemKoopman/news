@@ -5,12 +5,21 @@
  * grafiek met dezelfde naam als verloop of als verdeling over de reeksen. Puur, zonder React.
  */
 
+import { periodeLabel, periodeUitsplitsingen, type Bronnen } from "@/lib/marketingAnalyse/periodeUitsplitsing";
+import { reeksVoor } from "@/lib/marketingAnalyse/rapportageKaarten";
 import { groepeer, isOptelbaar } from "@/lib/marketingAnalyse/stapTabel";
 import type { DataSet, Eenheid, Grafiek, Kerncijfer, KerncijferUitsplitsing } from "@/lib/marketingAnalyse/types";
 
 export interface StapBron {
   datasets: readonly DataSet[];
   grafieken: readonly Grafiek[];
+  /**
+   * De data en grafieken van de andere stappen (1 december 2026): een cijfer op de samenvatting van een rapportage komt uit
+   * de eerste stap, maar zijn uitsplitsing per bedrijf of functiegroep staat vaak bij een andere stap.
+   */
+  overig?: Bronnen["overig"];
+  /** De laatste maand van de analyse (0 = januari), voor een kolom of cijfer zonder maand in de naam. */
+  maand?: number | null;
 }
 
 export interface Uitsplitsing {
@@ -116,6 +125,25 @@ export function uitsplitsingenVan(c: Kerncijfer, bron: StapBron | null): Uitspli
   const zelf = (c.uitsplitsing ?? []).map((u) => eigen(u, c)).filter((u): u is Uitsplitsing => u !== null);
   if (zelf.length > 0) return zelf;
   if (!bron || typeof c.waarde === "string") return [];
+  // Eerst op periode ("oktober", "sinds 1 januari"): de kolom en de maand die bij het cijfer horen, ook in de andere
+  // stappen, alleen als de onderdelen samen het cijfer zijn (`periodeUitsplitsing.ts`).
+  const opPeriode = periodeUitsplitsingen(c, bron);
+  if (opPeriode.length > 0) {
+    // Het eerste blok (meestal per bedrijf) toont tot zeven regels, de volgende vijf: drie volle blokken passen anders niet.
+    return opPeriode
+      .map((s, blok) => {
+        const max = blok === 0 ? MAX_RIJEN : 5;
+        const rijen = [...s.rijen].sort((a, b) => b.waarde - a.waarde);
+        const som = rijen.reduce((t, r) => t + r.waarde, 0);
+        const metAandeel = s.optelbaar && s.eenheid !== "procent" && som > 0;
+        return {
+          titel: s.titel,
+          eenheid: s.eenheid,
+          rijen: rijen.slice(0, max).map((r) => ({ label: r.label, waarde: r.waarde, aandeel: metAandeel ? (r.waarde / som) * 100 : null })),
+          meer: Math.max(0, rijen.length - max),
+        };
+      });
+  }
   const uitData = uitDatasets(c, bron);
   return uitData.length > 0 ? uitData : uitGrafieken(c, bron);
 }
@@ -126,7 +154,13 @@ export function verloopVan(c: Kerncijfer, bron: StapBron | null): Verloop | null
   for (const g of bron.grafieken) {
     const reeks = g.reeksen.find((r) => zelfdeNaam(r.naam, c.label)) ?? (g.reeksen.length === 1 && zelfdeNaam(g.titel, c.label) ? g.reeksen[0] : undefined);
     if (!reeks || reeks.waarden.filter((w) => typeof w === "number").length < 3) continue;
-    return { titel: g.titel, eenheid: g.eenheid, punten: g.x.map((label, i) => ({ label, waarde: reeks.waarden[i] ?? null })) };
+    return { titel: g.titel, eenheid: g.eenheid, punten: g.x.map((label, i) => ({ label: periodeLabel(label), waarde: reeks.waarden[i] ?? null })) };
   }
-  return null;
+  // Een rapportage noemt de maand in het cijfer ("Leads oktober"); het verloop is dan de maandgrafiek met dezelfde
+  // kernwoorden, de reeks "Groep" of de som (`reeksVoor`, dezelfde als het mini grafiekje op de samenvatting).
+  if (c.eenheid === "tekst") return null;
+  const r = reeksVoor(c.label, bron.grafieken, bron.overig?.grafieken ?? []);
+  if (!r || r.waarden.filter((w) => typeof w === "number").length < 3) return null;
+  const eenheid = [...bron.grafieken, ...(bron.overig?.grafieken ?? [])].find((g) => g.x.length === r.x.length && g.x.every((x, i) => x === r.x[i]))?.eenheid ?? c.eenheid;
+  return { titel: "Verloop", eenheid, punten: r.x.map((x, i) => ({ label: periodeLabel(x), waarde: r.waarden[i] ?? null })) };
 }
