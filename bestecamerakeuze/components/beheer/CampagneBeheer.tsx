@@ -8,6 +8,7 @@ import { formatCurrency, formatDate, formatNumber } from "@/lib/format";
 import { useCampagneFilters } from "@/lib/campagneFilterContext";
 import { useIsActief } from "@/lib/kanalen/actieveWeergave";
 import Ga4Koppeltabel from "@/components/ga4/Ga4Koppeltabel";
+import { vervangZoek } from "@/lib/interneNavigatie";
 
 type Kolom = {
   label: string;
@@ -153,7 +154,7 @@ export default function CampagneBeheer({ ingelogd }: Props) {
     if (tabblad === "ga") params.set(URL_PARAMETER, "ga");
     else params.delete(URL_PARAMETER);
     const zoek = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
+    vervangZoek(zoek);
   }, [actief, tabblad]);
 
   if (!ingelogd) {

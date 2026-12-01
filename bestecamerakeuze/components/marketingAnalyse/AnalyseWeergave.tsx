@@ -18,6 +18,9 @@ import { aantalAanpassingen } from "@/lib/marketingAnalyse/dataverantwoording";
 import { dagNL, volgendeWeergave } from "@/lib/marketingAnalyse/planning";
 import { type MaAnalyse, type MaCampagne, type MaOpzet, type MaOverzichtRegel, type MaVersie } from "@/lib/marketingAnalyse/types";
 import { toonMelding } from "@/lib/meldingen";
+import { luisterNaarNavigatie, terugOf, vervangZoek } from "@/lib/interneNavigatie";
+import { analyseUrl, bewaard, haal, LANG, vergeet, versiesUrl, type AnalyseAntwoord, type VersiesAntwoord } from "@/lib/marketingAnalyse/cache";
+import { AnalyseSkelet } from "@/components/marketingAnalyse/AnalyseSkelet";
 
 export { DoelRegel, LabelBadge } from "@/components/marketingAnalyse/onderdelen";
 
@@ -45,8 +48,7 @@ function zetTabInUrl(sleutel: string | null) {
   const params = new URLSearchParams(window.location.search);
   if (sleutel) params.set(TAB_PARAM, sleutel);
   else params.delete(TAB_PARAM);
-  const zoek = params.toString();
-  window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
+  vervangZoek(params.toString());
 }
 
 /**
@@ -55,9 +57,13 @@ function zetTabInUrl(sleutel: string | null) {
  * voortgang en wat nu te doen; elke stap heeft dezelfde opbouw (`StapPagina`).
  */
 export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, onBewerk, onCampagneBijgewerkt, acties }: Props) {
-  const [versies, setVersies] = useState<MaVersie[] | null>(null);
+  // Wat al vooraf is opgehaald (hover op Campagne analyse, of rustig na het laden daarvan) staat meteen in
+  // beeld; zie lib/marketingAnalyse/cache.ts.
+  const [versies, setVersies] = useState<MaVersie[] | null>(() => bewaard<VersiesAntwoord>(versiesUrl(campagne.id))?.versies ?? null);
   const [gekozen, setGekozen] = useState<string | null>(campagne.laatsteAnalyse?.id ?? null);
-  const [analyse, setAnalyse] = useState<MaAnalyse | null>(null);
+  const [analyse, setAnalyse] = useState<MaAnalyse | null>(() =>
+    campagne.laatsteAnalyse ? (bewaard<AnalyseAntwoord>(analyseUrl(campagne.laatsteAnalyse.id))?.analyse ?? null) : null,
+  );
   const [laadt, setLaadt] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const [bevestigWeg, setBevestigWeg] = useState(false);
@@ -69,10 +75,8 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
 
   useEffect(() => {
     let actief = true;
-    fetch(`/api/marketing-analyse/analyse?campagne=${encodeURIComponent(campagne.id)}`)
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as { versies?: MaVersie[]; fout?: string };
-        if (!res.ok) throw new Error(data.fout ?? "Kon de versies niet laden.");
+    haal<VersiesAntwoord>(versiesUrl(campagne.id), { foutTekst: "Kon de versies niet laden." })
+      .then((data) => {
         if (!actief) return;
         setVersies(data.versies ?? []);
         setGekozen((huidig) => (huidig && data.versies?.some((v) => v.id === huidig) ? huidig : (data.versies?.[0]?.id ?? null)));
@@ -89,13 +93,15 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
       return;
     }
     let actief = true;
-    setLaadt(true);
     setFout(null);
     setBevestigWeg(false);
-    fetch(`/api/marketing-analyse/analyse?id=${encodeURIComponent(gekozen)}`)
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as { analyse?: MaAnalyse; fout?: string };
-        if (!res.ok || !data.analyse) throw new Error(data.fout ?? "Kon de analyse niet laden.");
+    // Al binnen: meteen tonen, zonder "laden" (een analyse verandert niet meer na het wegschrijven).
+    const klaar = bewaard<AnalyseAntwoord>(analyseUrl(gekozen))?.analyse;
+    if (klaar) setAnalyse(klaar);
+    else setLaadt(true);
+    haal<AnalyseAntwoord>(analyseUrl(gekozen), { maxLeeftijd: LANG, foutTekst: "Kon de analyse niet laden." })
+      .then((data) => {
+        if (!data.analyse) throw new Error("Kon de analyse niet laden.");
         if (actief) setAnalyse(data.analyse);
       })
       .catch((err) => actief && setFout(err instanceof Error ? err.message : String(err)))
@@ -105,12 +111,18 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
     };
   }, [gekozen]);
 
+  // Een link naar een andere stap van dezelfde analyse (bv. Dataverantwoording vanuit Campagne analyse),
+  // of terug/vooruit: de open stap volgt de URL.
+  useEffect(() => luisterNaarNavigatie(() => setActieveTab(tabUitUrl())), []);
+
   async function verwijderVersie() {
     if (!analyse) return;
     if (!bevestigWeg) return setBevestigWeg(true);
     const res = await fetch(`/api/marketing-analyse/analyse?id=${encodeURIComponent(analyse.id)}`, { method: "DELETE" });
     const data = (await res.json().catch(() => ({}))) as { fout?: string };
     if (!res.ok) return setFout(data.fout ?? "Kon de versie niet verwijderen.");
+    vergeet(analyseUrl(analyse.id));
+    vergeet(versiesUrl(campagne.id));
     toonMelding({ titel: `Versie ${analyse.versie} verwijderd`, regel: campagne.naam });
     const rest = (versies ?? []).filter((v) => v.id !== analyse.id);
     setVersies(rest);
@@ -351,7 +363,9 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
             <button
               type="button"
               // Naar het overzicht Campagne analyse (de startpagina), niet naar de lijst van Marketing analyse.
-              onClick={() => window.location.assign("/")}
+              // Zonder herladen: terug in de geschiedenis als je van Campagne analyse kwam (dan staat de
+              // pagina weer waar je was), anders naar Campagne analyse.
+              onClick={() => terugOf("/")}
               aria-label="Terug naar Campagne analyse"
               className="flex h-10 items-center gap-2 rounded-full px-3 text-base font-semibold text-brand transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface"
             >
@@ -431,7 +445,7 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onTerug, 
         </div>
       )}
 
-      {!analyse && laadt && <p className="text-sm text-ink-muted">Analyse laden…</p>}
+      {!analyse && laadt && <AnalyseSkelet />}
 
       {briefingOpen && analyse && (
         <BriefingZijbalk

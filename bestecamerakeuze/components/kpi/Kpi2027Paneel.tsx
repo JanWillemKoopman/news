@@ -12,6 +12,7 @@ import { useIsActief } from "@/lib/kanalen/actieveWeergave";
 import { KPI_DOELJAAR, KPI_GROEI, KPI_JAAR, KPI_WEBSITES } from "@/lib/kpi2027/definities";
 import { metGroei, type Kpi2027Antwoord } from "@/lib/kpi2027/rekenen";
 import { slaGroeiOp } from "@/components/kpi/groeiOpslaan";
+import { vervangZoek } from "@/lib/interneNavigatie";
 
 /**
  * KPI's 2027: per website en per KPI het target voor 2027 — de verwachting voor heel 2026
@@ -109,7 +110,7 @@ export default function Kpi2027Paneel({ ingelogd }: { ingelogd: boolean }) {
     if (gekozen === STANDAARD) params.delete(URL_PARAMETER);
     else params.set(URL_PARAMETER, gekozen);
     const zoek = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
+    vervangZoek(zoek);
   }, [actief, gekozen]);
 
   const verwerk = useCallback(async (res: Response) => {

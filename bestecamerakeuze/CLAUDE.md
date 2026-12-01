@@ -2353,7 +2353,24 @@ de sidebar en is de pagina waarop het dashboard opent.
   Marketing analyse. Alleen opzetten met formulier `campagne` (`isCampagneAnalyse`, gedeeld met Campagne timeline).
 - **Kolomkop** = link naar de analyse (`/?tab=marketing-analyse&analyse=<id>`): status (Online/Offline), naam,
   merk en bedrijf, looptijd met voortgangsbalk (dag x van y), laatste versie en label. Onderaan elke kolom een knop
-  Bekijk analyse (een tekstlink). Een gewone link (volledige paginalading), net als Campagne timeline.
+  Bekijk analyse (een tekstlink). Een gewone `<a href>`, maar sinds 1 december 2026 **zonder paginalading**: zie
+  "Navigatie zonder herladen" hieronder.
+- **Navigatie zonder herladen en vooraf ophalen** (1 december 2026, op verzoek: "van Campagne analyse naar de resultaten
+  moet flitsend snel, zonder tussenscherm"). Vroeger herlaadde een klik het hele dashboard (inlog, sheet, profiel, alle
+  JavaScript), toonde dan eerst de startpagina en daarna het overzicht van Rapportages met de knoppen rechtsboven
+  (E-mailinstellingen enz.), haalde pas daarna de analyse op en legde de resultatenpagina eroverheen. Nu:
+  - `AppShell` vangt een gewone klik op een link naar `/?…` af en zet alleen de URL om (`lib/interneNavigatie.ts`,
+    `navigeerIntern`, met `pushState`, dus de terugknop van de browser werkt en zet je op dezelfde scrollpositie terug).
+    Ctrl/Cmd/middelklik blijft een nieuw tabblad. Tabblad en open analyse volgen de URL (`luisterNaarNavigatie`). De knop
+    "terug" op de resultatenpagina gaat terug in de geschiedenis (`terugOf`). URL-parameters bijwerken zonder nieuwe regel:
+    altijd `vervangZoek`, nooit `history.replaceState(null, …)` (dat wist de bewaarde scrollpositie).
+  - `lib/marketingAnalyse/cache.ts`: één gedeelde cache voor `/api/marketing-analyse` (overzicht, voorstellen, semantic
+    layer, versies, analyses). Wat al binnen is staat meteen in beeld en wordt op de achtergrond ververst. Campagne analyse
+    haalt na het laden de laatste analyse van de zichtbare campagnes rustig één voor één op (`haalAnalysesVoorafNaElkaar`),
+    en een hover/focus op een link of rij (`data-analyse-id`) haalt die analyse ook alvast op. Een klik opent dus meteen.
+  - Marketing analyse leest de open analyse meteen uit de URL; is het overzicht er nog niet, dan staat er een skelet in de
+    vorm van de resultatenpagina (`AnalyseSkelet`), nooit het overzicht. De resultatenpagina komt kort in beeld met
+    `.pagina-in` (globals.css, uit bij `prefers-reduced-motion`).
 - **Rijen**: Budget (Uitgaven, balk met driehoekje voor het verstreken deel van de looptijd en
   Op schema / sneller / achter, `budgetTempo`), Bereik (CTR, Bezoekers), Leads en orders (Google Analytics,
   Syntec internet, Syntec orders; de Syntec-rijen alleen als minstens één campagne er cijfers voor heeft) en Doel

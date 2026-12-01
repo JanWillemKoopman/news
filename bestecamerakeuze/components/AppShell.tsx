@@ -14,6 +14,8 @@ import { ActieveWeergaveProvider } from "@/lib/kanalen/actieveWeergave";
 import { wisUrlStand } from "@/lib/kanalen/urlstand";
 import { useTeamData } from "@/lib/teamData";
 import { magTabbladZien } from "@/lib/beperkteTabbladen";
+import { interneUrl, luisterNaarNavigatie, navigeerIntern, vervangZoek } from "@/lib/interneNavigatie";
+import { haalAnalyseVooraf } from "@/lib/marketingAnalyse/cache";
 
 type Props = {
   gebruikerEmail: string | null;
@@ -282,21 +284,89 @@ export default function AppShell({
     () => new Set<DashboardView>([STARTPAGINA]),
   );
 
+  // Een geopende marketinganalyse heeft zijn eigen kop (kruimelrij + titel); de pagina-header past dan niet.
+  const [analyseOpen, setAnalyseOpen] = useState(false);
+
   /**
    * Het open tabblad staat in de URL (`?tab=social-ads`), zodat een link naar een
    * kanaalpagina daadwerkelijk daar opent. Bewust in een effect en niet in de
    * initiële state: de server rendert altijd de startpagina, en dat moet
    * overeenkomen met de eerste render in de browser.
+   *
+   * Sinds 1 december 2026 ook na elke navigatie binnen het dashboard (`lib/interneNavigatie.ts`):
+   * een link naar `/?tab=…` herlaadt de pagina niet meer, maar zet alleen de URL om; terug en
+   * vooruit van de browser lopen via dezelfde weg.
    */
   useEffect(() => {
-    const gevraagd = new URLSearchParams(window.location.search).get("tab");
-    if (!gevraagd || !(gevraagd in TITLES)) return;
-    // Een tabblad dat alleen de eigenaar ziet (Leads, Landingspagina), opent via de URL ook
-    // niet voor een ander: dan blijft de startpagina staan.
-    if (!magTabbladZien(gevraagd, gebruikerEmail)) return;
-    const view = gevraagd as DashboardView;
-    setActief(view);
-    setBezocht((eerder) => (eerder.has(view) ? eerder : new Set(eerder).add(view)));
+    function uitUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const gevraagd = params.get("tab");
+      // Een tabblad dat alleen de eigenaar ziet (Leads, Landingspagina), opent via de URL ook
+      // niet voor een ander: dan blijft de startpagina staan.
+      const view: DashboardView =
+        gevraagd && gevraagd in TITLES && magTabbladZien(gevraagd, gebruikerEmail) ? (gevraagd as DashboardView) : STARTPAGINA;
+      setActief(view);
+      setBezocht((eerder) => (eerder.has(view) ? eerder : new Set(eerder).add(view)));
+      // Meteen, in dezelfde render als het tabblad: anders staat de kop "Rapportages" er heel even
+      // boven de resultatenpagina voordat het paneel laat weten dat er een analyse open is.
+      if (view === "marketing-analyse") setAnalyseOpen(Boolean(params.get("analyse")));
+    }
+    uitUrl();
+    // De scrollpositie zetten we zelf terug (de bewaarde positie per regel), nadat het tabblad
+    // gewisseld is; de browser zou het doen vóór de inhoud er staat.
+    try {
+      window.history.scrollRestoration = "manual";
+    } catch {
+      // Oudere browser: dan doet hij het zelf.
+    }
+    return luisterNaarNavigatie(({ terug, scrollY }) => {
+      uitUrl();
+      setMenuOpen(false);
+      // Na de render (twee frames: eerst het tabblad, dan de inhoud die erin klapt).
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: terug ? scrollY : 0 })));
+    });
+  }, [gebruikerEmail]);
+
+  /**
+   * Links naar het dashboard zelf (`<a href="/?tab=…">`, bv. de campagnes op Campagne analyse en
+   * Campagne timeline) openen zonder herladen. Ctrl/Cmd/Shift/middelklik en `target` blijven
+   * gewone links, zodat "openen in nieuw tabblad" werkt.
+   *
+   * Daarnaast: wijst de muis (of het toetsenbord) een link naar een analyse aan, dan halen we die
+   * analyse alvast op, zodat hij bij de klik al klaarstaat.
+   */
+  useEffect(() => {
+    function linkVan(e: Event): HTMLAnchorElement | null {
+      const doel = e.target instanceof Element ? e.target : null;
+      return doel?.closest<HTMLAnchorElement>("a[href]") ?? null;
+    }
+    function opKlik(e: MouseEvent) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = linkVan(e);
+      if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      const url = interneUrl(a.href);
+      if (!url || !url.search) return;
+      e.preventDefault();
+      navigeerIntern(url.href);
+    }
+    function opAanwijzen(e: Event) {
+      const doel = e.target instanceof Element ? e.target : null;
+      const id =
+        doel?.closest<HTMLElement>("[data-analyse-id]")?.dataset.analyseId ??
+        (() => {
+          const a = linkVan(e);
+          return a ? (interneUrl(a.href)?.searchParams.get("analyse") ?? null) : null;
+        })();
+      if (id) haalAnalyseVooraf(id);
+    }
+    document.addEventListener("click", opKlik);
+    document.addEventListener("pointerover", opAanwijzen, { passive: true });
+    document.addEventListener("focusin", opAanwijzen);
+    return () => {
+      document.removeEventListener("click", opKlik);
+      document.removeEventListener("pointerover", opAanwijzen);
+      document.removeEventListener("focusin", opAanwijzen);
+    };
   }, []);
 
   function navigeer(view: DashboardView) {
@@ -306,15 +376,12 @@ export default function AppShell({
     const params = new URLSearchParams(window.location.search);
     if (view === STARTPAGINA) params.delete("tab");
     else params.set("tab", view);
-    const zoek = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
+    vervangZoek(params.toString());
     // De periode en de filters horen bij het tabblad dat je verlaat; ze meenemen naar het
     // volgende zou daar een selectie opdringen die je nooit hebt gekozen.
     wisUrlStand();
   }
   const { title, subtitle } = TITLES[actief];
-  // Een geopende marketinganalyse heeft zijn eigen kop (kruimelrij + titel); de pagina-header past dan niet.
-  const [analyseOpen, setAnalyseOpen] = useState(false);
   useEffect(() => {
     const luister = (e: Event) => setAnalyseOpen(Boolean((e as CustomEvent<boolean>).detail));
     window.addEventListener("ma-detail", luister);

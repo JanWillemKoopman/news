@@ -38,6 +38,9 @@ import { PLANNING_NAAM, STANDAARD_OPZET_ID } from "@/lib/marketingAnalyse/types"
 import { SkeletTabel } from "@/components/Skelet";
 import { leesUitsplitsing } from "@/lib/marketingAnalyse/uitsplitsing";
 import { toonMelding } from "@/lib/meldingen";
+import { luisterNaarNavigatie, navigeerIntern, vervangZoek } from "@/lib/interneNavigatie";
+import { bewaard, haal, KORT, OVERZICHT_URL, SEMANTIEK_URL, VOORSTELLEN_URL, type Overzicht } from "@/lib/marketingAnalyse/cache";
+import { AnalyseSkelet } from "@/components/marketingAnalyse/AnalyseSkelet";
 
 type Voorstellen = { open: MaVoorstel[]; genegeerd: MaVoorstel[]; laatsteZoekronde: MaZoekronde | null };
 
@@ -57,8 +60,13 @@ function zetUrl(id: string | null, param: string = URL_PARAM) {
   const params = new URLSearchParams(window.location.search);
   if (id) params.set(param, id);
   else params.delete(param);
-  const zoek = params.toString();
-  window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
+  vervangZoek(params.toString());
+}
+
+/** De open analyse volgens de URL (alleen in de browser; het paneel rendert nooit op de server, zie AppShell `bezocht`). */
+function analyseUitUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get(URL_PARAM);
 }
 
 /** Wat de rekenregel van de planning van een regel nodig heeft. */
@@ -533,12 +541,16 @@ function OverzichtTabellen(props: TabelProps) {
 }
 
 export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean }) {
-  const [campagnes, setCampagnes] = useState<MaOverzichtRegel[] | null>(null);
-  const [opzetten, setOpzetten] = useState<MaOpzet[]>([]);
+  // Wat Campagne analyse of Campagne timeline al ophaalde, staat meteen in beeld (lib/marketingAnalyse/cache.ts);
+  // `laad` ververst het daarna.
+  const [campagnes, setCampagnes] = useState<MaOverzichtRegel[] | null>(() => bewaard<Overzicht>(OVERZICHT_URL)?.campagnes ?? null);
+  const [opzetten, setOpzetten] = useState<MaOpzet[]>(() => bewaard<Overzicht>(OVERZICHT_URL)?.opzetten ?? []);
   const [bedrijven, setBedrijven] = useState<string[]>(STANDAARD_SEMANTIEK.bedrijven);
-  const [isEigenaar, setIsEigenaar] = useState(false);
+  const [isEigenaar, setIsEigenaar] = useState(() => Boolean(bewaard<Overzicht>(OVERZICHT_URL)?.isEigenaar));
   const [fout, setFout] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Meteen uit de URL, niet pas in een effect: anders staat bij het openen van een analyse eerst
+  // het overzicht (met de knoppen rechtsboven) heel even in beeld.
+  const [openId, setOpenId] = useState<string | null>(analyseUitUrl);
   const [zijbalk, setZijbalk] = useState<{ campagne: MaCampagne | null; voorstel?: MaVoorstel } | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [voorstellen, setVoorstellen] = useState<Voorstellen | null>(null);
@@ -553,33 +565,22 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
   const [planningBezig, setPlanningBezig] = useState<Set<string>>(new Set());
   const [volgersVan, setVolgersVan] = useState<MaOverzichtRegel | null>(null);
 
-  const laad = useCallback(() => {
-    fetch("/api/marketing-analyse")
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as {
-          campagnes?: MaOverzichtRegel[];
-          opzetten?: MaOpzet[];
-          isEigenaar?: boolean;
-          fout?: string;
-        };
-        if (!res.ok) throw new Error(data.fout ?? "Kon de campagnes niet laden.");
+  /** Overzicht, voorstellen en semantic layer. `vers`: niet uit de cache, ook als die net binnen is. */
+  const laad = useCallback((vers = true) => {
+    const maxLeeftijd = vers ? 0 : KORT;
+    haal<Overzicht>(OVERZICHT_URL, { maxLeeftijd, foutTekst: "Kon de campagnes niet laden." })
+      .then((data) => {
         setCampagnes(data.campagnes ?? []);
         setOpzetten(data.opzetten ?? []);
         setIsEigenaar(Boolean(data.isEigenaar));
         setFout(null);
       })
       .catch((err) => setFout(err instanceof Error ? err.message : String(err)));
-    // De voorgestelde analyses staan los: lukt dat niet, dan staat de balk er gewoon niet.
-    fetch("/api/marketing-analyse/voorstellen")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: Voorstellen | null) => {
-        if (data) setVoorstellen({ open: data.open ?? [], genegeerd: data.genegeerd ?? [], laatsteZoekronde: data.laatsteZoekronde ?? null });
-      })
+    haal<Voorstellen>(VOORSTELLEN_URL, { maxLeeftijd })
+      .then((data) => setVoorstellen({ open: data.open ?? [], genegeerd: data.genegeerd ?? [], laatsteZoekronde: data.laatsteZoekronde ?? null }))
       .catch(() => {});
-    // De keuzelijst Bedrijf komt uit de semantic layer; lukt dat niet, dan de startlijst.
-    fetch("/api/marketing-analyse/semantiek")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { semantiek?: { inhoud?: { bedrijven?: string[] } } } | null) => {
+    haal<{ semantiek?: { inhoud?: { bedrijven?: string[] } } }>(SEMANTIEK_URL, { maxLeeftijd: vers ? 0 : 5 * 60_000 })
+      .then((data) => {
         const lijst = data?.semantiek?.inhoud?.bedrijven;
         if (lijst && lijst.length > 0) setBedrijven(lijst);
       })
@@ -606,10 +607,8 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
 
   useEffect(() => {
     if (!ingelogd) return;
-    laad();
+    laad(false);
     const params = new URLSearchParams(window.location.search);
-    const gevraagd = params.get(URL_PARAM);
-    if (gevraagd) setOpenId(gevraagd);
     const soort = params.get(FILTER_PARAM);
     if (soort) setFilter(soort);
     const st = params.get(STATUS_PARAM);
@@ -619,6 +618,10 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
   }, [ingelogd, laad]);
 
   // De pagina-header van AppShell (titel + ondertitel) wijkt voor de kruimelrij zodra een analyse openstaat.
+  // Navigatie binnen het dashboard (een klik op een campagne elders, of terug/vooruit): de open
+  // analyse volgt de URL. Zie lib/interneNavigatie.ts.
+  useEffect(() => luisterNaarNavigatie(() => setOpenId(analyseUitUrl())), []);
+
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("ma-detail", { detail: Boolean(openId) }));
     return () => {
@@ -627,6 +630,16 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
   }, [openId]);
 
   function open(id: string | null) {
+    // Openen zet een regel in de geschiedenis, zodat terug je bij het overzicht brengt.
+    if (id) {
+      const params = new URLSearchParams(window.location.search);
+      params.set("tab", "marketing-analyse");
+      params.set(URL_PARAM, id);
+      params.delete("mtab");
+      setOpenId(id);
+      navigeerIntern(`/?${params.toString()}`);
+      return;
+    }
     setOpenId(id);
     zetUrl(id);
     // Terug naar het overzicht: de open stap hoort bij die analyse, niet bij de volgende die je opent
@@ -842,11 +855,13 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
 
   return (
     <div className="flex flex-col gap-5">
-      {geopend ? (
-        <>
+      {openId && !geopend && !campagnes && !fout ? (
+        // Het overzicht is er nog niet: alvast de vorm van de resultatenpagina, niet de lijst.
+        <AnalyseSkelet />
+      ) : geopend ? (
+        <div key={geopend.id} className="pagina-in">
           <AnalyseWeergave
             acties={knoppen}
-            key={geopend.id}
             campagne={geopend}
             opzet={opzetPerId.get(geopend.opzetId) ?? null}
             isEigenaar={isEigenaar}
@@ -857,7 +872,7 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
             onBewerk={() => setZijbalk({ campagne: geopend })}
             onCampagneBijgewerkt={bijgewerkt}
           />
-        </>
+        </div>
       ) : (
         <>
           {voorstellen && (
@@ -998,7 +1013,7 @@ export default function MarketingAnalysePaneel({ ingelogd }: { ingelogd: boolean
           onClose={() => setVolgersVan(null)}
         />
       )}
-      {paneel?.soort === "merk-mail" && <MerkMailZijbalk onClose={() => setPaneel(null)} onGewijzigd={laad} />}
+      {paneel?.soort === "merk-mail" && <MerkMailZijbalk onClose={() => setPaneel(null)} onGewijzigd={() => laad()} />}
       {paneel?.soort === "mails" && (
         <MailLogZijbalk
           onClose={() => setPaneel(null)}

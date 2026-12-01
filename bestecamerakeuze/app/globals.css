@@ -643,6 +643,19 @@ body {
   animation: tip-in var(--duur-snel) var(--ease-merk);
 }
 
+/* De resultatenpagina van een analyse komt rustig in beeld (1 december 2026, "natuurlijk en
+   vloeiend"): kort, en alleen vóór en tijdens de animatie (fill-mode backwards), zodat er na
+   afloop geen transform op de pagina blijft staan (die zou vaste zijbalken verschuiven). */
+@keyframes pagina-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.pagina-in {
+  animation: pagina-in var(--duur) var(--ease-merk) backwards;
+}
+
 /* G4: laadskelet (components/Skelet.tsx). Grijze balkjes in de vorm van wat er komt, die
    rustig ademen, in plaats van het woord "Laden…". */
 @keyframes skelet-adem {
@@ -663,6 +676,7 @@ body {
   .live-stip,
   .laadvlak,
   .rapport-in,
+  .pagina-in,
   .puls-ring {
     animation: none;
   }

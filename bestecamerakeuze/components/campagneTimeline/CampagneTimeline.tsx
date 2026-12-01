@@ -37,6 +37,7 @@ import {
 } from "@/lib/marketingAnalyse/rekenen";
 import type { MaOpzet, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
 import { SkeletTabel } from "@/components/Skelet";
+import { haal, KORT, OVERZICHT_URL, type Overzicht } from "@/lib/marketingAnalyse/cache";
 
 const MIN_KOLOMBREEDTE = 14;
 // T2: tot 72px per week, zodat een paar lopende campagnes de hele breedte kunnen vullen.
@@ -148,14 +149,9 @@ export default function CampagneTimeline({ ingelogd }: { ingelogd: boolean }) {
 
   useEffect(() => {
     if (!ingelogd) return;
-    fetch("/api/marketing-analyse")
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as {
-          campagnes?: MaOverzichtRegel[];
-          opzetten?: MaOpzet[];
-          fout?: string;
-        };
-        if (!res.ok) throw new Error(data.fout ?? "Kon de campagne-analyses niet laden.");
+    // Gedeeld met Campagne analyse en Marketing analyse (lib/marketingAnalyse/cache.ts).
+    haal<Overzicht>(OVERZICHT_URL, { maxLeeftijd: KORT, foutTekst: "Kon de campagne-analyses niet laden." })
+      .then((data) => {
         setRegels(data.campagnes ?? []);
         setOpzetten(data.opzetten ?? []);
         setFout(null);

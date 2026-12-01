@@ -15,6 +15,8 @@
  * weer stukmaken.
  */
 
+import { vervangZoek } from "@/lib/interneNavigatie";
+
 const PERIODE = "periode";
 const VAN = "van";
 const TOT = "tot";
@@ -69,7 +71,7 @@ export function schrijfUrlStand(stand: UrlStand): void {
   });
 
   const zoek = params.toString();
-  window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
+  vervangZoek(zoek);
 }
 
 /** Haalt alle paginagebonden parameters weg — bij het wisselen van tabblad. */

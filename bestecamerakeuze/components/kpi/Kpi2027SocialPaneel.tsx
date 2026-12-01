@@ -11,6 +11,7 @@ import { KPI_DOELJAAR, KPI_JAAR } from "@/lib/kpi2027/definities";
 import { KANAAL_NAMEN, SOCIAL_MERKEN } from "@/lib/kpi2027social/definities";
 import { pasSocialGroeiToe, type Kpi2027SocialAntwoord } from "@/lib/kpi2027social/rekenen";
 import { slaGroeiOp } from "@/components/kpi/groeiOpslaan";
+import { vervangZoek } from "@/lib/interneNavigatie";
 
 /**
  * KPI's 2027 social media: per merk en per kanaal het target voor 2027, op precies dezelfde
@@ -72,7 +73,7 @@ export default function Kpi2027SocialPaneel({ ingelogd }: { ingelogd: boolean })
     if (gekozen === STANDAARD) params.delete(URL_PARAMETER);
     else params.set(URL_PARAMETER, gekozen);
     const zoek = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${zoek ? `?${zoek}` : ""}`);
+    vervangZoek(zoek);
   }, [actief, gekozen]);
 
   const verwerk = useCallback(async (res: Response) => {

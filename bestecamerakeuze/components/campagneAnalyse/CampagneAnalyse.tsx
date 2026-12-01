@@ -92,6 +92,16 @@ import {
   vergelijkNaam,
 } from "@/lib/marketingAnalyse/uitsplitsing";
 import { SkeletTabel } from "@/components/Skelet";
+import { navigeerIntern } from "@/lib/interneNavigatie";
+import {
+  haal,
+  haalAnalysesVoorafNaElkaar,
+  KORT,
+  OVERZICHT_URL,
+  SEMANTIEK_URL,
+  VOORSTELLEN_URL,
+  type Overzicht,
+} from "@/lib/marketingAnalyse/cache";
 
 /**
  * Mag de gebruiker kiezen tussen Verticaal en Horizontaal? Sinds 30 november 2026 niet: de pagina is er
@@ -458,7 +468,8 @@ function rijKlik(e: React.MouseEvent<HTMLElement>, id: string) {
   if (window.getSelection()?.toString()) return;
   const href = analyseHref(id);
   if (e.metaKey || e.ctrlKey) window.open(href, "_blank");
-  else window.location.assign(href);
+  // Zonder herladen (lib/interneNavigatie.ts): de resultaten staan er meteen.
+  else navigeerIntern(href);
 }
 
 /**
@@ -1358,15 +1369,10 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
 
   useEffect(() => {
     if (!ingelogd) return;
-    fetch("/api/marketing-analyse")
-      .then(async (res) => {
-        const data = (await res.json().catch(() => ({}))) as {
-          campagnes?: MaOverzichtRegel[];
-          opzetten?: MaOpzet[];
-          isEigenaar?: boolean;
-          fout?: string;
-        };
-        if (!res.ok) throw new Error(data.fout ?? "Kon de campagne-analyses niet laden.");
+    // Via de gedeelde cache (lib/marketingAnalyse/cache.ts): Marketing analyse en Campagne timeline
+    // gebruiken hetzelfde antwoord, zodat de resultatenpagina na een klik niet opnieuw hoeft te wachten.
+    haal<Overzicht>(OVERZICHT_URL, { maxLeeftijd: KORT, foutTekst: "Kon de campagne-analyses niet laden." })
+      .then((data) => {
         setRegels(data.campagnes ?? []);
         setOpzetten(data.opzetten ?? []);
         setIsEigenaar(Boolean(data.isEigenaar));
@@ -1374,16 +1380,12 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
       })
       .catch((err) => setFout(err instanceof Error ? err.message : String(err)));
     // De voorgestelde analyses staan los: lukt dat niet, dan staat de balk er gewoon niet.
-    fetch("/api/marketing-analyse/voorstellen")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: Voorstellen | null) => {
-        if (data) setVoorstellen({ open: data.open ?? [], genegeerd: data.genegeerd ?? [], laatsteZoekronde: data.laatsteZoekronde ?? null });
-      })
+    haal<Voorstellen>(VOORSTELLEN_URL, { maxLeeftijd: KORT })
+      .then((data) => setVoorstellen({ open: data.open ?? [], genegeerd: data.genegeerd ?? [], laatsteZoekronde: data.laatsteZoekronde ?? null }))
       .catch(() => {});
     // De keuzelijst Bedrijf in de briefing komt uit de semantic layer, net als op Marketing analyse.
-    fetch("/api/marketing-analyse/semantiek")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { semantiek?: { inhoud?: { bedrijven?: string[] } } } | null) => {
+    haal<{ semantiek?: { inhoud?: { bedrijven?: string[] } } }>(SEMANTIEK_URL, { maxLeeftijd: 5 * 60_000 })
+      .then((data) => {
         const lijst = data?.semantiek?.inhoud?.bedrijven;
         if (lijst && lijst.length > 0) setBedrijven(lijst);
       })
@@ -1544,6 +1546,14 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
       }),
     [zichtbaar, vandaag],
   );
+
+  // De resultaten van de zichtbare campagnes alvast ophalen, één voor één als de browser niets te doen
+  // heeft: een klik op een campagne opent dan meteen (lib/marketingAnalyse/cache.ts).
+  const vooraf = zichtbaar.map((c) => c.id).join(",");
+  useEffect(() => {
+    if (!vooraf) return;
+    return haalAnalysesVoorafNaElkaar(vooraf.split(","));
+  }, [vooraf]);
 
   if (!ingelogd) return <Inlogprompt tekst="Log in om de campagne-analyses te bekijken." />;
 
@@ -1778,6 +1788,8 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                       key={k.c.id}
                       onMouseEnter={() => setKolomHover(k.c.id)}
                       onClick={(e) => rijKlik(e, k.c.id)}
+                      // Bij hover alvast de analyse ophalen (AppShell, lib/marketingAnalyse/cache.ts).
+                      data-analyse-id={k.c.id}
                       className="cursor-pointer"
                     >
                       <th
