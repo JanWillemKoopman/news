@@ -11,6 +11,10 @@ import { IconMenu } from "@/components/icons";
  *   echt iets gebeurt; de vlakken eronder ademen rustig (`.skelet`). Bij "minder beweging"
  *   staat alles stil (globals.css).
  */
+/** Volgorde van de wisselende laadtekst; de cyclus in globals.css (`.laadtekst`) is 5 × 1,6 s. */
+const LAADMERKEN = ["Audi", "Porsche", "Volkswagen", "Bentley", "Škoda"];
+const LAADTEKST_STAP = 1.6;
+
 function Skelet({ className }: { className?: string }) {
   return <div className={`skelet rounded-card ${className ?? ""}`} />;
 }
@@ -72,7 +76,21 @@ export default function Loading() {
             </svg>
           </div>
           <p className="text-sm text-ink-muted" role="status">
-            Dashboard laden…
+            {/* De merken wisselen elkaar af met een korte cross-fade (1 december 2026, op verzoek).
+                Pure CSS, zodat het ook loopt voordat de JavaScript geladen is: alle regels staan
+                op dezelfde plek in één gridcel, elk met een eigen vertraging (`.laadtekst`). */}
+            <span className="sr-only">Dashboard laden…</span>
+            <span className="laadtekst grid justify-items-center" aria-hidden="true">
+              {LAADMERKEN.map((merk, i) => (
+                <span
+                  key={merk}
+                  className="col-start-1 row-start-1 whitespace-nowrap"
+                  style={{ animationDelay: `${i * LAADTEKST_STAP}s` }}
+                >
+                  {merk} data laden…
+                </span>
+              ))}
+            </span>
           </p>
         </div>
       </main>
