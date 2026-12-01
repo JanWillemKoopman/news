@@ -373,10 +373,11 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     dus ieders eerdere keuze is vervallen en iedereen begint op deze standaard.
   - **Vijf rapportblokken tussen de balk en de tabel** (1 december 2026, op verzoek; `RapportBlokken.tsx`, regels in
     `lib/campagneAnalyseRapporten.ts`, getest): Kwartaal analyse (opzet VDU kwartaalrapportage), Maand analyse (VDU
-    maandrapportage), HRM (HRM campagne), E-mail (E-mail VDU) en SEO/GEO (elke opzet met SEO of GEO in de naam). **Geen
+    maandrapportage), HRM (HRM campagne), E-mail (E-mail VDU; sinds 1 december 2026 op verzoek vast op "Binnenkort beschikbaar" zonder
+    link, `binnenkort: true`) en SEO/GEO (elke opzet met SEO of GEO in de naam). **Geen
     cijfers in een blok**: titel, "Resultaten Q3-2026" / "Resultaten oktober 2026" / "Resultaten t/m oktober 2026" en
     "Naar analyse". De analyses bewaren geen periode, dus die volgt uit de analysedatum: de laatste volle maand of het
-    laatste volle kwartaal ervoor. Zonder analyse staat er "Binnenkort beschikbaar" in fel oranje (`text-orange`, op
+    laatste volle kwartaal ervoor. Zonder analyse staat er "Binnenkort beschikbaar" in fel oranje, normaal gewicht (`text-orange`, op
     verzoek; een bewuste uitzondering op oranje als één accent) en is het blok geen link; zodra de rapportage voor het
     eerst gemaakt is, linkt het vanzelf. Los van de filters. **Illustratie** (op verzoek "rijker en luxer"): per blok een
     gedetailleerde lijntekening in de inktkleur over het hele blok (wijzerplaat met kwartalen, maandkalender, organogram,

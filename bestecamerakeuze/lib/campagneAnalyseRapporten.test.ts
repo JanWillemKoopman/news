@@ -23,7 +23,7 @@ test("rapportblokken: de nieuwste analyse van de opzet, en zonder analyse geen l
   const regels = [
     { id: "h1", opzetId: "hrm", laatsteAnalyse: { geanalyseerdOp: "2026-10-27T08:00:00Z" } },
     { id: "h2", opzetId: "hrm", laatsteAnalyse: { geanalyseerdOp: "2026-11-27T08:54:25Z" } },
-    { id: "m1", opzetId: "mail", laatsteAnalyse: null },
+    { id: "m1", opzetId: "mail", laatsteAnalyse: { geanalyseerdOp: "2026-11-26T11:10:12Z" } },
     { id: "p1", opzetId: "pgz", laatsteAnalyse: { geanalyseerdOp: "2026-11-27T08:00:00Z" } },
     { id: "s1", opzetId: "seo", laatsteAnalyse: { geanalyseerdOp: "2026-11-30T23:30:00Z" } },
   ];
@@ -31,6 +31,7 @@ test("rapportblokken: de nieuwste analyse van de opzet, en zonder analyse geen l
   assert.deepEqual(Object.keys(blokken), ["kwartaal", "maand", "hrm", "email", "seo-geo"]);
   assert.equal(blokken.hrm.campagneId, "h2");
   assert.equal(blokken.hrm.label, "Resultaten t/m oktober 2026");
+  // E-mail staat op "binnenkort": geen link, ook al is er een analyse.
   assert.equal(blokken.email.campagneId, null);
   assert.equal(blokken.email.label, null);
   // De PGZ-kwartaalrapportage hoort niet bij het blok Kwartaal analyse.

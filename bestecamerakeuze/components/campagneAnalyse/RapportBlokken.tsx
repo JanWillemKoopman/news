@@ -38,7 +38,7 @@ export default function RapportBlokken({
               </>
             ) : (
               // Op verzoek in fel oranje (de merkkleur, niet orange-dark), ook al is oranje elders één accent.
-              <span className="relative mt-1 text-sm font-semibold text-orange">Binnenkort beschikbaar</span>
+              <span className="relative mt-1 text-sm text-orange">Binnenkort beschikbaar</span>
             )}
           </>
         );
