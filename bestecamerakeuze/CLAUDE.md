@@ -376,7 +376,11 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     "Naar analyse". De analyses bewaren geen periode, dus die volgt uit de analysedatum: de laatste volle maand of het
     laatste volle kwartaal ervoor. Zonder analyse staat er "Binnenkort beschikbaar" in fel oranje (`text-orange`, op
     verzoek; een bewuste uitzondering op oranje als één accent) en is het blok geen link; zodra de rapportage voor het
-    eerst gemaakt is, linkt het vanzelf. Rechtsonder een groot lijnicoon op 7% dekking. Los van de filters.
+    eerst gemaakt is, linkt het vanzelf. Los van de filters. **Illustratie** (op verzoek "rijker en luxer"): per blok een
+    gedetailleerde lijntekening in de inktkleur over het hele blok (wijzerplaat met kwartalen, maandkalender, organogram,
+    envelop, wereldbol met vergrootglas; `Illustratie` in `RapportBlokken.tsx`), met daarover `Overloop`: van links de
+    kaartkleur (wit) naar rechts doorzichtig, zodat de tekst op wit staat en de tekening rechts volledig zichtbaar is. Een
+    bewuste uitzondering op "geen gradients". Bij hover wordt de tekening iets donkerder, zonder beweging.
 - **De resultatenpagina van een Campagne analyse** (30 november 2026, op verzoek; rapportages en het Maandrapport
   zijn niet veranderd): de kop met kruimelpad, versiekeuze, Briefing, Volgers, bewerken, het menu en de
   E-mailinstellingen is weg (`verbergKop` in `AnalyseWeergave.tsx`; de techniek staat er nog, en zonder analyse blijft de

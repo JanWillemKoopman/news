@@ -26,6 +26,7 @@ export default function RapportBlokken({
         const inhoud = (
           <>
             <Illustratie soort={b.icoon} />
+            <Overloop />
             <span className="relative text-base font-semibold leading-snug text-ink">{b.titel}</span>
             {b.campagneId ? (
               <>
@@ -73,8 +74,8 @@ export default function RapportBlokken({
 
 /**
  * Een gedetailleerde lijntekening over het hele blok (opzet 1 december 2026, "rijker en luxer"): fijne
- * haarlijnen in de inktkleur (`currentColor`), zodat hij met elk theme meewisselt. Naar links vervaagt hij
- * (CSS-masker), zodat de tekst altijd leesbaar blijft; bij hover wordt hij iets duidelijker, zonder beweging.
+ * haarlijnen in de inktkleur (`currentColor`), zodat hij met elk theme meewisselt. Links ligt er wit over
+ * (`Overloop`: van wit naar doorzichtig), zodat de tekst altijd leesbaar blijft; bij hover wordt hij iets duidelijker, zonder beweging.
  */
 function Illustratie({ soort }: { soort: RapportIcoon }) {
   return (
@@ -87,7 +88,7 @@ function Illustratie({ soort }: { soort: RapportIcoon }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-2 right-1 h-[calc(100%-1rem)] w-full text-ink opacity-[0.22] transition-opacity duration-[var(--duur)] ease-merk group-hover:opacity-[0.34] [&_*]:[vector-effect:non-scaling-stroke] [mask-image:linear-gradient(to_right,transparent_28%,black_70%)]"
+      className="pointer-events-none absolute -bottom-4 -right-3 -top-4 h-[calc(100%+2rem)] w-full text-ink opacity-[0.45] transition-opacity duration-[var(--duur)] ease-merk group-hover:opacity-[0.6] [&_*]:[vector-effect:non-scaling-stroke]"
     >
       {soort === "kwartaal" && <Kwartaal />}
       {soort === "maand" && <Maand />}
@@ -95,6 +96,20 @@ function Illustratie({ soort }: { soort: RapportIcoon }) {
       {soort === "email" && <Post />}
       {soort === "seo" && <Wereld />}
     </svg>
+  );
+}
+
+/**
+ * Over de tekening: van links de kaartkleur (wit) naar rechts volledig doorzichtig, zodat de tekst op een
+ * rustig vlak staat en de tekening rechts helemaal te zien is (op verzoek, 1 december 2026). In de
+ * kaartkleur, dus ook in de donkere themes klopt hij.
+ */
+function Overloop() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 [background:linear-gradient(to_right,var(--color-card)_34%,color-mix(in_srgb,var(--color-card)_75%,transparent)_54%,transparent_84%)]"
+    />
   );
 }
 
