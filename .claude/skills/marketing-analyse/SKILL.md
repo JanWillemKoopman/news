@@ -385,22 +385,43 @@ from dataloket.marketing_analyse_campagnes c
 join dataloket.marketing_analyse_opzetten o on o.id = c.opzet_id
 where c.naam ilike '%<deel van de naam>%';
 ```
-- **Analyseronde** ("voer de analyseronde uit", meestal op vrijdag; migratie 0049, plan §17).
-  Vraag de ronde op; die bepaalt wat er aan de beurt is, niet jij:
+- **Analyseronde** ("voer de analyseronde uit"; migratie 0049, plan §17). Sinds 2 december 2026 start de
+  eigenaar de ronde zelf (er is geen geplande taak meer). Vraag de ronde op; die bepaalt wat er aan de beurt
+  is, niet jij:
   ```sql
   select * from dataloket.marketing_analyse_ronde();   -- standaard vandaag, Nederlandse kalender
   ```
-  Maak een analyse van elke regel met `aan_de_beurt = true`, één voor één, met de periode uit
-  `periode_van`/`periode_tot` (zie stap 2). De planning per regel staat in het overzicht
-  (uitklapmenu vooraan): **Uit** (nooit, ook geen eindevaluatie), **Wekelijks** (elke week),
-  **Maandelijks** (vanaf de eerste vrijdag van de maand), **Per kwartaal** (vanaf de eerste vrijdag
-  van januari, april, juli en oktober). Een ronde hoort bij een week (maandag t/m zondag): op
-  donderdag draaien is de ronde van die vrijdag. Een gemiste week wordt ingehaald (`reden =
-  'ingehaald'`); twee keer draaien maakt niets dubbel, want een versie uit de geplande week telt.
-  Een campagne na haar einddatum krijgt de eindevaluatie (`reden = 'eindevaluatie'`), een
-  campagne die nog niet begonnen is wacht (`'nog niet gestart'`). Doe niets met regels die niet
-  aan de beurt zijn, en draai nooit een regel op Uit mee. Een losse vraag ("maak een marketing
-  analyse van …") mag altijd, ook bij Uit.
+  De planning per regel staat in het overzicht (uitklapmenu vooraan): **Uit** (nooit, ook geen
+  eindevaluatie), **Wekelijks** (elke week), **Maandelijks** (vanaf de eerste vrijdag van de maand),
+  **Per kwartaal** (vanaf de eerste vrijdag van januari, april, juli en oktober). Een ronde hoort bij een
+  week (maandag t/m zondag): op donderdag draaien is de ronde van die vrijdag. Een gemiste week wordt
+  ingehaald (`reden = 'ingehaald'`); twee keer draaien maakt niets dubbel, want een versie uit de geplande
+  week telt. Een campagne na haar einddatum krijgt de eindevaluatie (`reden = 'eindevaluatie'`), een
+  campagne die nog niet begonnen is wacht (`'nog niet gestart'`). Doe niets met regels die niet aan de beurt
+  zijn, en draai nooit een regel op Uit mee. Een losse vraag ("maak een marketing analyse van …") mag altijd,
+  ook bij Uit, en die maak je gewoon zelf, zonder subagent.
+
+  **Elke analyse in een eigen subagent** (besluit van de eigenaar, 2 december 2026, om tokens te besparen).
+  In een ronde ben jij de coördinator: je maakt **zelf geen analyse** en haalt zelf geen Windsor-data,
+  schermafbeeldingen of resultaten op. Zo blijft het gesprek klein; alles wat een subagent ophaalt, verdwijnt
+  met hem. Werkwijze:
+  1. Vraag de ronde op (hierboven) en lees per regel met `aan_de_beurt = true` alleen het id, de naam, de
+     opzet en `periode_van`/`periode_tot`. Lees de skill, de prompt en de semantic layer niet zelf volledig:
+     dat doet de subagent.
+  2. Start per regel een subagent (Agent-tool, `subagent_type: "general-purpose"`), **hoogstens drie
+     tegelijk**; start de volgende zodra er een klaar is. Geef hem deze opdracht, ingevuld:
+     > Maak één Marketing analyse, zonder iets te vragen (er kijkt niemand mee; kies waar nodig de redelijkste
+     > weg en meld dat). Lees eerst `.claude/skills/marketing-analyse/SKILL.md` volledig en volg hem voor één
+     > losse analyse (niet de analyseronde): campagne `<id>` ("<naam>", opzet <opzet>), periode `<periode_van>`
+     > t/m `<periode_tot>`, reden `<reden>`. Supabase-project `pzpoptfljgrskebnuggt`. Gebruik als werkmap
+     > `<scratchpad>/<campagne-id>/`. Bewaar het resultaat met `bestecamerakeuze/scripts/bewaar-analyse.mjs`
+     > (Stap 5). Commit, push of wijzig nooit code. Geef als laatste antwoord alleen de terugmelding van
+     > Stap 6 voor deze ene analyse, hoogstens 250 woorden: versie, label, periode, de kop, de vijf regels,
+     > het doeloordeel, wat je met de Data correctie deed, voorstellen voor de semantic layer, kanttekeningen
+     > en of opslaan via het script lukte. Lukt de analyse niet, zeg dan kort waarom.
+  3. Loopt een subagent vast of meldt hij een fout, ga dan door met de rest en neem het op in de
+     terugmelding. Start hem niet zelf opnieuw in dit gesprek; noem hem als overgeslagen.
+  4. Sluit af met Stap 6, uit de terugmeldingen van de subagents.
 - Bestaat hij niet en geeft de gebruiker de gegevens in de chat: maak hem aan met
   `insert into dataloket.marketing_analyse_campagnes (opzet_id, naam, bedrijven, merk, modellen, startdatum, einddatum, periode_tekst, doel, budget, omschrijving) values (…) returning id;`
   Naam en minstens één bedrijf (`bedrijven`, een lijst) zijn verplicht; een opzet met vaste
@@ -923,9 +944,9 @@ de vijf regels en het doeloordeel, dus schrijf die zo dat ze zonder de rest te b
 
 ## Stap 6 — Terugmelden
 Na een analyseronde eerst een overzicht: wat er gemaakt is, wat er is overgeslagen en waarom
-(geen prompt, nog niet gestart, een fout), en per ingeplande regel wanneer hij weer aan de beurt
-is (`volgende` uit `marketing_analyse_ronde()`, opnieuw opgevraagd na het bewaren). Daarna
-per campagne: versie, label, periode, de kop en de vijf regels, het doeloordeel, wat er met de
+(geen prompt, nog niet gestart, een fout of een subagent die vastliep), en per ingeplande regel wanneer hij
+weer aan de beurt is (`volgende` uit `marketing_analyse_ronde()`, opnieuw opgevraagd nadat alle subagents
+klaar zijn). Daarna per campagne, uit de terugmelding van de subagent: versie, label, periode, de kop en de vijf regels, het doeloordeel, wat er met de
 Data correctie is gedaan, eventuele voorstellen voor de semantic layer en kanttekeningen. De
 analyse staat in het dashboard onder Campagnes → Marketing analyse
 (`?tab=marketing-analyse&analyse=<campagne-id>`). Meld ook of de volgers gemaild zijn: kijk
