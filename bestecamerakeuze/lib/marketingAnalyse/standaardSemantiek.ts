@@ -34,6 +34,8 @@ import type { SemantiekInhoud } from "./types";
  * "(besluit dd-mm-jjjj)"; veldnamen tussen backticks.
  * Versie 19 (29 november 2026, migratie 0062): de open punten bevestigd (vier lead-events zijn autolead,
  * Instra heeft alleen Facebook, Andere interessante events in GA4). Deze tekst is gelijk aan versie 19.
+ * Versie 23 (2 december 2026, migratie 0066): \`generate_lead_meeloopdagen\` telt als lead bij een campagne over
+ * aanmeldingen voor meeloopdagen (voorstel uit de analyse Meeloopdagen december, overgenomen door de eigenaar).
  */
 export const STANDAARD_SEMANTIEK: SemantiekInhoud = {
   bedrijven: [
@@ -223,7 +225,7 @@ Punten die zijn afgeleid en nog niet door de eigenaar bevestigd; gebruik ze, maa
 
 ## Tellen in Windsor (gecontroleerd november 2026)
 - **Welke filters GA4 zelf toepast** (gecontroleerd 26 november 2026): Windsor stuurt alleen gelijk aan en niet gelijk aan (eq, neq, ook op \`is_conversion_event\`) door naar GA4, en alleen zolang er geen ander soort filter in de opvraging staat. Bevat, in en een of-filter (ook op \`hostname\` en \`landing_page_plus_query_string\`) past Windsor achteraf toe: dan haalt hij dat veld als verborgen dimensie op en krijg je een rij per waarde. Tel die rijen op; voor sessies per \`hostname\`, per URL of per landingspagina klopt dat (oktober 2026: 2.457 opgeteld tegen 2.456 in één keer).
-- **Unieke sessies met minstens één lead-event**: vraag \`sessions\` op met \`is_conversion_event\` = "true" en de uitsluitingen als neq (\`generate_lead_vacature\`, _HMODH, _nieuwsbrief, _snelsolliciteren, _meeloopdagen, \`generate_lead\`, \`snelsolliciteren_verzonden\`, \`sollicitatie_verzonden\`, \`bedanktpagina_werkplaatsplanner\`), zonder \`event_name\` als dimensie: dan telt GA4 elke sessie één keer. Een filter op \`event_name\` met bevat, in of of splitst per event, en dan telt een sessie met twee lead-events dubbel. Staat er ook een filter in dat Windsor achteraf toepast (\`hostname\`, M_BT), dan splitst ook de neq-opvraging per event; het verschil was in oktober 2026 1,8% (5.652 tegen 5.551 op de hele site) en valt binnen de controle hieronder.
+- **Unieke sessies met minstens één lead-event**: vraag \`sessions\` op met \`is_conversion_event\` = "true" en de uitsluitingen als neq (\`generate_lead_vacature\`, _HMODH, _nieuwsbrief, _snelsolliciteren, _meeloopdagen (behalve bij een campagne over aanmeldingen voor meeloopdagen, zie de tabel hieronder), \`generate_lead\`, \`snelsolliciteren_verzonden\`, \`sollicitatie_verzonden\`, \`bedanktpagina_werkplaatsplanner\`), zonder \`event_name\` als dimensie: dan telt GA4 elke sessie één keer. Een filter op \`event_name\` met bevat, in of of splitst per event, en dan telt een sessie met twee lead-events dubbel. Staat er ook een filter in dat Windsor achteraf toepast (\`hostname\`, M_BT), dan splitst ook de neq-opvraging per event; het verschil was in oktober 2026 1,8% (5.652 tegen 5.551 op de hele site) en valt binnen de controle hieronder.
 - **\`event_name\` × \`sessions\`** geeft per event het aantal sessies waarin dat event viel. Eén sessie kan bij meerdere events meetellen, dus tel deze sessies nooit op tot een totaal.
 - **Key events**: \`is_conversion_event\` = "true".
 - **Gebruik \`session_conversion_rate\` niet.** Windsor levert daar het aantal key events ÷ het aantal sessies, geen percentage sessies: 0,3444 = 250 events ÷ 726 sessies, terwijl 238 sessies een key event hadden.
@@ -260,7 +262,8 @@ Dit is **de enige lijst** van lead-events; de blokken Algemeen, Maandrapport Jan
 | \`generate_lead_HMODH\` | "Houd me op de hoogte" | apart | een aanmelding om op de hoogte te blijven, geen proefrit- of offerteaanvraag |
 | \`generate_lead_nieuwsbrief\` | nieuwsbrief | apart | aanmelding voor de nieuwsbrief |
 | \`generate_lead\` (zonder achtervoegsel) | aanmelding | apart | een algemeen formulier (gecontroleerd 26 november 2026, juni 2025 t/m november 2026): /vacatures (sollicitaties), /broodjes (bestelformulier), /sinterklaasfeest (aanmelding feest) en één keer op een actiepagina. Sluit uit met \`event_name\` neq \`generate_lead\` |
-| \`generate_lead_vacature\`, \`generate_lead_snelsolliciteren\`, \`generate_lead_meeloopdagen\` | werving | nee | sollicitaties en meeloopdagen; zie het blok Werving |
+| \`generate_lead_vacature\`, \`generate_lead_snelsolliciteren\` | werving | nee | sollicitaties; zie het blok Werving |
+| \`generate_lead_meeloopdagen\` | meeloopdag | alleen bij meeloopdagen | aanmelding voor een meeloopdag (\`/vacatures/meeloopdagen\`). Telt als lead bij een campagne die over aanmeldingen voor meeloopdagen gaat (besluit 02-12-2026); in alle andere analyses werving, geen lead |
 
 ### udenhout.nl, oude meting vóór april 2026 (gecontroleerd juni 2025 t/m maart 2026)
 | Event | Soort | Lead |
