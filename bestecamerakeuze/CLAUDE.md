@@ -439,6 +439,21 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   per bron/medium de kanaalkosten (`uitsplitsing.kanaalkosten`, tegen `kanaalkosten`); de kolom "Extra kanaalkosten"
   staat via Kolommen uit. Weekcijfers hebben `mediakosten` naast `uitgaven` voor CPC en CPM per week. Semantic layer
   versie 22 (migratie 0063), de skill en de standaardprompt zeggen hetzelfde.
+- **Rapport voor de marketeer, tweede ronde** (2 december 2026, op verzoek; prompt, skill en dashboard samen):
+  - **Samenvatting met vijf vaste regels** (`samenvatting.onderdelen`: Doel met prognose, Grootste knelpunt,
+    Belangrijkste actie, Budget, Wat goed ging; `SAMENVATTING_ONDERDELEN` in `types.ts`). Het navy conclusieblok toont ze
+    als regels met een kop (`ConclusieBlok`); oudere analyses en rapportages houden `regels`. Ontbreken de `regels`, dan
+    maakt `leesSamenvatting` (rekenen.ts) ze uit de onderdelen, zodat mail en dossier ze ook hebben.
+  - **Gebeurtenissen op de samenvatting**: de grafiek "Verloop per week" krijgt per week met gebeurtenissen een
+    genummerde stippellijn aan het begin van de week, de gebeurtenissen in de tooltip en een genummerde lijst onder de
+    grafiek (`GebeurtenisLijst`, `gebeurtenissenPerWeek` in `lib/marketingAnalyse/gebeurtenissen.ts`, getest). De analyse
+    levert er nu zo veel mogelijk (tot 80, was 8), met `soort` en `toelichting`; in de stapgrafieken staat per punt het
+    eerste label met "+n" (`kortGebeurtenisLabel`).
+  - **Adviestabellen per stap** (`sectie.adviezen`, `AdviesTabel`): de paginabeoordeling als CRO-specialist bij
+    Campagnepagina (Claude opent de pagina met Playwright op mobiel en desktop), en budget-, beeld- (met briefing voor een
+    nieuw beeld) en tekstadvies bij Advertenties. `CampagneStap` toont ze onder de flexibele tabel als vaste tabel, elk
+    onder een eigen kop, in de volgorde pagina, budget, beeld, tekst. Ze staan bewust niet in `tabellen`: die toont de
+    stap niet zodra er `data` is.
 - **De stappen van een Campagne analyse** (30 november 2026, op verzoek; rapportages houden `StapPagina`) hebben dezelfde opmaak
   als de samenvatting (`CampagneStap.tsx`): navy blok met titel, oordeel en conclusie; vijf kaartjes uit de kerncijfers van de stap
   (filterknop "Kaartjes" als er meer zijn); de grafieken; **één flexibele tabel** (`FlexTabel.tsx`, rekenwerk in

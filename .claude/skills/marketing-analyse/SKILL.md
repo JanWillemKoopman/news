@@ -484,7 +484,42 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
       advertentie, met "(volgens advertentienaam)".
     Welke veldnamen bestaan, controleer je met `get_fields`. De sessies per creative komen uit GA4 (`session_manual_ad_content` / `utm_content` of de
     campagne, als dat te koppelen is; anders "niet te koppelen"). Zet de tabel **Beeldadvies** in de
-    sectie `advertenties`, met een totaalaantal per advies in de bevinding.
+    sectie `advertenties` als adviestabel (`adviezen`, `"soort": "beeld"`, zie Stap 4; **niet** in `tabellen`, want
+    die toont de stap niet zodra er `data` is), met een totaalaantal per advies in de bevinding. De kolom
+    "Briefing nieuw beeld" is alleen gevuld bij Vervangen en Nieuw beeld toevoegen.
+  - **Tekstadvies** (Campagne analyse, altijd, sinds 2 december 2026): haal in dezelfde opvraging als het
+    beeldadvies de teksten mee van de advertenties met minstens € 50 uitgaven: Meta en LinkedIn de primaire tekst
+    (body), de kop (title) en de knop (call to action); Google Search de koppen en beschrijvingen van de
+    responsieve advertenties met het prestatielabel per asset, waar Windsor dat levert (controleer de veldnamen
+    met `get_fields`). Geen extra opvraging per dag. Hoogstens tien regels in de adviestabel `"soort": "tekst"`.
+  - **Budgetadvies** (Campagne analyse, tussentijdse evaluatie, sinds 2 december 2026): de uitgaven per campagne
+    over de laatste 7 volle dagen (één opvraging per platform, zonder `date` als dimensie), gedeeld door 7 = "Nu per
+    dag". Resterend budget = totaalbudget − `kerncijfers.kosten` − de extra kanaalkosten die je tot de einddatum nog
+    verwacht (het maandbedrag naar rato van de resterende dagen, verdeeld zoals de semantic layer zegt). Het
+    voorstel telt op tot het resterende budget gedeeld door de resterende dagen (afgerond op hele euro's). Zet het in
+    de adviestabel `"soort": "budget"` met een totaalregel, en de som in één zin in de `uitleg`.
+  - **Gebeurtenissen** (Campagne analyse, altijd, sinds 2 december 2026): haal ze uit de data die je toch al hebt;
+    geen aparte opvraging per dag per advertentie. Eerste en laatste dag met vertoningen per campagne (en per
+    advertentie met minstens € 50, uit het beeldadvies: "Online sinds"); een week waarin de uitgaven per dag van
+    een campagne meer dan 30% veranderen (uit de kosten per week per campagne); de publicatiedatum van elke
+    organische post die de campagne promoot; elke piek in sessies uit e-mail (een mailing); de eerste dag met
+    video-events (`video_start` of zoals de semantic layer het noemt) op de campagnepagina of met
+    videoweergaven in de advertenties; een lead-event dat in de periode begint of stopt met vuren; en wat de
+    briefing noemt (roadshow, introductie). Formaat en soorten: zie Stap 4.
+  - **De campagnepagina bekijken** (Campagne analyse, altijd, sinds 2 december 2026): open de campagnepagina('s)
+    met Playwright (Chromium is geïnstalleerd: `require('playwright')`, `chromium.launch()`, zie de omgeving) en
+    maak per pagina vier schermafbeeldingen met `deviceScaleFactor: 1`: desktop 1440 × 900 boven de vouw en de hele
+    pagina, en mobiel (`devices['iPhone 13']`) boven de vouw en de hele pagina. Sluit een cookiemelding eerst
+    (klik op accepteren). Bewaar ze in de scratchpad, nooit in de repository, en bekijk ze met Read. Lees daarnaast
+    de tekst van de pagina (koppen, knoppen, formuliervelden) uit de DOM, zodat je de beoordeling niet alleen op
+    het beeld baseert, en meet de laadtijd (`load`-event) op mobiel. Hoogstens twee pagina's per campagne (de
+    pagina's met de meeste sessies). **Houd het klein**: een geopende schermafbeelding blijft in het gesprek, dus
+    open ze pas als je de cijfers van de campagnepagina hebt, en een hele pagina die hoger is dan 6.000 pixels
+    knip je in delen van 2.000 en bekijk je alleen tot de eerste knop of het formulier. Lukt openen niet (inlog,
+    time-out, pagina weg), schrijf dat in de `uitleg` van de adviestabel en in `datakwaliteit`.
+    GA4 per apparaat: `landing_page` × `device_category` × `sessions`/`engaged_sessions` en de lead-events, voor
+    het gedrag en de conversie op mobiel tegen desktop. De verbeterpunten gaan in de adviestabel
+    `"soort": "pagina"` van de sectie `campagnepagina`.
   - Organisch: posts met tekst, publicatiedatum, vertoningen, bereik, interacties, klikken.
   - GA4: `landing_page` × `session_default_channel_group` × `session_source_medium` ×
     `sessions`/`engaged_sessions`/`user_engagement_duration`, en `landing_page` × `event_name`
@@ -610,12 +645,28 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
   "formaat": 3,
   "samenvatting": {
     "kop": "Eén zin met het oordeel",
-    "regels": ["hoogstens vijf korte regels, ook voor het management"],
+    "regels": [],
+    // Campagne analyse, sinds 2 december 2026: altijd deze vijf, elk één zin met het cijfer erbij. Laat
+    // `regels` dan leeg: het dashboard maakt ze uit de onderdelen (voor de mail). Rapportages houden `regels`.
+    "onderdelen": {
+      "doel": "14 van 40 proefritten na 45% van de looptijd; bij dit tempo 31 op 15 januari, 9 te weinig.",
+      "knelpunt": "Op mobiel (72% van de sessies) vraagt 0,6% een proefrit aan, op desktop 2,1%.",
+      "actie": "Zet de knop Proefrit op mobiel boven de vouw en halveer het formulier (9 → 4 velden).",
+      "budget": "€ 1.961 van € 3.150 besteed na 45% van de looptijd; schuif € 15 per dag van Pmax naar Meta retargeting.",
+      "goed": "Meta retargeting: 3,4% CTR, boven de mediaan van 2,1% van 11 Meta-actiecampagnes."
+    },
     "tekst": "optioneel: Markdown-toelichting (staat ingeklapt)"
   },
   "doel": { "status": "voor|op-koers|achter|onbekend", "toelichting": "…" },
   "funnel": [],
-  "gebeurtenissen": [ { "datum": "2026-11-03", "label": "Roadshow" }, { "datum": "2026-12-04", "label": "Introductie" } ],
+  "gebeurtenissen": [ { "datum": "2026-11-03", "label": "Start Meta prospecting", "soort": "campagne",
+                        "toelichting": "Meta Ads, campagne A2 | Prospecting: eerste dag met vertoningen." },
+                      { "datum": "2026-11-06", "label": "Reel Instagram", "soort": "post",
+                        "toelichting": "Instagram Van den Udenhout: reel over de A2, 4.200 vertoningen." },
+                      { "datum": "2026-11-12", "label": "Mailing", "soort": "email",
+                        "toelichting": "Piek van 640 sessies uit e-mail op de campagnepagina." },
+                      { "datum": "2026-11-20", "label": "Pmax +60% per dag", "soort": "budget",
+                        "toelichting": "Google Ads Pmax A2: van € 40 naar € 64 per dag." } ],
   "secties": [ {
     "stap": 1, "tab": "advertenties", "titel": "Advertenties", "ondertitel": "…",
     "kerncijfers": [ { "label": "Besteed", "waarde": 1960.8, "eenheid": "euro",
@@ -641,6 +692,14 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
     "acties": [ { "titel": "…", "toelichting": "wat, waar en hoeveel", "prioriteit": "hoog|middel|laag" } ],
     "goed": [ "2 tot 4 zinnen: wat ging goed op deze stap, elk met het cijfer erbij" ],
     "beter": [ "2 tot 4 zinnen: wat kan beter op deze stap, elk met het cijfer erbij" ],
+    // Sinds 2 december 2026: advies in woorden, als vaste tabel onder de flexibele tabel. Soorten: "pagina"
+    // (Campagnepagina), "budget", "beeld" en "tekst" (Advertenties). Cellen zijn tekst of getal; bedragen als
+    // tekst met €-teken ("€ 35"), want de tabel kent geen eenheden.
+    "adviezen": [ { "soort": "budget", "titel": "Budgetadvies",
+                    "uitleg": "Resterend budget € 1.189 over 24 dagen = € 50 per dag, na € 60 verwachte extra kanaalkosten.",
+                    "kolommen": [ "Platform", "Campagne", "Nu per dag", "Voorstel per dag", "Verschil", "Reden" ],
+                    "rijen": [ [ "Meta Ads", "A2 | Retargeting", "€ 20", "€ 35", "+ € 15", "Laagste kosten per lead (€ 18, mediaan € 41)" ] ],
+                    "totaal": [ "Totaal", "", "€ 50", "€ 50", "€ 0", "" ] } ],
     "data": [ { "titel": "Per platform, campagne en week",
                 "dimensies": [ { "id": "platform", "label": "Platform" }, { "id": "campagne", "label": "Campagne" }, { "id": "week", "label": "Week" } ],
                 "metrics": [ { "id": "kosten", "label": "Kosten", "eenheid": "euro" }, { "id": "vertoningen", "label": "Vertoningen", "eenheid": "aantal" },
@@ -706,11 +765,21 @@ hoofdgetallen staan in de navigatie); `[]` mag. Bij een tussentijdse evaluatie z
 "nu bijsturen", bij een eindevaluatie "lessen". `semantiekVoorstellen` alleen voor bevindingen
 die voor álle campagnes gelden; je past de semantic layer nooit zelf aan.
 
-**Gebeurtenissen** (28 november 2026, op verzoek): zet in `gebeurtenissen` de momenten uit de campagne
-die de grafieken verklaren: een roadshow of event, de start van nieuwe advertenties, een mailing, een
-introductie- of leverdatum (hoogstens acht, datum `JJJJ-MM-DD`, label in één of twee woorden). Het
-dashboard tekent ze als verticale stippellijn in elke grafiek met datums op de x-as. Alleen momenten
-die je in de data, de briefing of de posts zag; niets gokken.
+**Gebeurtenissen** (28 november 2026; sinds 2 december 2026 zo veel mogelijk, op verzoek): zet in
+`gebeurtenissen` alle benoemenswaardige momenten uit de looptijd die de cijfers kunnen verklaren (zie de prompt en
+"Gebeurtenissen" in Stap 3). Per gebeurtenis `datum` (`JJJJ-MM-DD`), `label` (hoogstens 30 tekens), `soort`
+(`campagne`, `advertentie`, `post`, `email`, `video`, `budget`, `pagina` of `overig`) en `toelichting` (één zin:
+wat, waar, met het cijfer). Hoogstens 80; het dashboard sorteert ze op datum en haalt dubbele weg. Op de
+samenvatting staat in de grafiek "Verloop per week" per week met gebeurtenissen een genummerde stippellijn, met
+de volledige lijst eronder; in de grafieken van de stappen staat per punt het eerste label met "+n". Alleen
+momenten die je in de data, de briefing of de posts zag; niets gokken. Een gebeurtenis per advertentie alleen
+voor advertenties met minstens € 50 uitgaven (anders wordt de lijst onleesbaar).
+
+**Adviestabellen** (`adviezen`, 2 december 2026): de paginabeoordeling (`pagina`, bij `campagnepagina`), het
+budgetadvies, het beeldadvies en het tekstadvies (`budget`, `beeld`, `tekst`, bij `advertenties`). De stap toont ze
+als vaste tabel onder de flexibele tabel, elk onder een eigen kop, in de volgorde pagina, budget, beeld, tekst. De
+kolommen staan in de prompt; houd je daar letterlijk aan. Een advies dat niet van toepassing is (budgetadvies bij een
+eindevaluatie) laat je weg; de les staat dan in de bevindingen.
 
 **Kerncijfers met een toelichting**: geef elk kerncijfer een `toelichting`, een `vergelijking` of een
 `benchmark`, zodat geen tegel alleen een kaal getal is. Vergelijk je met het doel, zet dan `"label":
@@ -833,7 +902,10 @@ en de analyse uitsluitend over Van den Udenhout gaat; staat `leadsGa4` erin, en 
 staat en merk en model gevuld zijn; tellen de regels van elk blok in `uitsplitsing` precies op tot het kerncijfer waar ze bij horen (anders laat je dat blok weg); bij Van den Udenhout staan `mediakosten` en `kanaalkosten` in de
 kerncijfers en is `kosten` hun som; elke `benchmark` heeft `groep`, `aantal` (minstens 5),
 `mediaan`, `p25` en `p75` met p25 ≤ mediaan ≤ p75 (een onbruikbare benchmark laat het dashboard
-weg). Sla op met
+weg); bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle vijf de regels, heeft
+de sectie `campagnepagina` een adviestabel `pagina` (of de reden in `datakwaliteit` waarom de pagina niet te openen
+was), heeft `advertenties` de adviestabellen `beeld` en `tekst` en bij een tussentijdse evaluatie `budget` (met
+een totaal dat binnen het resterende budget blijft), en heeft elke gebeurtenis een `soort` en een `toelichting`. Sla op met
 dollar-quoting:
 ```sql
 select * from dataloket.marketing_analyse_bewaar(

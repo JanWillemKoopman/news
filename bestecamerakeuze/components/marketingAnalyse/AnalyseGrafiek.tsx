@@ -1,5 +1,6 @@
 "use client";
 
+import { kortGebeurtenisLabel } from "@/lib/marketingAnalyse/gebeurtenissen";
 import {
   Bar,
   BarChart,
@@ -151,6 +152,8 @@ export default function AnalyseGrafiek({
     const punt = puntVoor(grafiek.x, g.datum);
     if (punt) lijnen.set(punt, [...(lijnen.get(punt) ?? []), g.label]);
   }
+  // Sinds 2 december 2026 levert de analyse veel meer gebeurtenissen: per punt het eerste label en "+n"
+  // (de volledige lijst staat op de samenvatting, onder "Verloop per week").
   // Twee gebeurtenissen vlak na elkaar: het tweede label een regel lager, zodat ze niet in elkaar lopen.
   const gebeurtenisLijnen = [...lijnen.entries()].map(([x, labels], i) => (
     <ReferenceLine
@@ -159,7 +162,7 @@ export default function AnalyseGrafiek({
       stroke={kleuren.as}
       strokeDasharray="3 3"
       strokeOpacity={0.7}
-      label={{ value: labels.join(" · "), position: "insideTopLeft", fontSize: 10, fill: kleuren.as, offset: 6, dy: (i % 2) * 13 }}
+      label={{ value: kortGebeurtenisLabel(labels), position: "insideTopLeft", fontSize: 10, fill: kleuren.as, offset: 6, dy: (i % 2) * 13 }}
     />
   ));
 

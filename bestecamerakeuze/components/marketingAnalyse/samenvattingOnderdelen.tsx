@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Markdown from "@/components/chat/Markdown";
 import { AS_GROOTTE } from "@/components/chat/chartTheme";
 import { IconChevronDown, IconKolomKeuze } from "@/components/icons";
 import { useGrafiekKleuren } from "@/components/ThemeProvider";
 import { datumKort, formatWaarde } from "@/lib/marketingAnalyse/rekenen";
 import type { Verbeterpunt } from "@/lib/marketingAnalyse/terugblik";
-import type { MaActieKlaar, MaResultaat } from "@/lib/marketingAnalyse/types";
+import type { WeekGebeurtenissen } from "@/lib/marketingAnalyse/gebeurtenissen";
+import { GEBEURTENIS_SOORT_NAAM, SAMENVATTING_ONDERDELEN, type Gebeurtenis, type MaActieKlaar, type MaResultaat } from "@/lib/marketingAnalyse/types";
 
 /**
  * De bouwstenen van de samenvatting van een Campagne analyse (30 november 2026), gedeeld met de samenvatting van een
@@ -41,7 +42,17 @@ export function ConclusieBlok({ meta, titel, samenvatting }: { meta: string; tit
         {titel}
       </h1>
       {samenvatting.kop && <p className="mt-4 max-w-[75ch] font-sans-w7 text-lg font-bold leading-snug text-on-primary">{samenvatting.kop}</p>}
-      {samenvatting.regels.length > 0 && (
+      {samenvatting.onderdelen ? (
+        // Vanaf 2 december 2026: vijf vaste regels, elk met een eigen kop, in een vaste volgorde.
+        <dl className="mt-4 grid max-w-[100ch] grid-cols-[180px_1fr] gap-x-6 gap-y-2 text-sm leading-relaxed">
+          {SAMENVATTING_ONDERDELEN.map(({ sleutel, naam }) => (
+            <div key={sleutel} className="contents">
+              <dt className="font-semibold text-on-primary/70">{naam}</dt>
+              <dd className="text-on-primary/95">{samenvatting.onderdelen![sleutel]}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : samenvatting.regels.length > 0 && (
         <ul className="mt-3 flex max-w-[80ch] list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-on-primary/90">
           {samenvatting.regels.map((regel, i) => (
             <li key={i}>{regel}</li>
@@ -253,6 +264,7 @@ export function TweeReeksenGrafiek({
   tooltipLabel,
   eenheidA = "aantal",
   eenheidB = "aantal",
+  gebeurtenissen = [],
 }: {
   data: TweeReeksenPunt[];
   a: string | null;
@@ -260,8 +272,11 @@ export function TweeReeksenGrafiek({
   tooltipLabel: (label: string) => string;
   eenheidA?: "aantal" | "euro";
   eenheidB?: "aantal" | "euro";
+  /** Vanaf 2 december 2026: per staaf (op `label`) de gebeurtenissen van die week, als genummerde stippellijn. */
+  gebeurtenissen?: (WeekGebeurtenissen & { label: string })[];
 }) {
   const kleuren = useGrafiekKleuren();
+  const perLabel = new Map(gebeurtenissen.map((g) => [g.label, g]));
   const eenheid: Record<string, "aantal" | "euro"> = { a: eenheidA, b: eenheidB };
   const naam: Record<string, string> = { a: a ?? "", b: b ?? "" };
   return (
@@ -281,6 +296,7 @@ export function TweeReeksenGrafiek({
               return (
                 <div className="max-w-[340px] rounded-control border border-line bg-card px-3.5 py-3 text-meta shadow-dropdown">
                   <p className="font-sans-w7 font-bold text-ink">{tooltipLabel(String(label))}</p>
+                  {perLabel.get(String(label)) && <TooltipGebeurtenissen week={perLabel.get(String(label))!} />}
                   {reeksen.map((k) => {
                     const delen = punt?.[k === "a" ? "detailA" : "detailB"] ?? [];
                     return (
@@ -314,6 +330,20 @@ export function TweeReeksenGrafiek({
             }}
           />
           <Legend verticalAlign="bottom" iconType="square" iconSize={10} wrapperStyle={{ paddingTop: 12, fontSize: AS_GROOTTE, color: kleuren.as }} />
+          {/* Gebeurtenissen: een stippellijn aan het begin van de week, met bovenaan het nummer uit de lijst onder de grafiek. */}
+          {gebeurtenissen.map((g) => (
+            <ReferenceLine
+              key={`g-${g.start}`}
+              yAxisId="a"
+              x={g.label}
+              position="start"
+              stroke={kleuren.as}
+              strokeDasharray="2 4"
+              strokeWidth={1.25}
+              ifOverflow="visible"
+              label={(props: { viewBox?: { x?: number; y?: number } }) => <GebeurtenisNummer x={props.viewBox?.x ?? 0} y={props.viewBox?.y ?? 0} nr={g.nr} kleur={kleuren.as} />}
+            />
+          ))}
           {a && (
             <Bar yAxisId="a" dataKey="a" name={a} fill={kleuren.categorieen[0]} radius={[kleuren.staafradius, kleuren.staafradius, 0, 0]} maxBarSize={44}>
               <LabelList dataKey="a" position="top" fill={kleuren.label} fontSize={AS_GROOTTE} fontWeight={700} formatter={(v: unknown) => (typeof v === "number" ? formatWaarde(v, eenheidA) : "")} />
@@ -326,6 +356,69 @@ export function TweeReeksenGrafiek({
           )}
         </BarChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Het genummerde bolletje boven aan een gebeurtenislijn. */
+function GebeurtenisNummer({ x, y, nr, kleur }: { x: number; y: number; nr: number; kleur: string }) {
+  return (
+    <g aria-hidden="true">
+      <circle cx={x} cy={y - 12} r={8} fill="var(--color-card)" stroke={kleur} strokeWidth={1} />
+      <text x={x} y={y - 12} textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={700} fill={kleur}>
+        {nr}
+      </text>
+    </g>
+  );
+}
+
+function gebeurtenisDatum(g: Gebeurtenis): string {
+  return GEBEURTENIS_DATUM.format(new Date(`${g.datum}T00:00:00Z`)).replace(".", "");
+}
+const GEBEURTENIS_DATUM = new Intl.DateTimeFormat("nl-NL", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+function TooltipGebeurtenissen({ week }: { week: WeekGebeurtenissen }) {
+  return (
+    <div className="mt-2 border-l border-line pl-2.5">
+      <p className="text-ink-faint">Gebeurtenissen ({week.nr})</p>
+      {week.items.slice(0, 6).map((g, i) => (
+        <p key={i} className="text-ink-muted">
+          <span className="tabular-nums">{gebeurtenisDatum(g)}</span> · {g.label}
+        </p>
+      ))}
+      {week.items.length > 6 && <p className="text-ink-faint">en nog {week.items.length - 6}, zie de lijst onder de grafiek</p>}
+    </div>
+  );
+}
+
+/**
+ * De lijst onder de grafiek "Verloop per week": per genummerde week de gebeurtenissen met datum, soort en
+ * toelichting. Het nummer staat ook bovenaan de stippellijn in de grafiek.
+ */
+export function GebeurtenisLijst({ weken }: { weken: WeekGebeurtenissen[] }) {
+  if (weken.length === 0) return null;
+  return (
+    <div className="mt-5 border-t border-line-soft pt-4">
+      <p className="text-meta font-semibold text-ink-muted">Gebeurtenissen</p>
+      <ol className="mt-2 grid grid-cols-2 gap-x-8 gap-y-3">
+        {weken.map((w) => (
+          <li key={w.start} className="flex gap-3">
+            <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-ink-muted text-[10px] font-bold text-ink-muted">
+              {w.nr}
+            </span>
+            <ul className="flex min-w-0 flex-col gap-1 text-sm leading-snug">
+              {w.items.map((g, i) => (
+                <li key={i} className="text-ink" data-tip={g.toelichting}>
+                  <span className="tabular-nums text-ink-muted">{gebeurtenisDatum(g)}</span>
+                  {g.soort && <span className="text-ink-faint"> · {GEBEURTENIS_SOORT_NAAM[g.soort]}</span>}
+                  <span> · {g.label}</span>
+                  {g.toelichting && <span className="block text-meta text-ink-muted">{g.toelichting}</span>}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

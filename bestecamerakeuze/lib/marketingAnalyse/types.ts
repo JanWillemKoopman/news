@@ -433,7 +433,65 @@ export interface Gebeurtenis {
   datum: string;
   /** Kort, bijv. "Roadshow" of "Introductie". */
   label: string;
+  /**
+   * Vanaf 2 december 2026: wat voor gebeurtenis het is (campagne of advertentie aan/uit, organische post,
+   * mailing, eerste videoweergave, budgetwijziging, wijziging van de pagina …). Oudere analyses hebben hem niet.
+   */
+  soort?: GebeurtenisSoort;
+  /** Vanaf 2 december 2026: één zin met wat er gebeurde en waar (platform, campagne, advertentie of post). */
+  toelichting?: string;
 }
+
+export type GebeurtenisSoort = "campagne" | "advertentie" | "post" | "email" | "video" | "budget" | "pagina" | "overig";
+
+export const GEBEURTENIS_SOORT_NAAM: Record<GebeurtenisSoort, string> = {
+  campagne: "Campagne",
+  advertentie: "Advertentie",
+  post: "Organische post",
+  email: "E-mail",
+  video: "Video",
+  budget: "Budget",
+  pagina: "Campagnepagina",
+  overig: "Overig",
+};
+
+/**
+ * Vanaf 2 december 2026: een adviestabel bij een stap, getoond als vaste tabel onder de flexibele tabel
+ * (CampagneStap). Voor advies in woorden, dat niet in de flexibele tabel past: de paginabeoordeling (CRO) bij
+ * Campagnepagina, het beeldadvies, het tekstadvies en het budgetadvies bij Advertenties.
+ */
+export interface AdviesTabel {
+  soort: "pagina" | "beeld" | "tekst" | "budget" | "overig";
+  titel: string;
+  /** Eén of twee zinnen: wat er beoordeeld is en hoe. */
+  uitleg?: string;
+  kolommen: string[];
+  rijen: (string | number | null)[][];
+  /** Alleen bij budgetadvies: de totaalregel. */
+  totaal?: (string | number | null)[];
+}
+
+/** De vijf vaste regels van de samenvatting van een Campagne analyse (vanaf 2 december 2026), in deze volgorde. */
+export interface SamenvattingOnderdelen {
+  /** Doelstatus met prognose tot de einddatum (bij een eindevaluatie: de uitkomst tegen het doel). */
+  doel: string;
+  /** Het grootste knelpunt in de funnel, met het cijfer. */
+  knelpunt: string;
+  /** De belangrijkste actie (bij een eindevaluatie: de belangrijkste les). */
+  actie: string;
+  /** Budgetstatus: besteed tegen budget en looptijd, en het budgetadvies in één zin. */
+  budget: string;
+  /** Wat goed ging, met het cijfer. */
+  goed: string;
+}
+
+export const SAMENVATTING_ONDERDELEN: { sleutel: keyof SamenvattingOnderdelen; naam: string }[] = [
+  { sleutel: "doel", naam: "Doel" },
+  { sleutel: "knelpunt", naam: "Grootste knelpunt" },
+  { sleutel: "actie", naam: "Belangrijkste actie" },
+  { sleutel: "budget", naam: "Budget" },
+  { sleutel: "goed", naam: "Wat goed ging" },
+];
 
 export interface Grafiek {
   titel: string;
@@ -524,6 +582,8 @@ export interface Sectie {
   /** Vanaf 30 november 2026: wat goed ging en wat beter kan op deze stap, 2 tot 4 zinnen met een cijfer elk. */
   goed?: string[];
   beter?: string[];
+  /** Vanaf 2 december 2026: adviestabellen (paginabeoordeling, beeld-, tekst- en budgetadvies). */
+  adviezen?: AdviesTabel[];
 }
 
 export interface FunnelStap {
@@ -746,6 +806,11 @@ export interface MaResultaat {
     kop: string;
     /** Hoogstens vijf korte regels, ook leesbaar voor het management. */
     regels: string[];
+    /**
+     * Vanaf 2 december 2026 (Campagne analyse): de vijf vaste regels, elk met een eigen kop. Staan ze er,
+     * dan toont het dashboard deze in plaats van `regels`.
+     */
+    onderdelen?: SamenvattingOnderdelen | null;
     /** Optioneel: verdere toelichting (Markdown). */
     tekst?: string;
   };

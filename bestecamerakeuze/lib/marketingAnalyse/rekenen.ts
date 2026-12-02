@@ -2,9 +2,11 @@
  * Marketing analyse — pure functies voor formulier, semantic layer en weergave. Zonder
  * React of database, zodat ze zonder bundler te testen zijn (`rekenen.test.ts`).
  */
+import { leesAdviezen, leesGebeurtenissen, leesOnderdelen } from "@/lib/marketingAnalyse/gebeurtenissen";
 import {
   ANALYSE_TABBLADEN,
   ANALYSE_TABBLADEN_V2,
+  SAMENVATTING_ONDERDELEN,
   SEMANTIEK_BLOKKEN,
   type Aanbeveling,
   type Eenheid,
@@ -598,6 +600,17 @@ function leesAanbevelingen(ruw: unknown): Aanbeveling[] {
 }
 
 /**
+ * De samenvatting. Heeft hij de vijf vaste regels (`onderdelen`, vanaf 2 december 2026) maar geen `regels`, dan worden
+ * de regels daaruit gemaakt ("Doel: …"), zodat de mail en het dossier, die `regels` lezen, ze ook hebben.
+ */
+export function leesSamenvatting(ruw: Partial<MaResultaat["samenvatting"]> | null | undefined): MaResultaat["samenvatting"] {
+  const onderdelen = leesOnderdelen(ruw?.onderdelen);
+  let regels = lijst(ruw?.regels).filter((x) => typeof x === "string").slice(0, 5);
+  if (regels.length === 0 && onderdelen) regels = SAMENVATTING_ONDERDELEN.map(({ sleutel, naam }) => `${naam}: ${onderdelen[sleutel]}`);
+  return { kop: ruw?.kop ?? "", regels, tekst: ruw?.tekst ?? "", onderdelen };
+}
+
+/**
  * Een resultaat zoals de pagina het kan tonen, ook als er velden ontbreken of het een versie in
  * formaat 1 is. Wat niet klopt, valt weg in plaats van de pagina te breken.
  */
@@ -606,16 +619,10 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
   return {
     formaat: r.formaat === 4 ? 4 : r.formaat === 3 ? 3 : r.formaat === 2 ? 2 : 1,
     ...(r.formaat === 4 ? { maandrapport: leesMaandrapport(r.maandrapport) } : {}),
-    samenvatting: {
-      kop: r.samenvatting?.kop ?? "",
-      regels: lijst(r.samenvatting?.regels).filter((x) => typeof x === "string").slice(0, 5),
-      tekst: r.samenvatting?.tekst ?? "",
-    },
+    samenvatting: leesSamenvatting(r.samenvatting),
     doel: r.doel,
     funnel: lijst(r.funnel),
-    gebeurtenissen: lijst(r.gebeurtenissen)
-      .filter((g) => g && typeof g === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(g.datum)) && typeof g.label === "string")
-      .slice(0, 8),
+    gebeurtenissen: leesGebeurtenissen(r.gebeurtenissen),
     secties: lijst(r.secties)
       .filter((s) => s && typeof s === "object")
       .map((s, i) => ({
@@ -625,6 +632,7 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
         oordeel: s.oordeel && OORDELEN.includes(s.oordeel) ? s.oordeel : undefined,
         bevindingen: lijst(s.bevindingen).filter((b) => typeof b === "string" && b.trim()).slice(0, 5),
         acties: leesAanbevelingen(s.acties),
+        adviezen: leesAdviezen(s.adviezen),
         kerncijfers: Array.isArray(s.kerncijfers)
           ? s.kerncijfers.map((k) => {
               if (!k || typeof k !== "object") return k;

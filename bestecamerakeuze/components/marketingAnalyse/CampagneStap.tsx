@@ -11,12 +11,13 @@ import type { Buur } from "@/components/marketingAnalyse/StapPagina";
 import { formatWaarde, sorteerOpPrioriteit, type AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
 import type { StapBron } from "@/lib/marketingAnalyse/cijferUitsplitsing";
 import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
-import { TAB_OORDEEL_NAAM, type Aanbeveling, type Gebeurtenis, type Kerncijfer } from "@/lib/marketingAnalyse/types";
+import { TAB_OORDEEL_NAAM, type Aanbeveling, type AdviesTabel, type Gebeurtenis, type Kerncijfer } from "@/lib/marketingAnalyse/types";
 
 /**
  * Een stap van een Campagne analyse in de opmaak van de samenvatting (30 november 2026, op verzoek): een navy blok met de
  * titel en het oordeel, vijf kaartjes met de kerncijfers van de stap (te wisselen met de filterknop), de grafiek, één
- * flexibele tabel waarin je dimensies en metrics zelf kiest, wat we zien en wat beter kan, en "Verbeteren en aanpassen".
+ * flexibele tabel waarin je dimensies en metrics zelf kiest, de adviestabellen (2 december 2026: paginabeoordeling, budget-,
+ * beeld- en tekstadvies), wat we zien en wat beter kan, en "Verbeteren en aanpassen".
  */
 
 const KAART = "rounded-card border border-line bg-card";
@@ -28,6 +29,71 @@ function Kop({ titel, uitleg }: { titel: string; uitleg?: ReactNode }) {
       <span aria-hidden="true" className="mb-2 block h-[3px] w-6 rounded-pill bg-orange" />
       <h2 className="font-sans-w7 text-lg font-bold text-ink">{titel}</h2>
       {uitleg && <p className="mt-1 max-w-[80ch] text-meta text-ink-muted">{uitleg}</p>}
+    </div>
+  );
+}
+
+/** De koppen boven de adviestabellen (2 december 2026), in deze volgorde. */
+const ADVIES_KOP: Record<AdviesTabel["soort"], string> = {
+  pagina: "Beoordeling van de campagnepagina",
+  beeld: "Beeldadvies",
+  tekst: "Tekstadvies",
+  budget: "Budgetadvies",
+  overig: "Advies",
+};
+const ADVIES_VOLGORDE: AdviesTabel["soort"][] = ["pagina", "budget", "beeld", "tekst", "overig"];
+
+/**
+ * Een adviestabel: vaste kolommen met advies in woorden (paginabeoordeling, beeld-, tekst- en budgetadvies). Bewust
+ * niet in de flexibele tabel: hier valt niets op te tellen of te groeperen, de marketeer leest het van links naar rechts.
+ */
+function AdviesBlok({ advies, kop }: { advies: AdviesTabel; kop: string }) {
+  // Dezelfde titel als de kop erboven ("Budgetadvies" onder "Budgetadvies") laten we weg.
+  const toonTitel = advies.titel.trim().toLowerCase() !== kop.toLowerCase();
+  const cel = (w: string | number | null) => (w === null ? <span className="text-ink-faint">—</span> : typeof w === "number" ? formatWaarde(w, "aantal") : w);
+  return (
+    <div className={`${KAART} overflow-hidden`}>
+      {(toonTitel || advies.uitleg) && (
+        <div className="px-6 pb-3 pt-5">
+          {toonTitel && <h3 className="font-sans-w7 text-sm font-bold text-ink">{advies.titel}</h3>}
+          {advies.uitleg && <p className={`${toonTitel ? "mt-1 " : ""}max-w-[100ch] text-meta text-ink-muted`}>{advies.uitleg}</p>}
+        </div>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-0 text-sm">
+          <thead>
+            <tr>
+              {advies.kolommen.map((k, i) => (
+                <th key={i} className="whitespace-nowrap border-y border-line bg-surface px-4 py-2 text-left text-meta font-semibold text-ink-muted first:pl-6 last:pr-6">
+                  {k}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {advies.rijen.map((rij, r) => (
+              <tr key={r}>
+                {rij.map((w, i) => (
+                  <td key={i} className={`border-b border-line-soft px-4 py-2.5 align-top leading-snug text-ink first:pl-6 last:pr-6 ${typeof w === "number" ? "text-right tabular-nums" : ""}`}>
+                    {cel(w)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          {advies.totaal && (
+            <tfoot>
+              <tr>
+                {advies.totaal.map((w, i) => (
+                  <td key={i} className={`px-4 py-2.5 font-semibold text-ink first:pl-6 last:pr-6 ${typeof w === "number" ? "text-right tabular-nums" : ""}`}>
+                    {cel(w)}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
     </div>
   );
 }
@@ -134,6 +200,10 @@ export default function CampagneStap({
   const acties: Aanbeveling[] = tab.secties.flatMap((s) => s.acties ?? []);
   const grafieken = tab.secties.flatMap((s) => s.grafieken ?? []);
   const datasets = useMemo(() => datasetsVan(tab.secties), [tab.secties]);
+  const adviezen = useMemo(
+    () => tab.secties.flatMap((s) => s.adviezen ?? []).sort((a, b) => ADVIES_VOLGORDE.indexOf(a.soort) - ADVIES_VOLGORDE.indexOf(b.soort)),
+    [tab.secties],
+  );
   const uitleg = tab.secties.filter((s) => s.tekst?.trim());
   const bron = useMemo<StapBron>(() => ({ datasets, grafieken, overig, maand }), [datasets, grafieken, overig, maand]);
 
@@ -253,6 +323,20 @@ export default function CampagneStap({
               </div>
             </section>
           )}
+
+          {/* 4b. Advies in woorden (2 december 2026): paginabeoordeling, budget-, beeld- en tekstadvies, elk onder een eigen kop. */}
+          {ADVIES_VOLGORDE.filter((soort) => adviezen.some((a) => a.soort === soort)).map((soort) => (
+            <section key={soort}>
+              <Kop titel={ADVIES_KOP[soort]} />
+              <div className="mt-4 flex flex-col gap-4">
+                {adviezen
+                  .filter((a) => a.soort === soort)
+                  .map((a, i) => (
+                    <AdviesBlok key={i} advies={a} kop={ADVIES_KOP[soort]} />
+                  ))}
+              </div>
+            </section>
+          ))}
 
           {/* 5. Wat we zien, of wat goed ging en wat beter kan. */}
           {(metOordeel || bevindingen.length > 0) && (

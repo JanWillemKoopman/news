@@ -18,8 +18,9 @@ import {
 } from "@/components/campagneAnalyse/hoverKaarten";
 import { cijferInfo } from "@/components/marketingAnalyse/CijferInfo";
 import { useAfgevinkt } from "@/components/marketingAnalyse/SamenvattingPagina";
-import { ConclusieBlok, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, VerbeterBlok, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
+import { ConclusieBlok, GebeurtenisLijst, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, VerbeterBlok, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
 import { tijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
+import { gebeurtenissenPerWeek } from "@/lib/marketingAnalyse/gebeurtenissen";
 import { budgetTempo, datumKort, formatWaarde, looptijdLabel, overzichtCijfers } from "@/lib/marketingAnalyse/rekenen";
 import {
   AANTAL_KAARTJES,
@@ -41,7 +42,8 @@ import { LABEL_NAAM } from "@/lib/marketingAnalyse/types";
 /**
  * De samenvatting van een Campagne analyse (30 november 2026, op verzoek), in de opmaak van het voorbeeldrapport
  * (Evaluatie actieshow): een navy conclusieblok over de volle breedte, vijf scorekaartjes met een mini
- * weekgrafiekje (te wisselen met de filterknop), de weekgrafiek van sessies en leads, "Wat ging goed, wat kan
+ * weekgrafiekje (te wisselen met de filterknop), de weekgrafiek van sessies en leads (met de gebeurtenissen als
+ * genummerde stippellijn en een lijst eronder, 2 december 2026), "Wat ging goed, wat kan
  * beter" in een groen en een rood vlak, en "Verbeteren en aanpassen" met vinkjes. Het blok "Belangrijkste learnings"
  * uit het voorbeeld ontbreekt bewust. De kleine oranje streep boven elke kop is uit het voorbeeld overgenomen.
  */
@@ -168,6 +170,11 @@ export default function CampagneSamenvatting({
   }
 
   const grafiekData = weken.map((w) => ({ label: weekLabel(w.start), a: w.sessies, b: w.leads }));
+  // Vanaf 2 december 2026: de gebeurtenissen van de campagne als genummerde stippellijn per week, met de lijst eronder.
+  const gebeurtenisWeken = useMemo(
+    () => gebeurtenissenPerWeek(weken.map((w) => w.start), r.gebeurtenissen ?? []).map((g) => ({ ...g, label: weekLabel(g.start) })),
+    [weken, r.gebeurtenissen],
+  );
   const heeftSessies = grafiekData.some((d) => d.a !== null);
   const heeftLeads = grafiekData.some((d) => d.b !== null);
 
@@ -236,7 +243,9 @@ export default function CampagneSamenvatting({
           titel="Verloop per week"
           uitleg={
             heeftSessies || heeftLeads
-              ? "Sessies op de campagnepagina en leads per week, vanaf de maandag. Elke reeks heeft zijn eigen schaal, want sessies zijn er veel meer dan leads."
+              ? `Sessies op de campagnepagina en leads per week, vanaf de maandag. Elke reeks heeft zijn eigen schaal, want sessies zijn er veel meer dan leads.${
+                  gebeurtenisWeken.length > 0 ? " Een genummerde stippellijn markeert een week met gebeurtenissen; ze staan onder de grafiek." : ""
+                }`
               : undefined
           }
         />
@@ -249,8 +258,10 @@ export default function CampagneSamenvatting({
               a={heeftSessies ? "Sessies op de campagnepagina" : null}
               b={heeftLeads ? "Leads" : null}
               tooltipLabel={(l) => `Week van ${l}`}
+              gebeurtenissen={gebeurtenisWeken}
             />
           )}
+          {(heeftSessies || heeftLeads) && <GebeurtenisLijst weken={gebeurtenisWeken} />}
         </div>
       </section>
 
