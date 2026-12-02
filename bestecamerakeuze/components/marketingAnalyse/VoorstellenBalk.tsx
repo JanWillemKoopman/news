@@ -248,8 +248,8 @@ export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bez
                           <StatusStip v={v} vandaag={vandaag} />
                           {Logo ? <Logo className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" /> : <span className="w-4 shrink-0" />}
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium text-ink">{v.naam}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="whitespace-nowrap font-medium text-ink">{v.naam}</span>
                               <ZekerheidLabel v={v} />
                             </div>
                             <p className="mt-0.5 text-meta text-ink-faint">
