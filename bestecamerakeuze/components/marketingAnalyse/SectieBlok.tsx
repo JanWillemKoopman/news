@@ -1,5 +1,6 @@
 "use client";
 
+import { isWeekKolom, periodeCel, weekLang } from "@/lib/marketingAnalyse/periodeLabels";
 import { useMemo, useState } from "react";
 import Markdown from "@/components/chat/Markdown";
 import { IconCheck, IconChevronDown, IconClose, IconInfo } from "@/components/icons";
@@ -369,8 +370,13 @@ export function AnalyseTabel({ tabel, verbergTitel = false }: { tabel: Tabel; ve
     let inhoud: React.ReactNode = getal ? formatWaarde(waarde, eenheid) : (waarde ?? "—");
     let kleur = i === 0 ? "font-medium text-ink" : getal ? "text-ink" : "text-ink-muted";
     let stijl: React.CSSProperties | undefined;
-    // C11: een datum als "2 okt" in plaats van "2026-10-02".
-    if (typeof waarde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(waarde)) inhoud = DAG.format(new Date(`${waarde}T00:00:00Z`));
+    // C11: een datum als "2 okt" in plaats van "2026-10-02"; sinds 2 december 2026 in een weekkolom het weeknummer
+    // ("wk 48", met de dagen in de tooltip) en een maand bij naam.
+    if (typeof waarde === "string") {
+      const periode = periodeCel(kolom?.label ?? "", waarde);
+      if (periode) inhoud = isWeekKolom(kolom?.label ?? "") ? <span data-tip={weekLang(waarde.trim())}>{periode}</span> : periode;
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(waarde)) inhoud = DAG.format(new Date(`${waarde}T00:00:00Z`));
+    }
     // C12: "niet opgehaald" is geen waarde; een rustig streepje met uitleg.
     if (typeof waarde === "string" && /^niet opgehaald$/i.test(waarde.trim())) {
       inhoud = (

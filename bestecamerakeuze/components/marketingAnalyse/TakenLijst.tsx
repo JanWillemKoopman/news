@@ -1,0 +1,479 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { IconCalendar, IconMinus, IconPlus } from "@/components/icons";
+import { KAART, Kop } from "@/components/marketingAnalyse/samenvattingOnderdelen";
+import { vandaagNL } from "@/lib/marketingAnalyse/rekenen";
+import { datumInVeld, datumKortMetDag, deadlineStand, leesGetypteDatum, sorteerTaken, taakSleutel, type MaTaak } from "@/lib/marketingAnalyse/taken";
+import type { MaIdee } from "@/lib/marketingAnalyse/types";
+
+/**
+ * De takenlijst op de samenvatting (2 december 2026, op verzoek van de eigenaar), in plaats van "Verbeteren en
+ * aanpassen" met vinkjes. Een tabel met per regel een taak: Taak, Wie en Deadline zijn open velden (de deadline te
+ * typen of te kiezen in de kalender), + zet er een regel bij, − haalt hem weg. Bovenaan de taken die de analyse
+ * voorstelt (eerst die van de samenvatting, dan die van alle stappen), daaronder wat het team zelf toevoegt.
+ * De lijst hoort bij de campagne en geldt voor het hele team; zie `lib/marketingAnalyse/taken.ts` en de route
+ * `/api/marketing-analyse/taken` (migratie 0064). Opslaan gebeurt bij het verlaten van een veld.
+ */
+
+type Antwoord = { taken?: MaTaak[]; nieuwsteVersie?: number | null; fout?: string };
+
+function useTaken(campagneId: string) {
+  const [taken, setTaken] = useState<MaTaak[] | null>(null);
+  const [nieuwste, setNieuwste] = useState<number | null>(null);
+  const [fout, setFout] = useState<string | null>(null);
+  const basis = `/api/marketing-analyse/taken?campagne=${encodeURIComponent(campagneId)}`;
+
+  const verwerk = useCallback(async (res: Response): Promise<MaTaak[] | null> => {
+    const data = (await res.json().catch(() => ({}))) as Antwoord;
+    if (!res.ok) {
+      setFout(data.fout ?? "Opslaan is niet gelukt.");
+      return null;
+    }
+    setFout(null);
+    setTaken(data.taken ?? []);
+    setNieuwste(data.nieuwsteVersie ?? null);
+    return data.taken ?? [];
+  }, []);
+
+  useEffect(() => {
+    let actief = true;
+    fetch(basis)
+      .then(async (res) => {
+        const data = (await res.json().catch(() => ({}))) as Antwoord;
+        if (!res.ok) throw new Error(data.fout ?? "Kon de takenlijst niet laden.");
+        if (!actief) return;
+        setTaken(data.taken ?? []);
+        setNieuwste(data.nieuwsteVersie ?? null);
+      })
+      .catch((err) => actief && setFout(err instanceof Error ? err.message : String(err)));
+    return () => {
+      actief = false;
+    };
+  }, [basis]);
+
+  const stuur = useCallback(
+    (methode: "POST" | "PATCH" | "DELETE", body?: object, extra = "") =>
+      fetch(basis + extra, {
+        method: methode,
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      })
+        .then(verwerk)
+        .catch(() => {
+          setFout("Opslaan is niet gelukt: geen verbinding.");
+          return null;
+        }),
+    [basis, verwerk],
+  );
+
+  return {
+    taken,
+    nieuwste,
+    fout,
+    voegToe: (velden: { taak?: string; toelichting?: string } = {}) => stuur("POST", velden),
+    wijzig: (id: string, velden: { taak?: string; wie?: string; deadline?: string | null }) => {
+      // Meteen in beeld; de server geeft daarna de lijst terug.
+      setTaken((lijst) => lijst?.map((t) => (t.id === id ? { ...t, ...velden } : t)) ?? lijst);
+      return stuur("PATCH", { id, ...velden });
+    },
+    haalWeg: (id: string) => {
+      setTaken((lijst) => lijst?.filter((t) => t.id !== id) ?? lijst);
+      return stuur("DELETE", undefined, `&id=${encodeURIComponent(id)}`);
+    },
+    zetTerug: (id: string) => stuur("PATCH", { id, terugzetten: true }),
+  };
+}
+
+/** Een tekstveld dat meegroeit met de tekst en opslaat bij het verlaten. */
+function TaakVeld({ waarde, onOpslaan, autoFocus, label }: { waarde: string; onOpslaan: (w: string) => void; autoFocus: boolean; label: string }) {
+  const [tekst, setTekst] = useState(waarde);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => setTekst(waarde), [waarde]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [tekst]);
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus]);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={tekst}
+      aria-label={label}
+      placeholder="Beschrijf de taak"
+      onChange={(e) => setTekst(e.target.value)}
+      onBlur={() => tekst.trim() !== waarde && onOpslaan(tekst.trim())}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+      className="block w-full resize-none overflow-hidden rounded-control border border-transparent bg-transparent px-2 py-1.5 text-sm font-medium leading-snug text-ink transition-colors duration-[var(--duur-snel)] ease-merk placeholder:font-normal placeholder:text-ink-faint/80 hover:border-line focus:border-primary focus:bg-card focus:outline-none"
+    />
+  );
+}
+
+function WieVeld({ waarde, onOpslaan, label }: { waarde: string; onOpslaan: (w: string) => void; label: string }) {
+  const [tekst, setTekst] = useState(waarde);
+  useEffect(() => setTekst(waarde), [waarde]);
+  return (
+    <input
+      type="text"
+      value={tekst}
+      aria-label={label}
+      placeholder="Naam"
+      onChange={(e) => setTekst(e.target.value)}
+      onBlur={() => tekst.trim() !== waarde && onOpslaan(tekst.trim())}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      className="w-full rounded-control border border-transparent bg-transparent px-2 py-1.5 text-sm text-ink transition-colors duration-[var(--duur-snel)] ease-merk placeholder:text-ink-faint/80 hover:border-line focus:border-primary focus:bg-card focus:outline-none"
+    />
+  );
+}
+
+const STAND_KLEUR = { verlopen: "text-negative", binnenkort: "text-orange-dark", gewoon: "text-ink" } as const;
+
+/**
+ * De deadline: te typen ("12-12", "12 dec", "12-12-2026") of te kiezen in de kalender achter het icoontje. Een datum
+ * die niet te lezen is blijft staan met een rode rand en wordt niet opgeslagen. Verlopen is rood, vandaag of morgen oranje.
+ */
+function DeadlineVeld({ waarde, onOpslaan, label }: { waarde: string | null; onOpslaan: (w: string | null) => void; label: string }) {
+  const vandaag = vandaagNL();
+  const [tekst, setTekst] = useState(datumInVeld(waarde));
+  const [ongeldig, setOngeldig] = useState(false);
+  const kalender = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    setTekst(datumInVeld(waarde));
+    setOngeldig(false);
+  }, [waarde]);
+
+  function bevestig() {
+    const gelezen = leesGetypteDatum(tekst, vandaag);
+    if (gelezen === null) {
+      setOngeldig(true);
+      return;
+    }
+    setOngeldig(false);
+    const nieuw = gelezen === "" ? null : gelezen;
+    setTekst(datumInVeld(nieuw));
+    if (nieuw !== waarde) onOpslaan(nieuw);
+  }
+
+  function openKalender() {
+    const el = kalender.current;
+    if (!el) return;
+    try {
+      el.showPicker();
+    } catch {
+      el.focus();
+      el.click();
+    }
+  }
+
+  const stand = deadlineStand(waarde, vandaag);
+  return (
+    <div className="relative">
+      <div
+        className={`flex items-center rounded-control border bg-transparent transition-colors duration-[var(--duur-snel)] ease-merk focus-within:border-primary focus-within:bg-card ${
+          ongeldig ? "border-negative" : "border-transparent hover:border-line"
+        }`}
+      >
+        <input
+          type="text"
+          inputMode="numeric"
+          value={tekst}
+          aria-label={label}
+          aria-invalid={ongeldig || undefined}
+          placeholder="dd-mm-jjjj"
+          data-tip={ongeldig ? "Typ bijv. 12-12-2026, 12-12 of 12 dec" : waarde ? datumKortMetDag(waarde) : undefined}
+          onChange={(e) => {
+            setTekst(e.target.value);
+            setOngeldig(false);
+          }}
+          onBlur={bevestig}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          className={`min-w-0 flex-1 bg-transparent py-1.5 pl-2 text-sm tabular-nums placeholder:text-ink-faint/80 focus:outline-none ${stand ? STAND_KLEUR[stand] : "text-ink"}`}
+        />
+        <button
+          type="button"
+          onClick={openKalender}
+          aria-label={`${label}: kalender openen`}
+          data-tip="Kies in de kalender"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-ink-faint transition-colors hover:bg-surface hover:text-ink"
+        >
+          <IconCalendar className="h-4 w-4" />
+        </button>
+      </div>
+      {/* De kalender van de browser, onzichtbaar onder het veld zodat hij op de goede plek openklapt. */}
+      <input
+        ref={kalender}
+        type="date"
+        tabIndex={-1}
+        aria-hidden="true"
+        value={waarde ?? ""}
+        onChange={(e) => {
+          const nieuw = e.target.value || null;
+          setTekst(datumInVeld(nieuw));
+          setOngeldig(false);
+          if (nieuw !== waarde) onOpslaan(nieuw);
+        }}
+        className="pointer-events-none absolute bottom-0 right-0 h-0 w-0 opacity-0"
+      />
+    </div>
+  );
+}
+
+function Regel({
+  t,
+  nr,
+  focus,
+  onWijzig,
+  onWeg,
+}: {
+  t: MaTaak;
+  nr: number;
+  focus: boolean;
+  onWijzig: (velden: { taak?: string; wie?: string; deadline?: string | null }) => void;
+  onWeg: () => void;
+}) {
+  return (
+    <tr className="group align-top [&>td]:border-t [&>td]:border-line-soft">
+      <td className="w-10 py-3 pl-5 pr-1 text-right text-meta tabular-nums text-ink-faint">{nr}</td>
+      <td className="py-2 pl-1 pr-3">
+        <TaakVeld waarde={t.taak} onOpslaan={(taak) => onWijzig({ taak })} autoFocus={focus} label={`Taak ${nr}`} />
+        {(t.herkomst || t.toelichting) && (
+          <p className="mt-0.5 px-2 text-meta leading-snug text-ink-muted">
+            {t.herkomst && (
+              <span className="mr-1.5 inline-flex items-center rounded-control bg-surface px-1.5 py-px text-[11px] font-medium text-ink-muted">
+                {t.herkomst}
+              </span>
+            )}
+            {t.toelichting}
+          </p>
+        )}
+      </td>
+      <td className="w-[180px] py-2 pr-3">
+        <WieVeld waarde={t.wie} onOpslaan={(wie) => onWijzig({ wie })} label={`Wie, taak ${nr}`} />
+      </td>
+      <td className="w-[170px] py-2 pr-2">
+        <DeadlineVeld waarde={t.deadline} onOpslaan={(deadline) => onWijzig({ deadline })} label={`Deadline, taak ${nr}`} />
+      </td>
+      <td className="w-12 py-2 pr-4 text-right">
+        <button
+          type="button"
+          onClick={onWeg}
+          aria-label={`Taak ${nr} weghalen`}
+          data-tip="Regel weghalen"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-line text-ink-faint opacity-40 transition-all duration-[var(--duur-snel)] ease-merk hover:border-negative hover:bg-negative/10 hover:text-negative focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <IconMinus className="h-3.5 w-3.5" />
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function GroepKop({ titel, uitleg }: { titel: string; uitleg: string }) {
+  return (
+    <tr>
+      <td colSpan={5} className="border-t border-line-soft bg-surface-tint px-5 py-2">
+        <span className="label-theme text-label text-ink-muted">{titel}</span>
+        <span className="ml-2 text-meta text-ink-faint">{uitleg}</span>
+      </td>
+    </tr>
+  );
+}
+
+const INSPANNING_NAAM = { laag: "Weinig werk", middel: "Gemiddeld werk", hoog: "Veel werk" } as const;
+
+/**
+ * "Meer mogelijk" (2 december 2026, op verzoek): wat de analist als marketeer aanraadt buiten wat de campagne nu doet,
+ * zoals andere middelen of kanalen van de groep (`resultaat.ideeen`). Elk idee kan met één klik op de takenlijst.
+ */
+function MeerMogelijk({ ideeen, opLijst, onOpLijst }: { ideeen: MaIdee[]; opLijst: (i: MaIdee) => boolean; onOpLijst: (i: MaIdee) => void }) {
+  return (
+    <section>
+      <Kop
+        titel="Meer mogelijk"
+        uitleg="Wat de analyse aanraadt buiten wat de campagne nu doet: andere middelen en kanalen om het doel te halen."
+      />
+      <ul className="mt-4 grid grid-cols-2 gap-4">
+        {ideeen.map((idee, i) => {
+          const staatErop = opLijst(idee);
+          return (
+            <li key={i} className={`${KAART} flex flex-col px-6 py-5`}>
+              <div className="flex flex-wrap items-center gap-2">
+                {idee.middel && (
+                  <span className="inline-flex items-center rounded-control bg-primary/10 px-2 py-0.5 text-meta font-medium text-primary">{idee.middel}</span>
+                )}
+                {idee.inspanning && <span className="text-meta text-ink-faint">{INSPANNING_NAAM[idee.inspanning]}</span>}
+              </div>
+              <h3 className="mt-2 font-sans-w7 text-sm font-bold text-ink">{idee.titel}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink-muted">{idee.toelichting}</p>
+              {idee.effect && (
+                <p className="mt-2 text-sm leading-relaxed text-ink">
+                  <span className="font-semibold">Verwacht effect: </span>
+                  {idee.effect}
+                </p>
+              )}
+              <div className="mt-auto pt-4">
+                {staatErop ? (
+                  <span className="text-meta text-ink-faint">Staat op de takenlijst</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpLijst(idee)}
+                    className="inline-flex items-center gap-1.5 rounded-button border border-line px-3 py-1.5 text-meta font-medium text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:border-ink-faint hover:text-ink"
+                  >
+                    <IconPlus className="h-3.5 w-3.5" />
+                    Op de takenlijst
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: string; ideeen?: MaIdee[] }) {
+  const { taken, nieuwste, fout, voegToe, wijzig, haalWeg, zetTerug } = useTaken(campagneId);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [weg, setWeg] = useState<MaTaak | null>(null);
+  const [bezig, setBezig] = useState(false);
+
+  async function nieuweRegel() {
+    setBezig(true);
+    const voor = new Set((taken ?? []).map((t) => t.id));
+    const lijst = await voegToe();
+    setBezig(false);
+    const nieuw = lijst?.find((t) => !voor.has(t.id));
+    if (nieuw) setFocusId(nieuw.id);
+  }
+
+  const gesorteerd = taken ? sorteerTaken(taken, nieuwste) : [];
+  const voorgesteld = gesorteerd.filter((t) => t.bron === "ai" && t.aiVersie === nieuwste);
+  const overig = gesorteerd.filter((t) => !(t.bron === "ai" && t.aiVersie === nieuwste));
+  const metDeadline = gesorteerd.filter((t) => t.deadline).length;
+  const metWie = gesorteerd.filter((t) => t.wie).length;
+
+  const opLijst = (idee: MaIdee) => (taken ?? []).some((t) => taakSleutel(t.taak) === taakSleutel(idee.titel));
+
+  return (
+    <>
+    {ideeen.length > 0 && (
+      <MeerMogelijk ideeen={ideeen} opLijst={opLijst} onOpLijst={(idee) => taken && voegToe({ taak: idee.titel, toelichting: idee.toelichting })} />
+    )}
+    <section>
+      <Kop
+        titel="Takenlijst"
+        uitleg={
+          taken && taken.length > 0
+            ? `${taken.length} ${taken.length === 1 ? "taak" : "taken"}, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Bovenaan wat de analyse voorstelt; vul aan, pas aan of haal weg. Wat je hier invult, ziet het hele team.`
+            : "Vul aan wat er moet gebeuren. Wat je hier invult, ziet het hele team."
+        }
+      />
+      {fout && <p className="mt-2 text-meta text-negative">{fout}</p>}
+      <div className={`${KAART} mt-4 overflow-hidden`}>
+        <table className="w-full border-separate border-spacing-0 text-left">
+          <thead>
+            <tr className="text-label text-ink-faint">
+              <th scope="col" className="w-10 py-3 pl-5 pr-1">
+                <span className="sr-only">Nummer</span>
+              </th>
+              <th scope="col" className="label-theme px-3 py-3 font-normal">
+                Taak
+              </th>
+              <th scope="col" className="label-theme w-[180px] px-2 py-3 font-normal">
+                Wie
+              </th>
+              <th scope="col" className="label-theme w-[170px] px-2 py-3 font-normal">
+                Deadline
+              </th>
+              <th scope="col" className="w-12 py-3 pr-4">
+                <span className="sr-only">Weghalen</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {taken === null ? (
+              <tr>
+                <td colSpan={5} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
+                  {fout ? "De takenlijst kon niet worden geladen." : "Takenlijst laden…"}
+                </td>
+              </tr>
+            ) : (
+              <>
+                {voorgesteld.length > 0 && overig.length > 0 && (
+                  <GroepKop titel="Voorgesteld door de analyse" uitleg={nieuwste ? `uit analyse v${nieuwste}` : ""} />
+                )}
+                {voorgesteld.map((t, i) => (
+                  <Regel key={t.id} t={t} nr={i + 1} focus={focusId === t.id} onWijzig={(v) => wijzig(t.id, v)} onWeg={() => { setWeg(t); haalWeg(t.id); }} />
+                ))}
+                {voorgesteld.length > 0 && overig.length > 0 && (
+                  <GroepKop titel="Toegevoegd en aangepast" uitleg="door het team, of uit een eerdere analyse" />
+                )}
+                {overig.map((t, i) => (
+                  <Regel
+                    key={t.id}
+                    t={t}
+                    nr={voorgesteld.length + i + 1}
+                    focus={focusId === t.id}
+                    onWijzig={(v) => wijzig(t.id, v)}
+                    onWeg={() => {
+                      setWeg(t);
+                      haalWeg(t.id);
+                    }}
+                  />
+                ))}
+                {taken.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
+                      Nog geen taken. Zet er een bij met de plusknop.
+                    </td>
+                  </tr>
+                )}
+              </>
+            )}
+          </tbody>
+        </table>
+        <div className="flex items-center justify-between gap-3 border-t border-line-soft px-5 py-3">
+          <button
+            type="button"
+            onClick={nieuweRegel}
+            disabled={bezig || taken === null}
+            className="inline-flex items-center gap-2 rounded-button px-2 py-1 -ml-2 text-sm font-medium text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface hover:text-ink disabled:opacity-60"
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-on-primary">
+              <IconPlus className="h-3.5 w-3.5" />
+            </span>
+            Taak toevoegen
+          </button>
+          {weg && (
+            <p className="text-meta text-ink-muted" role="status">
+              “{weg.taak || "Lege taak"}” weggehaald ·{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  zetTerug(weg.id);
+                  setWeg(null);
+                }}
+                className="font-medium text-primary underline-offset-2 hover:underline"
+              >
+                Ongedaan maken
+              </button>
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+    </>
+  );
+}

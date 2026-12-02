@@ -36,12 +36,13 @@ function Kop({ titel, uitleg }: { titel: string; uitleg?: ReactNode }) {
 /** De koppen boven de adviestabellen (2 december 2026), in deze volgorde. */
 const ADVIES_KOP: Record<AdviesTabel["soort"], string> = {
   pagina: "Beoordeling van de campagnepagina",
+  doelgroep: "Doelgroepadvies",
   beeld: "Beeldadvies",
   tekst: "Tekstadvies",
   budget: "Budgetadvies",
   overig: "Advies",
 };
-const ADVIES_VOLGORDE: AdviesTabel["soort"][] = ["pagina", "budget", "beeld", "tekst", "overig"];
+const ADVIES_VOLGORDE: AdviesTabel["soort"][] = ["pagina", "budget", "doelgroep", "beeld", "tekst", "overig"];
 
 /**
  * Een adviestabel: vaste kolommen met advies in woorden (paginabeoordeling, beeld-, tekst- en budgetadvies). Bewust

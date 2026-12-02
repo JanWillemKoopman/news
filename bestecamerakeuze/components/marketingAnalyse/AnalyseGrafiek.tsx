@@ -1,6 +1,7 @@
 "use client";
 
 import { kortGebeurtenisLabel } from "@/lib/marketingAnalyse/gebeurtenissen";
+import { isDatum, isMaand, isWeekReeks, maandLang, maandNaam, weekKort, weekLang } from "@/lib/marketingAnalyse/periodeLabels";
 import {
   Bar,
   BarChart,
@@ -24,24 +25,24 @@ import type { Gebeurtenis, Grafiek } from "@/lib/marketingAnalyse/types";
 /** Hoogstens zes reeksen: een zevende kleur bestaat niet in het palet (zie CLAUDE.md). */
 const MAX_REEKSEN = 6;
 
-const MAAND_KORT = new Intl.DateTimeFormat("nl-NL", { month: "short", timeZone: "UTC" });
-const MAAND_LANG = new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" });
 const DAG_KORT = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /**
- * Een label op de x-as: een datum "2026-10-01" als "1 okt" en een maand "2026-10" als "okt"
- * (H2: geen ISO-maanden als "2026-10" op de as). Andere labels blijven zoals ze zijn.
+ * Een label op de x-as. Sinds 2 december 2026 (verzoek van de eigenaar) overal weeknummers en maandnamen: een reeks
+ * weken (maandagen, 7 dagen na elkaar) als "wk 48", een maand "2026-10" als "oktober" (vanaf negen maanden "okt"),
+ * een losse dag als "1 okt". Andere labels blijven zoals ze zijn.
  */
-function kortLabel(x: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(x)) return DAG_KORT.format(new Date(`${x}T00:00:00Z`));
-  if (/^\d{4}-\d{2}$/.test(x)) return MAAND_KORT.format(new Date(`${x}-01T00:00:00Z`)).replace(".", "");
+function kortLabel(x: string, opties: { week: boolean; maanden: number }): string {
+  if (isDatum(x)) return opties.week ? weekKort(x) : DAG_KORT.format(new Date(`${x}T00:00:00Z`)).replace(".", "");
+  if (isMaand(x)) return maandNaam(x, opties.maanden > 8);
   return x;
 }
 
-/** Hetzelfde, maar voluit voor de tooltip: "oktober 2026". */
-function langLabel(x: string): string {
-  if (/^\d{4}-\d{2}$/.test(x)) return MAAND_LANG.format(new Date(`${x}-01T00:00:00Z`));
-  return kortLabel(x);
+/** Hetzelfde, maar voluit voor de tooltip: "Week 48 · 23–29 nov 2026" of "oktober 2026". */
+function langLabel(x: string, opties: { week: boolean; maanden: number }): string {
+  if (isMaand(x)) return maandLang(x);
+  if (isDatum(x) && opties.week) return weekLang(x);
+  return kortLabel(x, opties);
 }
 
 /**
@@ -188,9 +189,10 @@ export default function AnalyseGrafiek({
       ? grafiek.x.filter((_, i) => reeksen.every((r) => r.waarden[i] === 0))
       : [];
   const as = { fontSize: AS_GROOTTE, fill: kleuren.as };
+  const labelOpties = { week: isWeekReeks(grafiek.x), maanden: grafiek.x.length };
   const tooltip = (
     <Tooltip
-      labelFormatter={(x) => langLabel(String(x))}
+      labelFormatter={(x) => langLabel(String(x), labelOpties)}
       formatter={(waarde, naam) => {
         const index = Number(String(naam).slice(1));
         return [formatWaarde(waarde as number | null, grafiek.eenheid), reeksen[index]?.naam ?? String(naam)];
@@ -204,7 +206,7 @@ export default function AnalyseGrafiek({
   const assen = (
     <>
       <CartesianGrid stroke={kleuren.raster} vertical={false} />
-      <XAxis dataKey="x" tick={as} tickFormatter={kortLabel} tickLine={false} axisLine={{ stroke: kleuren.raster }} minTickGap={16} />
+      <XAxis dataKey="x" tick={as} tickFormatter={(x: string) => kortLabel(x, labelOpties)} tickLine={false} axisLine={{ stroke: kleuren.raster }} minTickGap={16} />
       <YAxis
         tick={as}
         tickLine={false}
@@ -271,7 +273,7 @@ export default function AnalyseGrafiek({
                   fill="var(--color-positive)"
                   stroke="var(--color-card)"
                   strokeWidth={2}
-                  label={{ value: `doel gehaald · ${kortLabel(doelGehaald.x)}`, position: "left", fontSize: 11, fill: kleuren.as, offset: 10, dy: 14 }}
+                  label={{ value: `doel gehaald · ${kortLabel(doelGehaald.x, labelOpties)}`, position: "left", fontSize: 11, fill: kleuren.as, offset: 10, dy: 14 }}
                 />
               )}
             </LineChart>

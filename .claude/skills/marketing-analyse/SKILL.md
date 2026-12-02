@@ -513,6 +513,19 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
     (body), de kop (title) en de knop (call to action); Google Search de koppen en beschrijvingen van de
     responsieve advertenties met het prestatielabel per asset, waar Windsor dat levert (controleer de veldnamen
     met `get_fields`). Geen extra opvraging per dag. Hoogstens tien regels in de adviestabel `"soort": "tekst"`.
+  - **Doelgroepadvies** (Campagne analyse, altijd, sinds 2 december 2026, verzoek van de eigenaar): wie bereiken
+    de advertenties, en is dat de juiste doelgroep? Houd het klein: **per uitsplitsing één opvraging per platform
+    over de hele periode, zonder `date` als dimensie**, op campagne- of advertentiesetniveau (niet per advertentie):
+    Meta `age` × `gender`, `region` en `publisher_platform` × `platform_position`; Google Ads leeftijd en geslacht
+    (age range / gender), de locaties (gebruikerslocatie of regio), `device` en bij Search de zoektermen (search
+    term, top 25 op uitgaven en alles met een lead); LinkedIn functie, senioriteit en bedrijfsgrootte waar
+    Windsor ze levert. Velden: uitgaven, vertoningen, klikken, (link)klikken, leads/conversies. De
+    targetinginstellingen (leeftijdsbereik, locatie en straal, eigen doelgroepen, lookalikes, interesses,
+    uitsluitingen) alleen als Windsor ze als veld levert; controleer met `get_fields`. Sessies en leads per groep
+    alleen als GA4 ze kan koppelen (`device_category`, `region`); anders kosten per klik en CTR. De doelgroep zelf
+    leid je af uit de briefing (merk, model, aanbod, doel) en het verzorgingsgebied van de vestiging(en). Zet het
+    in de adviestabel `"soort": "doelgroep"` van de sectie `advertenties` (kolommen in de prompt), met de
+    conclusie "juiste doelgroep: ja / deels / nee" als bevinding.
   - **Budgetadvies** (Campagne analyse, tussentijdse evaluatie, sinds 2 december 2026): de uitgaven per campagne
     over de laatste 7 volle dagen (één opvraging per platform, zonder `date` als dimensie), gedeeld door 7 = "Nu per
     dag". Resterend budget = totaalbudget − `kerncijfers.kosten` − de extra kanaalkosten die je tot de einddatum nog
@@ -651,11 +664,13 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
     // Campagne analyse, sinds 2 december 2026: altijd deze vijf, elk één zin met het cijfer erbij. Laat
     // `regels` dan leeg: het dashboard maakt ze uit de onderdelen (voor de mail). Rapportages houden `regels`.
     "onderdelen": {
-      "doel": "14 van 40 proefritten na 45% van de looptijd; bij dit tempo 31 op 15 januari, 9 te weinig.",
-      "knelpunt": "Op mobiel (72% van de sessies) vraagt 0,6% een proefrit aan, op desktop 2,1%.",
-      "actie": "Zet de knop Proefrit op mobiel boven de vouw en halveer het formulier (9 → 4 velden).",
-      "budget": "€ 1.961 van € 3.150 besteed na 45% van de looptijd; schuif € 15 per dag van Pmax naar Meta retargeting.",
-      "goed": "Meta retargeting: 3,4% CTR, bijna drie keer zo hoog als prospecting (1,2%)."
+      // Begrijpelijke taal (verzoek van de eigenaar, 2 december 2026): geen CTR, sessies, retargeting, Pmax, "boven
+      // de vouw" of andere vakwoorden in de kop en de vijf regels; zeg wat het betekent. Zie de prompt.
+      "doel": "14 van de 40 proefritten binnen, terwijl bijna de helft van de tijd om is; in dit tempo worden het er 31, dus 9 te weinig.",
+      "knelpunt": "Op de telefoon vraagt bijna niemand een proefrit aan (6 op de 1.000 bezoekers), op de computer drie keer zoveel.",
+      "actie": "Zet de knop Proefrit op de telefoon bovenaan de pagina en maak het formulier korter: 4 vragen in plaats van 9.",
+      "budget": "€ 1.961 van de € 3.150 uitgegeven, precies op schema; zet € 15 per dag over van Google naar advertenties op Facebook en Instagram voor mensen die al op onze site waren.",
+      "goed": "Mensen die al eerder op onze site waren, klikken drie keer zo vaak op de advertentie als nieuwe mensen."
     },
     "tekst": "optioneel: Markdown-toelichting (staat ingeklapt)"
   },
@@ -693,7 +708,7 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
     "goed": [ "2 tot 4 zinnen: wat ging goed op deze stap, elk met het cijfer erbij" ],
     "beter": [ "2 tot 4 zinnen: wat kan beter op deze stap, elk met het cijfer erbij" ],
     // Sinds 2 december 2026: advies in woorden, als vaste tabel onder de flexibele tabel. Soorten: "pagina"
-    // (Campagnepagina), "budget", "beeld" en "tekst" (Advertenties). Cellen zijn tekst of getal; bedragen als
+    // (Campagnepagina), "budget", "doelgroep", "beeld" en "tekst" (Advertenties). Cellen zijn tekst of getal; bedragen als
     // tekst met €-teken ("€ 35"), want de tabel kent geen eenheden.
     "adviezen": [ { "soort": "budget", "titel": "Budgetadvies",
                     "uitleg": "Resterend budget € 1.189 over 24 dagen = € 50 per dag, na € 60 verwachte extra kanaalkosten.",
@@ -713,6 +728,11 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
                        "tabs": ["advertenties", "email"] } ],
   "weekcijfers": [ { "start": "2026-10-05", "uitgaven": 450.2, "mediakosten": 420.5, "leads": 18, "sessies": 1626, "klikken": 5200, "vertoningen": 180000 } ],
   "terugblik": { "goed": [ "Drie tot zes zinnen, elk met het cijfer erbij" ], "beter": [ "Drie tot zes zinnen, elk met het cijfer erbij" ] },
+  // Sinds 2 december 2026: "Meer mogelijk" op de samenvatting. Drie tot zes ideeën buiten wat de campagne nu doet;
+  // inspanning laag|middel|hoog. Zie de prompt.
+  "ideeen": [ { "titel": "Mailing naar A1-rijders met een lease die binnen een jaar afloopt", "middel": "E-mail",
+                "toelichting": "E-mail brengt 30% van de proefritten voor 5% van de bezoeken, maar er ging maar één mailing uit.",
+                "inspanning": "laag", "effect": "Schatting 5 tot 10 extra proefritten." } ],
   "kernpunten": { "plus": { "titel": "80 van 100 leads, voor op de looptijd", "toelichting": "Waarom dit het belangrijkste goede punt is en wat het oplevert." },
                   "min": { "titel": "Meta levert 70% van het budget maar 20% van de leads", "toelichting": "Wat er mis is en wat verschuiven naar verwachting oplevert." } },
   "herkenning": [ { "bron": "Meta Ads", "soort": "campagne", "naam": "A2 | Leads | Okt", "reden": "naam bevat A2",
@@ -730,11 +750,15 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
 }
 ```
 Eenheden: `aantal | euro | procent | seconden | tekst` (procent als 3.2). Grafieken: hoogstens
-zes reeksen, één eenheid, datums `JJJJ-MM-DD`. Getallen als getal; wat een platform niet
+zes reeksen, één eenheid, datums `JJJJ-MM-DD` (een week = de maandag; het dashboard toont er zelf het
+weeknummer bij, "wk 48", en een maand als naam). In tekst schrijf je een week als weeknummer ("week 48"),
+niet als "week van 23 nov", en een maand bij naam ("november"). Getallen als getal; wat een platform niet
 levert als tekst `"n.v.t."`, nooit als 0. `aanbevelingen` zijn de **acties voor de
 campagne als geheel** (drie tot zes, met in `tabs` de stapsleutels waar de onderbouwing staat);
-de pagina zet ze in Wat nu te doen op de samenvatting, af te vinken door het team. `kernpunten` staat in de
-kolom Signaal van Campagne analyse: **één plus en één min, en wel die met de meeste impact op het doel van de
+de pagina zet ze (sinds 2 december 2026) bovenaan de **takenlijst** op de samenvatting, gevolgd door de `acties` van
+alle stappen: schrijf elke titel dus als een taak die iemand kan oppakken ("Dagbudget Meta naar € 20"), met in de
+toelichting wat, waar en waarom. `kernpunten` (stond tot 2 december 2026 in de
+kolom Signaal van AI analyses, die op verzoek is weggehaald; blijft de terugval voor "Wat ging goed, wat kan beter"): **één plus en één min, en wel die met de meeste impact op het doel van de
 campagne** (niet het eerste of het mooiste punt). Weeg daarvoor alles wat je hebt doorgerekend: de plus is wat het
 meest bijdraagt aan het doel (en gemeten is), de min is het verbeterpunt dat de meeste winst oplevert als het wordt
 opgelost, meestal je belangrijkste actie, en moet in `aanbevelingen` terugkomen. `titel` is één regel (hoogstens 90 tekens) met het
@@ -902,8 +926,10 @@ en de analyse uitsluitend over Van den Udenhout gaat; staat `leadsGa4` erin, en 
 staat en merk en model gevuld zijn; tellen de regels van elk blok in `uitsplitsing` precies op tot het kerncijfer waar ze bij horen (anders laat je dat blok weg); bij Van den Udenhout staan `mediakosten` en `kanaalkosten` in de
 kerncijfers en is `kosten` hun som; er staat geen `benchmark` in; bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle vijf de regels, heeft
 de sectie `campagnepagina` een adviestabel `pagina` (of de reden in `datakwaliteit` waarom de pagina niet te openen
-was), heeft `advertenties` de adviestabellen `beeld` en `tekst` en bij een tussentijdse evaluatie `budget` (met
-een totaal dat binnen het resterende budget blijft), en heeft elke gebeurtenis een `soort` en een `toelichting`.
+was), heeft `advertenties` de adviestabellen `doelgroep`, `beeld` en `tekst` en bij een tussentijdse evaluatie `budget` (met
+een totaal dat binnen het resterende budget blijft), heeft elke gebeurtenis een `soort` en een `toelichting`, staan er
+drie tot zes `ideeen` met titel en toelichting, en staat er in de kop en de vijf regels van de samenvatting geen
+vakterm (CTR, CPC, CPM, sessies, retargeting, Pmax …).
 
 **Opslaan via het script, niet via `execute_sql`** (besluit van de eigenaar, 2 december 2026, om tokens te
 besparen): typ het resultaat nooit uit in een SQL-aanroep. Dat kost 15.000 tot 20.000 output-tokens per

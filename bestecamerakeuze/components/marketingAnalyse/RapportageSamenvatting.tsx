@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import { MetInfo, StapBronProvider } from "@/components/marketingAnalyse/CijferInfo";
-import { ConclusieBlok, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, VerbeterBlok, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
-import { useAfgevinkt } from "@/components/marketingAnalyse/SamenvattingPagina";
+import { ConclusieBlok, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
+import TakenLijst from "@/components/marketingAnalyse/TakenLijst";
 import { bedrijvenLabel, datumKort, formatWaarde, looptijdLabel, vergelijkingVerschil, type AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
 import {
   RAPPORTAGE_KAARTJES,
@@ -13,13 +13,14 @@ import {
   standaardRapportageKaarten,
   verloopVan,
   xLabel,
+  xLabelLang,
   type RapportageKaart,
 } from "@/lib/marketingAnalyse/rapportageKaarten";
 import type { StapBron } from "@/lib/marketingAnalyse/cijferUitsplitsing";
 import { MAANDEN, periodeUitsplitsingen, type Bronnen } from "@/lib/marketingAnalyse/periodeUitsplitsing";
 import { datasetsVan } from "@/lib/marketingAnalyse/stapTabel";
 import type { PuntDeel } from "@/components/marketingAnalyse/samenvattingOnderdelen";
-import { terugblikVan, verbeterKolommen } from "@/lib/marketingAnalyse/terugblik";
+import { terugblikVan } from "@/lib/marketingAnalyse/terugblik";
 import { LABEL_NAAM, type MaAnalyse, type MaOverzichtRegel, type MaResultaat } from "@/lib/marketingAnalyse/types";
 
 /**
@@ -101,7 +102,6 @@ export default function RapportageSamenvatting({
   campagne: MaOverzichtRegel;
   tabs: AnalyseTab[];
 }) {
-  const { afgevinkt, wissel, fout } = useAfgevinkt(analyse.id);
   const kaarten = useMemo(() => rapportageKaarten(tabs), [tabs]);
   const standaard = useMemo(() => standaardRapportageKaarten(kaarten, tabs), [kaarten, tabs]);
   const [keuze, kiesKaartjes] = useKaartjesKeuze(rapportageKaartjesSleutel(campagne.id), (t) => leesRapportageKeuze(t, kaarten, standaard), standaard);
@@ -131,7 +131,6 @@ export default function RapportageSamenvatting({
     });
   };
   const terugblik = useMemo(() => terugblikVan(r), [r]);
-  const { nu, later } = useMemo(() => verbeterKolommen(r.aanbevelingen), [r.aanbevelingen]);
 
   const bedrijven = campagne.bedrijven.length > 3 ? `${campagne.bedrijven.length} bedrijven` : bedrijvenLabel(campagne.bedrijven);
   const periode = analyse.periodeVan ? looptijdLabel(analyse.periodeVan, analyse.periodeTot) : (analyse.briefing.periodeTekst ?? campagne.periodeTekst ?? null);
@@ -170,7 +169,7 @@ export default function RapportageSamenvatting({
           titel={`Verloop per ${per}`}
           uitleg={
             verloop
-              ? `${verloop.a.naam}${verloop.b ? ` en ${verloop.b.naam.charAt(0).toLowerCase()}${verloop.b.naam.slice(1)}` : ""} per ${per}${per === "week" ? ", vanaf de maandag" : ""}.${verloop.b ? " Elke reeks heeft zijn eigen schaal." : ""}`
+              ? `${verloop.a.naam}${verloop.b ? ` en ${verloop.b.naam.charAt(0).toLowerCase()}${verloop.b.naam.slice(1)}` : ""} per ${per}${per === "week" ? " (weeknummer; de week loopt van maandag tot zondag)" : ""}.${verloop.b ? " Elke reeks heeft zijn eigen schaal." : ""}`
               : undefined
           }
         />
@@ -190,7 +189,10 @@ export default function RapportageSamenvatting({
               b={verloop.b?.naam ?? null}
               eenheidA={verloop.a.eenheid}
               eenheidB={verloop.b?.eenheid}
-              tooltipLabel={(l) => (verloop.korrel === "week" ? `Week van ${l}` : l)}
+              tooltipLabel={(l) => {
+                const p = verloop.punten.find((x) => xLabel(x.x, verloop.korrel) === l);
+                return p ? xLabelLang(p.x, verloop.korrel) : l;
+              }}
             />
           )}
         </div>
@@ -204,8 +206,9 @@ export default function RapportageSamenvatting({
         </section>
       )}
 
-      {/* 5. Afsluitblok: verbeteren en aanpassen, af te vinken door het team. */}
-      <VerbeterBlok versieId={analyse.id} nu={nu} later={later} afgevinkt={afgevinkt} wissel={wissel} fout={fout} />
+      {/* 5. Afsluitblok: de takenlijst (2 december 2026, op verzoek): taak, wie en deadline, bovenaan wat de analyse
+          voorstelt uit de samenvatting en alle stappen. Vervangt "Verbeteren en aanpassen" met vinkjes. */}
+      <TakenLijst campagneId={analyse.campagneId} />
     </div>
   );
 }

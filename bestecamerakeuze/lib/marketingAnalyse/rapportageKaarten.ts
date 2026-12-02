@@ -5,6 +5,7 @@
  * grafiekje uit een maand- of weekgrafiek van de analyse met dezelfde naam. Puur rekenwerk, zonder React.
  */
 
+import { maandLang, maandNaam, weekKort, weekLang } from "@/lib/marketingAnalyse/periodeLabels";
 import type { AnalyseTab } from "@/lib/marketingAnalyse/rekenen";
 import type { Grafiek, Kerncijfer } from "@/lib/marketingAnalyse/types";
 
@@ -222,9 +223,15 @@ export function verloopVan(kaarten: readonly RapportageKaart[], standaard: reado
   };
 }
 
-/** "2026-10" → "okt 2026", "2026-10-05" → "5 okt". */
+/**
+ * Het label op de as. Sinds 2 december 2026 (verzoek van de eigenaar): een maand bij naam ("2026-10" → "oktober"),
+ * een week als weeknummer ("2026-10-05" → "wk 41").
+ */
 export function xLabel(x: string, korrel: Korrel): string {
-  const d = new Date(korrel === "maand" ? `${x}-01T00:00:00Z` : `${x}T00:00:00Z`);
-  const fmt = new Intl.DateTimeFormat("nl-NL", korrel === "maand" ? { month: "short", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" });
-  return fmt.format(d).replace(".", "");
+  return korrel === "maand" ? maandNaam(x) : weekKort(x);
+}
+
+/** Hetzelfde voluit, voor de tooltip: "oktober 2026" of "Week 41 · 5–11 okt 2026". */
+export function xLabelLang(x: string, korrel: Korrel): string {
+  return korrel === "maand" ? maandLang(x) : weekLang(x);
 }

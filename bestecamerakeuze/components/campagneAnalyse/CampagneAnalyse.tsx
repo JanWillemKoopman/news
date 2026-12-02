@@ -83,7 +83,6 @@ import {
   type BudgetTempo,
   type OverzichtCijfers,
 } from "@/lib/marketingAnalyse/rekenen";
-import { bepaalKernpunten } from "@/lib/marketingAnalyse/kernpunten";
 import { STANDAARD_SEMANTIEK } from "@/lib/marketingAnalyse/standaardSemantiek";
 import type { MaCampagne, MaOpzet, MaOverzichtRegel, MaVoorstel, MaZoekronde } from "@/lib/marketingAnalyse/types";
 import {
@@ -120,9 +119,11 @@ const KOLOM_MIN = 280;
 const RIJKOP = 290;
 const METRIEK_MIN = 150;
 const ACTIES_KOLOM = 170;
-/** Weergave Horizontaal: de vaste kolommen Looptijd en Signaal naast de gekozen cijfers. */
+/**
+ * Weergave Horizontaal: de vaste kolom Looptijd naast de gekozen cijfers. De kolom Signaal (één plus en één
+ * min per campagne) is er op 2 december 2026 op verzoek uit gehaald; `bepaalKernpunten` bestaat nog.
+ */
 const LOOPTIJD_KOLOM = 170;
-const SIGNAAL_KOLOM = 300;
 
 type Toon = "neutraal" | "positief" | "negatief" | "waarschuwing";
 
@@ -404,51 +405,6 @@ function RijKop({ k }: { k: Kolom }) {
 function LooptijdCel({ k }: { k: Kolom }) {
   const { c } = k;
   return <p className="whitespace-nowrap text-sm text-ink">{looptijdLabel(c.startdatum, c.einddatum)}</p>;
-}
-
-/**
- * Signaal (30 november 2026, op verzoek): één plus en één min per campagne, de twee punten met de meeste
- * impact. De analyse zelf bepaalt ze (`resultaat.kernpunten`); voor oudere analyses valt het terug op haar
- * hoogste actie (min) en op de cijfers (plus), zie `lib/marketingAnalyse/kernpunten.ts`. Elke regel is één
- * regel tekst; de toelichting staat in de tooltip. Zonder analyse staat er "Nog niet geanalyseerd".
- */
-function SignaalCel({ k }: { k: Kolom }) {
-  const { o, tijd, geanalyseerd, c } = k;
-  if (!geanalyseerd || !c.laatsteAnalyse) {
-    return (
-      <span className="inline-flex whitespace-nowrap rounded-pill bg-line-soft px-3 py-1 text-meta text-ink-muted">
-        Nog niet geanalyseerd
-      </span>
-    );
-  }
-  const { plus, min } = bepaalKernpunten({
-    kernpunten: c.laatsteAnalyse.kernpunten,
-    aanbevelingen: c.laatsteAnalyse.aanbevelingen,
-    gehaaldPct: o.gehaaldPct,
-    besteedPct: o.besteedPct,
-    tijdPct: tijd?.pct ?? null,
-    leads: o.leads,
-    doelLeads: o.doelLeads,
-  });
-  if (!plus && !min) return <span className="text-sm text-ink-faint">—</span>;
-  const regel = (teken: "+" | "−", punt: typeof plus, kleur: string) =>
-    punt ? (
-      <p
-        className="flex items-baseline gap-2"
-        data-tip={`${punt.toelichting || punt.titel}${punt.afgeleid ? " (afgeleid; de volgende analyse geeft het kernpunt van de analist)" : ""}`}
-      >
-        <span aria-label={teken === "+" ? "Plus" : "Min"} className={`w-3 shrink-0 text-center font-sans-w7 text-sm font-bold ${kleur}`}>
-          {teken}
-        </span>
-        <span className="line-clamp-2 text-sm leading-snug text-ink">{punt.titel}</span>
-      </p>
-    ) : null;
-  return (
-    <div className="flex max-w-[280px] flex-col gap-1.5">
-      {regel("+", plus, "text-positive")}
-      {regel("−", min, "text-negative")}
-    </div>
-  );
 }
 
 /**
@@ -1658,13 +1614,13 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   if (regels === null) {
     return (
       <div className="flex flex-col gap-5">
-        <div className="h-[86px] rounded-panel border border-line bg-card" />
         <div className="grid grid-cols-5 gap-4">
           {Array.from({ length: 5 }, (_, i) => (
             <div key={i} className="h-[132px] rounded-card border border-line bg-card" />
           ))}
         </div>
         <div className="rounded-panel border border-line bg-card">
+          <div className="h-[86px] border-b border-line" />
           <SkeletTabel rijen={5} kolommen={4} />
         </div>
       </div>
@@ -1674,8 +1630,8 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
   if (campagnes.length === 0) {
     return (
       <div className="flex flex-col gap-5">
-        {balk}
         <RapportBlokken regels={regels} opzetten={opzetten} />
+        {balk}
         <div className="rounded-panel border border-line bg-card px-5 py-6 shadow-subtle">
           <p className="text-sm text-ink-muted">
             Er zijn nog geen campagne-analyses. Maak er een aan met de plusknop rechtsonder.
@@ -1740,11 +1696,19 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
 
   return (
     <div className="flex flex-col gap-5">
+      {/* De maatwerk rapportages: vijf blokken, los van de filters. Sinds 2 december 2026 (op verzoek) bovenaan
+          de pagina, zodat de filterbalk direct op de tabel kan aansluiten. */}
+      <RapportBlokken regels={regels} opzetten={opzetten} />
+
       {/* De knop Kolommen (en, als die zichtbaar is, Verticaal / Horizontaal) staat sinds 1 december 2026
           rechtsboven in de tabel zelf; rechtsboven in het scherm staat de schakelaar Overzicht / Timeline
-          (`CampagneWeergaveSwitch`, in AppShell). */}
-      {/* De balk "Voorgestelde campagne analyses" en de filters zijn één balk (30 november 2026): links de
-          voorstellen, uit te klappen, rechts de filters. Zonder voorstellen blijven alleen de filters over. */}
+          (`CampagneWeergaveSwitch`, in AppShell).
+          De balk "Voorgestelde campagne analyses" en de filters zijn één balk (30 november 2026): links de
+          voorstellen, uit te klappen, rechts de filters. Zonder voorstellen blijven alleen de filters over.
+          Sinds 2 december 2026 (op verzoek) is die balk de kop van de tabel: één kaart, geen ruimte ertussen.
+          De kaart zelf klipt niets af (de uitklaplijsten van de filters moeten eruit kunnen); de tabel eronder
+          wel, met de ronde hoeken van de kaart. */}
+      <div className="kaart-accent rounded-panel border border-line bg-card shadow-card vdu:rounded-card">
       {metVoorstellen ? (
         <VoorstellenBalk
           open={voorstellen.open}
@@ -1758,6 +1722,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           onNegeren={(v) => zetVoorstel(v, "negeren")}
           onTerugzetten={(v) => zetVoorstel(v, "terugzetten")}
           kopRechts={filters}
+          aanTabel
         />
       ) : (
         <FilterBar
@@ -1766,6 +1731,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           activeFilterCount={filterAantal}
           onClearAll={wisFilters}
           zonderAantal
+          aanTabel
         >
           <FilterSelect label="Bedrijf" options={bedrijfOpties(campagnes)} selected={bedrijfFilter} onChange={setBedrijfFilter} />
           <FilterSelect label="Merk" options={merkOpties(campagnes)} selected={merkFilter} onChange={setMerkFilter} />
@@ -1773,10 +1739,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
         </FilterBar>
       )}
 
-      {/* De maatwerk rapportages (1 december 2026): vijf blokken, los van de filters. */}
-      <RapportBlokken regels={regels} opzetten={opzetten} />
-
-      <section className="kaart-accent overflow-hidden rounded-panel border border-line bg-card shadow-card vdu:rounded-card">
+      <section className="overflow-hidden rounded-b-[inherit] border-t border-line">
         {kolommen.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="font-semibold text-ink">Geen campagnes voor deze filters</p>
@@ -1796,7 +1759,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
             <table
               onMouseLeave={() => setKolomHover(null)}
               className="w-full border-separate border-spacing-0 text-left [&_.groot]:text-[18px] [&_[data-signaal]]:hidden"
-              style={{ minWidth: RIJKOP + LOOPTIJD_KOLOM + SIGNAAL_KOLOM + metriekAantal * METRIEK_MIN + ACTIES_KOLOM }}
+              style={{ minWidth: RIJKOP + LOOPTIJD_KOLOM + metriekAantal * METRIEK_MIN + ACTIES_KOLOM }}
             >
               <thead>
                 <tr>
@@ -1826,14 +1789,6 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                       {groep.titel}
                     </th>
                   ))}
-                  <th
-                    scope="col"
-                    rowSpan={2}
-                    style={{ width: SIGNAAL_KOLOM, minWidth: SIGNAAL_KOLOM }}
-                    className="label-theme border-b border-l border-line border-l-line-soft px-4 py-4 align-bottom text-label text-ink-faint"
-                  >
-                    Signaal
-                  </th>
                   <th
                     rowSpan={2}
                     className="border-b border-l border-line border-l-line-soft px-3 py-3 text-right align-middle font-normal"
@@ -1918,9 +1873,6 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                           </td>
                         )),
                       )}
-                      <td className={`border-l border-line-soft px-4 py-[18px] align-middle ${laatste} ${licht(k)}`}>
-                        <SignaalCel k={k} />
-                      </td>
                       <td className={`border-l border-line-soft px-4 py-[18px] text-right align-middle ${laatste} ${licht(k)}`}>
                         <div className="flex items-center justify-end gap-1">
                           <ResultatenKnop k={k} />
@@ -2030,6 +1982,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
           </div>
         )}
       </section>
+      </div>
       {nieuw}
       {briefing}
     </div>

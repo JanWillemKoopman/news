@@ -2,7 +2,7 @@
  * Marketing analyse — pure functies voor formulier, semantic layer en weergave. Zonder
  * React of database, zodat ze zonder bundler te testen zijn (`rekenen.test.ts`).
  */
-import { leesAdviezen, leesGebeurtenissen, leesOnderdelen } from "@/lib/marketingAnalyse/gebeurtenissen";
+import { leesAdviezen, leesGebeurtenissen, leesIdeeen, leesOnderdelen } from "@/lib/marketingAnalyse/gebeurtenissen";
 import {
   ANALYSE_TABBLADEN,
   ANALYSE_TABBLADEN_V2,
@@ -648,6 +648,7 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
     ...(leesKernpunten(r.kernpunten) ? { kernpunten: leesKernpunten(r.kernpunten)! } : {}),
     ...(leesWeekcijfers(r.weekcijfers).length > 0 ? { weekcijfers: leesWeekcijfers(r.weekcijfers) } : {}),
     ...(leesTerugblik(r.terugblik) ? { terugblik: leesTerugblik(r.terugblik)! } : {}),
+    ...(leesIdeeen(r.ideeen).length > 0 ? { ideeen: leesIdeeen(r.ideeen) } : {}),
     herkenning: lijst(r.herkenning).filter(
       (h) => h && typeof h === "object" && typeof h.naam === "string" && typeof h.bron === "string",
     ),

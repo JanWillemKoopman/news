@@ -2354,6 +2354,27 @@ lees dat eerst voordat je hier iets verandert.
   - **Stapnavigatie**: namen en hoofdcijfers op twee regels in plaats van afgekapt. **Verantwoording**: bronnen
     als lijst, zekerheid als label, Opslaan grijs met uitleg zolang er niets getypt is.
 
+- **Takenlijst** (2 december 2026, op verzoek, migratie 0064, `TakenLijst.tsx`, route `taken`, rekenwerk in
+  `lib/marketingAnalyse/taken.ts`, getest): vervangt "Verbeteren en aanpassen" met vinkjes op de samenvatting (campagne
+  én rapportage). Een tabel met per regel Taak, Wie (open velden) en Deadline (typen als "12-12", "12 dec" of
+  "12-12-2026", of kiezen in de kalender van de browser); + onderaan zet er een regel bij, − weghalen (met Ongedaan
+  maken). De lijst hoort bij de **campagne**, niet bij een versie (`marketing_analyse_taken`): bij het openen zet de route
+  de AI-taken van de nieuwste versie er één keer in (eerst Nu direct en Volgende keer uit `aanbevelingen`, dan de
+  `acties` van alle stappen, zonder dubbelingen, hoogstens 40), met de herkomst als label. AI-taken van een oudere versie
+  die niemand aanpaste vervallen; aangepaste blijven staan. Wat in het oude blok al was afgevinkt, komt er als
+  weggehaald in. Opslaan bij het verlaten van een veld. `marketing_analyse_acties_klaar` en `VerbeterBlok` bestaan nog.
+- **Meer mogelijk** (2 december 2026, op verzoek): `resultaat.ideeen` (`MaIdee`: titel, toelichting, middel, inspanning,
+  effect; `leesIdeeen`) staat op de samenvatting van een Campagne analyse boven de takenlijst: wat de analyse als
+  marketeer aanraadt buiten de huidige campagne. Elk idee met één klik op de takenlijst (herkomst "Meer mogelijk").
+- **Doelgroepadvies** (2 december 2026, op verzoek): adviestabel `soort: "doelgroep"` bij Advertenties (na het
+  budgetadvies): wie de advertenties bereiken (leeftijd, geslacht, regio, apparaat, plaatsing, zoektermen) tegen de
+  doelgroep uit de briefing, met concreet advies. Staat in de standaardprompt en de skill.
+- **Samenvatting in begrijpelijke taal** (2 december 2026, op verzoek): de standaardprompt en de skill verbieden
+  vaktermen (CTR, sessies, retargeting, Pmax …) in de kop en de vijf regels van het navy blok.
+- **Weeknummers en maandnamen** (2 december 2026, op verzoek, `lib/marketingAnalyse/periodeLabels.ts`, getest): een
+  reeks weken (maandagen, 7 dagen na elkaar) staat in elke grafiek als "wk 48" met "Week 48 · 23–29 nov 2026" in de
+  tooltip; een maand bij naam ("oktober", vanaf negen maanden "okt"). In tabellen wordt een datum in een kolom of
+  dimensie "Week…" het weeknummer, en een maand "JJJJ-MM" zijn naam. De analyse levert nog steeds de maandag.
 - **Resultatenpagina, tweede ronde** (28 november 2026, op verzoek, C3–C21 op de campagne-analyse Audi A2):
   - **Gebeurtenissen** (C3): `resultaat.gebeurtenissen` (`{ datum, label }[]`, skill `marketing-analyse`) staan als
     grijze stippellijn met label in elke grafiek met datums of maanden op de x-as (`puntVoor`).
@@ -2444,6 +2465,11 @@ de sidebar en is de pagina waarop het dashboard opent.
     het blok weg. Bestaande analyses krijgen het bij hun volgende versie; tot dan "Bij de volgende analyse".
   - Bewust níet opgenomen: kosten per Syntec-order of orders per lead (Syntec telt alle orders voor merk en model,
     niet alleen die van de campagne) en bereik (zie Kanalen).
+- **Indeling sinds 2 december 2026** (op verzoek): bovenaan de vijf rapportblokken (`RapportBlokken`), daaronder één
+  kaart met als kop de balk Voorgestelde campagne analyses + filters (`aanTabel` op `VoorstellenBalk` en `FilterBar`:
+  zonder eigen rand en schaduw) en direct daaronder de tabel. De kaart klipt niets af (de uitklaplijsten van de filters
+  moeten eruit kunnen); de tabel klipt met `rounded-b-[inherit]`. De **kolom Signaal is weg** (op verzoek);
+  `bepaalKernpunten` en `resultaat.kernpunten` bestaan nog (terugval voor "Wat ging goed, wat kan beter").
 - **Balk "Voorgestelde campagne analyses" bovenaan** (verzoek van de eigenaar, 29 november 2026): dezelfde
   `VoorstellenBalk` als op Marketing analyse, boven de filterbalk (ook als er nog geen campagnes zijn), standaard
   ingeklapt. Zelfde bron (`GET /api/marketing-analyse/voorstellen`) en hetzelfde gedrag: Negeren/terugzetten met

@@ -1,4 +1,4 @@
-import type { AdviesTabel, Gebeurtenis, GebeurtenisSoort, SamenvattingOnderdelen } from "@/lib/marketingAnalyse/types";
+import type { AdviesTabel, Gebeurtenis, GebeurtenisSoort, MaIdee, SamenvattingOnderdelen } from "@/lib/marketingAnalyse/types";
 
 /**
  * Gebeurtenissen, de vaste regels van de samenvatting en de adviestabellen van een Campagne analyse
@@ -7,7 +7,7 @@ import type { AdviesTabel, Gebeurtenis, GebeurtenisSoort, SamenvattingOnderdelen
  */
 
 const SOORTEN: readonly GebeurtenisSoort[] = ["campagne", "advertentie", "post", "email", "video", "budget", "pagina", "overig"];
-const ADVIES_SOORTEN: readonly AdviesTabel["soort"][] = ["pagina", "beeld", "tekst", "budget", "overig"];
+const ADVIES_SOORTEN: readonly AdviesTabel["soort"][] = ["pagina", "doelgroep", "beeld", "tekst", "budget", "overig"];
 
 /** Zoveel gebeurtenissen houdt het dashboard er hoogstens van over; de rest valt weg. */
 export const MAX_GEBEURTENISSEN = 80;
@@ -100,4 +100,24 @@ export function kortGebeurtenisLabel(labels: readonly string[], max = 28): strin
   if (labels.length === 0) return "";
   const eerste = labels[0].length > max ? `${labels[0].slice(0, max - 1)}…` : labels[0];
   return labels.length > 1 ? `${eerste} +${labels.length - 1}` : eerste;
+}
+
+const INSPANNING: readonly NonNullable<MaIdee["inspanning"]>[] = ["laag", "middel", "hoog"];
+
+/** De ideeën buiten de campagne (2 december 2026): met titel en toelichting, hoogstens acht. */
+export function leesIdeeen(ruw: unknown): MaIdee[] {
+  if (!Array.isArray(ruw)) return [];
+  const uit: MaIdee[] = [];
+  for (const i of ruw) {
+    if (!i || typeof i !== "object") continue;
+    const r = i as Record<string, unknown>;
+    const titel = tekst(r.titel);
+    const toelichting = tekst(r.toelichting);
+    if (!titel || !toelichting) continue;
+    const middel = tekst(r.middel);
+    const effect = tekst(r.effect);
+    const inspanning = INSPANNING.includes(r.inspanning as NonNullable<MaIdee["inspanning"]>) ? (r.inspanning as MaIdee["inspanning"]) : undefined;
+    uit.push({ titel, toelichting, ...(middel ? { middel } : {}), ...(inspanning ? { inspanning } : {}), ...(effect ? { effect } : {}) });
+  }
+  return uit.slice(0, 8);
 }

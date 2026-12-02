@@ -461,7 +461,8 @@ export const GEBEURTENIS_SOORT_NAAM: Record<GebeurtenisSoort, string> = {
  * Campagnepagina, het beeldadvies, het tekstadvies en het budgetadvies bij Advertenties.
  */
 export interface AdviesTabel {
-  soort: "pagina" | "beeld" | "tekst" | "budget" | "overig";
+  /** "doelgroep" (Advertenties) sinds 2 december 2026: wie de advertenties bereiken en hoe dat beter kan. */
+  soort: "pagina" | "doelgroep" | "beeld" | "tekst" | "budget" | "overig";
   titel: string;
   /** Eén of twee zinnen: wat er beoordeeld is en hoe. */
   uitleg?: string;
@@ -847,6 +848,12 @@ export interface MaResultaat {
   }[];
   /** Vanaf 30 november 2026: de blokken "Wat ging goed" en "Wat kan beter" op de samenvatting, elk 3 tot 6 zinnen met een cijfer. */
   terugblik?: { goed: string[]; beter: string[] };
+  /**
+   * Vanaf 2 december 2026 (Campagne analyse, op verzoek): wat de analist als marketeer aanraadt buiten wat de campagne nu
+   * doet: andere middelen en kanalen die de groep heeft of kan inzetten om het doel te halen. Op de samenvatting als
+   * blok "Meer mogelijk", elk idee met één klik op de takenlijst.
+   */
+  ideeen?: MaIdee[];
   kernpunten?: { plus: { titel: string; toelichting: string } | null; min: { titel: string; toelichting: string } | null };
   herkenning: Herkenning[];
   /** Welke bronnen er gebruikt zijn (bijv. "Windsor · Meta Ads · Van den Udenhout"). */
@@ -856,6 +863,20 @@ export interface MaResultaat {
   correcties?: CorrectieVerwerking[];
   semantiekVoorstellen?: SemantiekVoorstel[];
   datakwaliteit?: string[];
+}
+
+/** Een idee buiten de huidige campagne (`MaResultaat.ideeen`). */
+export interface MaIdee {
+  /** Kort en concreet: wat zet je in ("Mailing naar de CRM-lijst van A1-rijders"). */
+  titel: string;
+  /** Wat het is en waarom het hier past, met het cijfer of de waarneming die het onderbouwt. */
+  toelichting: string;
+  /** Het middel of kanaal (e-mail, Google Bedrijfsprofiel, showroom-event, TikTok …). */
+  middel?: string;
+  /** Hoeveel werk het kost. */
+  inspanning?: "laag" | "middel" | "hoog";
+  /** Wat het naar verwachting oplevert, liefst in leads of bereik. */
+  effect?: string;
 }
 
 export interface MaOverzichtRegel extends MaCampagne {

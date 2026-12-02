@@ -8,6 +8,8 @@ type Props = {
   onClearAll?: () => void;
   /** Zonder het aantal campagnes en het icoon links: alleen de filters, rechts (Campagne analyse zonder voorstellen). */
   zonderAantal?: boolean;
+  /** Kop van een tabel (AI analyses): zonder eigen rand, schaduw of ronde hoeken. */
+  aanTabel?: boolean;
   children: ReactNode;
 };
 
@@ -21,12 +23,17 @@ export default function FilterBar({
   activeFilterCount,
   onClearAll,
   zonderAantal = false,
+  aanTabel = false,
   children,
 }: Props) {
   const gefilterd = activeFilterCount > 0 && filteredCount !== totalCount;
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 kaart-omlijst rounded-panel border border-line bg-card px-4 py-3 shadow-subtle ${zonderAantal ? "justify-end" : "justify-between"}`}>
+    <div
+      className={`flex flex-wrap items-center gap-3 px-4 py-3 ${aanTabel ? "" : "kaart-omlijst rounded-panel border border-line bg-card shadow-subtle"} ${
+        zonderAantal ? "justify-end" : "justify-between"
+      }`}
+    >
       {!zonderAantal && (
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-surface text-ink-muted">

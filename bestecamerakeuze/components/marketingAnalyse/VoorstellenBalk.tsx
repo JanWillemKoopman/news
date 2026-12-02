@@ -21,6 +21,11 @@ type Props = {
    * uitklaplijsten van de filters afgesneden worden.
    */
   kopRechts?: React.ReactNode;
+  /**
+   * De balk is de kop van de campagnetabel (AI analyses, 2 december 2026, op verzoek: "de filterbalk aan de
+   * bovenkant van de tabel geplakt"): geen eigen rand, schaduw of ronde hoeken; de kaart eromheen geeft die.
+   */
+  aanTabel?: boolean;
 };
 
 const KOP = "label-theme whitespace-nowrap px-3 py-2.5 font-normal";
@@ -170,7 +175,7 @@ function Bewijs({ v }: { v: MaVoorstel }) {
 /** M9: zoveel voorstellen staan er standaard; de rest achter "Toon alle". */
 const EERSTE = 8;
 
-export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bezig, onToevoegen, onNegeren, onTerugzetten, kopRechts }: Props) {
+export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bezig, onToevoegen, onNegeren, onTerugzetten, kopRechts, aanTabel = false }: Props) {
   // Standaard ingeklapt (verzoek van de eigenaar): de lopende analyses gaan voor.
   const [ingeklapt, setIngeklapt] = useState(true);
   const [uitgeklapt, setUitgeklapt] = useState<string | null>(null);
@@ -184,7 +189,7 @@ export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bez
   if (open.length === 0 && genegeerd.length === 0) return null;
 
   return (
-    <section className={`rounded-panel border border-line bg-card shadow-subtle ${kopRechts ? "" : "overflow-hidden"}`}>
+    <section className={aanTabel ? "" : `rounded-panel border border-line bg-card shadow-subtle ${kopRechts ? "" : "overflow-hidden"}`}>
       <header className={`flex flex-wrap items-center justify-between gap-3 ${kopRechts ? "px-4 py-3" : "px-6 py-4"}`}>
         <button
           type="button"
@@ -211,7 +216,7 @@ export default function VoorstellenBalk({ open, genegeerd, laatsteZoekronde, bez
       </header>
 
       {!ingeklapt && open.length > 0 && (
-        <div className={`overflow-x-auto border-t border-line-soft ${kopRechts ? "overflow-y-hidden rounded-b-panel" : ""}`}>
+        <div className={`overflow-x-auto border-t border-line-soft ${kopRechts && !aanTabel ? "overflow-y-hidden rounded-b-panel" : ""}`}>
           <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="text-left text-label text-ink-faint">

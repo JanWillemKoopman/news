@@ -17,10 +17,11 @@ import {
   type KaartBron,
 } from "@/components/campagneAnalyse/hoverKaarten";
 import { cijferInfo } from "@/components/marketingAnalyse/CijferInfo";
-import { useAfgevinkt } from "@/components/marketingAnalyse/SamenvattingPagina";
-import { ConclusieBlok, GebeurtenisLijst, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, VerbeterBlok, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
+import TakenLijst from "@/components/marketingAnalyse/TakenLijst";
+import { ConclusieBlok, GebeurtenisLijst, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
 import { tijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
 import { gebeurtenissenPerWeek } from "@/lib/marketingAnalyse/gebeurtenissen";
+import { weekKort, weekLang } from "@/lib/marketingAnalyse/periodeLabels";
 import { budgetTempo, datumKort, formatWaarde, looptijdLabel, overzichtCijfers } from "@/lib/marketingAnalyse/rekenen";
 import {
   AANTAL_KAARTJES,
@@ -34,7 +35,7 @@ import {
   weekReeksen,
   type ScoreId,
 } from "@/lib/marketingAnalyse/scorekaarten";
-import { terugblikVan, verbeterKolommen } from "@/lib/marketingAnalyse/terugblik";
+import { terugblikVan } from "@/lib/marketingAnalyse/terugblik";
 import { leesUitsplitsing } from "@/lib/marketingAnalyse/uitsplitsing";
 import type { MaAnalyse, MaOverzichtRegel, MaResultaat } from "@/lib/marketingAnalyse/types";
 import { LABEL_NAAM } from "@/lib/marketingAnalyse/types";
@@ -44,7 +45,7 @@ import { LABEL_NAAM } from "@/lib/marketingAnalyse/types";
  * (Evaluatie actieshow): een navy conclusieblok over de volle breedte, vijf scorekaartjes met een mini
  * weekgrafiekje (te wisselen met de filterknop), de weekgrafiek van sessies en leads (met de gebeurtenissen als
  * genummerde stippellijn en een lijst eronder, 2 december 2026), "Wat ging goed, wat kan
- * beter" in een groen en een rood vlak, en "Verbeteren en aanpassen" met vinkjes. Het blok "Belangrijkste learnings"
+ * beter" in een groen en een rood vlak, en de takenlijst (sinds 2 december 2026; daarvoor "Verbeteren en aanpassen" met vinkjes). Het blok "Belangrijkste learnings"
  * uit het voorbeeld ontbreekt bewust. De kleine oranje streep boven elke kop is uit het voorbeeld overgenomen.
  */
 
@@ -55,8 +56,8 @@ function dagErvoor(tijdstip: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-const WEEK_LABEL = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "UTC" });
-const weekLabel = (start: string) => WEEK_LABEL.format(new Date(`${start}T00:00:00Z`)).replace(".", "");
+/** Sinds 2 december 2026 (verzoek van de eigenaar) heet een week naar zijn weeknummer: "wk 48". */
+const weekLabel = (start: string) => weekKort(start);
 
 function kaartVoor(id: ScoreId, b: KaartBron): Kaart | null {
   switch (id) {
@@ -122,7 +123,6 @@ export default function CampagneSamenvatting({
   // De keuze van de kaartjes onthoudt de browser.
   const [gekozen, kiesKaartjes] = useKaartjesKeuze(SCORES_SLEUTEL, leesScoreKeuze, [...STANDAARD_SCORES]);
   const keuze = gekozen as ScoreId[];
-  const { afgevinkt, wissel, fout } = useAfgevinkt(analyse.id);
 
   const k = analyse.kerncijfers ?? null;
   const o = useMemo(() => overzichtCijfers(campagne, k), [campagne, k]);
@@ -139,7 +139,6 @@ export default function CampagneSamenvatting({
     [campagne, o, k, analyse.geanalyseerdOp],
   );
   const terugblik = useMemo(() => terugblikVan(r), [r]);
-  const { nu, later } = useMemo(() => verbeterKolommen(r.aanbevelingen), [r.aanbevelingen]);
   const looptijd = looptijdLabel(campagne.startdatum, campagne.einddatum);
   const meta = [analyse.label ? LABEL_NAAM[analyse.label] : null, looptijd, `Geanalyseerd op ${datumKort(analyse.geanalyseerdOp)}`].filter(Boolean).join(" · ");
 
@@ -243,7 +242,7 @@ export default function CampagneSamenvatting({
           titel="Verloop per week"
           uitleg={
             heeftSessies || heeftLeads
-              ? `Sessies op de campagnepagina en leads per week, vanaf de maandag. Elke reeks heeft zijn eigen schaal, want sessies zijn er veel meer dan leads.${
+              ? `Sessies op de campagnepagina en leads per week (weeknummer; de week loopt van maandag tot zondag). Elke reeks heeft zijn eigen schaal, want sessies zijn er veel meer dan leads.${
                   gebeurtenisWeken.length > 0 ? " Een genummerde stippellijn markeert een week met gebeurtenissen; ze staan onder de grafiek." : ""
                 }`
               : undefined
@@ -257,7 +256,10 @@ export default function CampagneSamenvatting({
               data={grafiekData}
               a={heeftSessies ? "Sessies op de campagnepagina" : null}
               b={heeftLeads ? "Leads" : null}
-              tooltipLabel={(l) => `Week van ${l}`}
+              tooltipLabel={(l) => {
+                const w = weken.find((x) => weekLabel(x.start) === l);
+                return w ? weekLang(w.start) : l;
+              }}
               gebeurtenissen={gebeurtenisWeken}
             />
           )}
@@ -273,8 +275,9 @@ export default function CampagneSamenvatting({
         </section>
       )}
 
-      {/* 5. Afsluitblok: verbeteren en aanpassen, af te vinken door het team. */}
-      <VerbeterBlok versieId={analyse.id} nu={nu} later={later} afgevinkt={afgevinkt} wissel={wissel} fout={fout} />
+      {/* 5. Afsluitblok: de takenlijst (2 december 2026, op verzoek): taak, wie en deadline, bovenaan wat de analyse
+          voorstelt uit de samenvatting en alle stappen. Vervangt "Verbeteren en aanpassen" met vinkjes. */}
+      <TakenLijst campagneId={analyse.campagneId} ideeen={r.ideeen ?? []} />
     </div>
   );
 }

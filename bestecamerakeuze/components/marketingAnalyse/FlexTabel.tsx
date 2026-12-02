@@ -1,5 +1,6 @@
 "use client";
 
+import { periodeCel, weekLang } from "@/lib/marketingAnalyse/periodeLabels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconArrowDown, IconArrowUp, IconChevronUpDown, IconKolomKeuze } from "@/components/icons";
 import { formatWaarde } from "@/lib/marketingAnalyse/rekenen";
@@ -189,11 +190,16 @@ export default function FlexTabel({ datasets, opslagSleutel }: { datasets: DataS
             {getoond.map((r) => (
               <tr key={r.sleutel}>
                 {dims.length === 0 && <td className="border-b border-line-soft px-4 py-2.5 text-ink">Alle rijen</td>}
-                {r.dims.map((w, i) => (
-                  <td key={i} className="border-b border-line-soft px-4 py-2.5 text-ink">
-                    {w || "—"}
-                  </td>
-                ))}
+                {r.dims.map((w, i) => {
+                  // Sinds 2 december 2026: een week als weeknummer ("wk 48", de dagen in de tooltip), een maand bij naam.
+                  const d = dims[i];
+                  const periode = w ? periodeCel(d?.id === "week" ? "week" : (d?.label ?? ""), w) : null;
+                  return (
+                    <td key={i} className="border-b border-line-soft px-4 py-2.5 text-ink" data-tip={periode && /^wk /.test(periode) ? weekLang(w) : undefined}>
+                      {periode ?? (w || "—")}
+                    </td>
+                  );
+                })}
                 {metrics.map((m) => (
                   <td key={m.id} className="whitespace-nowrap border-b border-line-soft px-4 py-2.5 text-right tabular-nums text-ink">
                     {formatWaarde(r.waarden[m.id] ?? null, m.eenheid)}
