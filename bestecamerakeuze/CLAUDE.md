@@ -2373,6 +2373,10 @@ lees dat eerst voordat je hier iets verandert.
   `acties` van alle stappen, zonder dubbelingen, hoogstens 40), met de herkomst als label. AI-taken van een oudere versie
   die niemand aanpaste vervallen; aangepaste blijven staan. Wat in het oude blok al was afgevinkt, komt er als
   weggehaald in. Opslaan bij het verlaten van een veld. `marketing_analyse_acties_klaar` en `VerbeterBlok` bestaan nog.
+  **Afvinken** (2 december 2026, op verzoek, migratie 0067): elke taak heeft links een vinkje, standaard uit
+  (`Vinkje`, `role="checkbox"`). Aangevinkt = voltooid (`klaar_op`, `klaar_door`; PATCH `{ id, klaar }`); de taak staat
+  dan doorgestreept en gedempt, blijft op zijn plek staan en geldt voor het hele team. Afvinken telt als aanpassen, dus
+  een afgevinkte AI-taak blijft ook na een nieuwere versie staan. De uitleg boven de tabel telt het aantal voltooid.
 - **Meer mogelijk** (2 december 2026, op verzoek): `resultaat.ideeen` (`MaIdee`: titel, toelichting, middel, inspanning,
   effect; `leesIdeeen`) staat op de samenvatting van een Campagne analyse boven de takenlijst: wat de analyse als
   marketeer aanraadt buiten de huidige campagne. Elk idee met één klik op de takenlijst (herkomst "Meer mogelijk").

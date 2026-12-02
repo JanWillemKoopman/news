@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { IconCalendar, IconMinus, IconPlus } from "@/components/icons";
+import { IconCalendar, IconCheck, IconMinus, IconPlus } from "@/components/icons";
 import { KAART, Kop } from "@/components/marketingAnalyse/samenvattingOnderdelen";
 import { vandaagNL } from "@/lib/marketingAnalyse/rekenen";
 import { datumInVeld, datumKortMetDag, deadlineStand, leesGetypteDatum, sorteerTaken, taakSleutel, type MaTaak } from "@/lib/marketingAnalyse/taken";
@@ -72,7 +72,7 @@ function useTaken(campagneId: string) {
     nieuwste,
     fout,
     voegToe: (velden: { taak?: string; toelichting?: string } = {}) => stuur("POST", velden),
-    wijzig: (id: string, velden: { taak?: string; wie?: string; deadline?: string | null }) => {
+    wijzig: (id: string, velden: { taak?: string; wie?: string; deadline?: string | null; klaar?: boolean }) => {
       // Meteen in beeld; de server geeft daarna de lijst terug.
       setTaken((lijst) => lijst?.map((t) => (t.id === id ? { ...t, ...velden } : t)) ?? lijst);
       return stuur("PATCH", { id, ...velden });
@@ -86,7 +86,7 @@ function useTaken(campagneId: string) {
 }
 
 /** Een tekstveld dat meegroeit met de tekst en opslaat bij het verlaten. */
-function TaakVeld({ waarde, onOpslaan, autoFocus, label }: { waarde: string; onOpslaan: (w: string) => void; autoFocus: boolean; label: string }) {
+function TaakVeld({ waarde, onOpslaan, autoFocus, label, klaar }: { waarde: string; onOpslaan: (w: string) => void; autoFocus: boolean; label: string; klaar: boolean }) {
   const [tekst, setTekst] = useState(waarde);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => setTekst(waarde), [waarde]);
@@ -114,8 +114,27 @@ function TaakVeld({ waarde, onOpslaan, autoFocus, label }: { waarde: string; onO
           e.currentTarget.blur();
         }
       }}
-      className="block w-full resize-none overflow-hidden rounded-control border border-transparent bg-transparent px-2 py-1.5 text-sm font-medium leading-snug text-ink transition-colors duration-[var(--duur-snel)] ease-merk placeholder:font-normal placeholder:text-ink-faint/80 hover:border-line focus:border-primary focus:bg-card focus:outline-none"
+      className={`block w-full resize-none overflow-hidden rounded-control border border-transparent bg-transparent px-2 py-1.5 text-sm font-medium leading-snug transition-colors ${klaar ? "text-ink-faint line-through" : "text-ink"} duration-[var(--duur-snel)] ease-merk placeholder:font-normal placeholder:text-ink-faint/80 hover:border-line focus:border-primary focus:bg-card focus:outline-none`}
     />
+  );
+}
+
+/** Het vinkje voor een voltooide taak: standaard uit, aangevinkt staat de taak doorgestreept. */
+function Vinkje({ klaar, onWissel, label }: { klaar: boolean; onWissel: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={klaar}
+      aria-label={label}
+      data-tip={klaar ? "Voltooid; klik om weer open te zetten" : "Markeer als voltooid"}
+      onClick={onWissel}
+      className={`mt-1.5 flex h-5 w-5 items-center justify-center rounded-[5px] border transition-colors duration-[var(--duur-snel)] ease-merk ${
+        klaar ? "border-ink bg-ink text-card" : "border-ink-faint bg-card text-transparent hover:border-ink"
+      }`}
+    >
+      <IconCheck className="h-3.5 w-3.5" />
+    </button>
   );
 }
 
@@ -238,16 +257,19 @@ function Regel({
   t: MaTaak;
   nr: number;
   focus: boolean;
-  onWijzig: (velden: { taak?: string; wie?: string; deadline?: string | null }) => void;
+  onWijzig: (velden: { taak?: string; wie?: string; deadline?: string | null; klaar?: boolean }) => void;
   onWeg: () => void;
 }) {
   return (
     <tr className="group align-top [&>td]:border-t [&>td]:border-line-soft">
-      <td className="w-10 py-3 pl-5 pr-1 text-right text-meta tabular-nums text-ink-faint">{nr}</td>
+      <td className="w-10 py-2 pl-5 pr-0">
+        <Vinkje klaar={t.klaar} onWissel={() => onWijzig({ klaar: !t.klaar })} label={`Taak ${nr} voltooid`} />
+      </td>
+      <td className="w-8 py-3 pl-1 pr-1 text-right text-meta tabular-nums text-ink-faint">{nr}</td>
       <td className="py-2 pl-1 pr-3">
-        <TaakVeld waarde={t.taak} onOpslaan={(taak) => onWijzig({ taak })} autoFocus={focus} label={`Taak ${nr}`} />
+        <TaakVeld waarde={t.taak} onOpslaan={(taak) => onWijzig({ taak })} autoFocus={focus} label={`Taak ${nr}`} klaar={t.klaar} />
         {(t.herkomst || t.toelichting) && (
-          <p className="mt-0.5 px-2 text-meta leading-snug text-ink-muted">
+          <p className={`mt-0.5 px-2 text-meta leading-snug text-ink-muted ${t.klaar ? "opacity-60" : ""}`}>
             {t.herkomst && (
               <span className="mr-1.5 inline-flex items-center rounded-control bg-surface px-1.5 py-px text-[11px] font-medium text-ink-muted">
                 {t.herkomst}
@@ -281,7 +303,7 @@ function Regel({
 function GroepKop({ titel, uitleg }: { titel: string; uitleg: string }) {
   return (
     <tr>
-      <td colSpan={5} className="border-t border-line-soft bg-surface-tint px-5 py-2">
+      <td colSpan={6} className="border-t border-line-soft bg-surface-tint px-5 py-2">
         <span className="label-theme text-label text-ink-muted">{titel}</span>
         <span className="ml-2 text-meta text-ink-faint">{uitleg}</span>
       </td>
@@ -363,6 +385,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
   const overig = gesorteerd.filter((t) => !(t.bron === "ai" && t.aiVersie === nieuwste));
   const metDeadline = gesorteerd.filter((t) => t.deadline).length;
   const metWie = gesorteerd.filter((t) => t.wie).length;
+  const aantalKlaar = gesorteerd.filter((t) => t.klaar).length;
 
   const opLijst = (idee: MaIdee) => (taken ?? []).some((t) => taakSleutel(t.taak) === taakSleutel(idee.titel));
 
@@ -376,7 +399,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
         titel="Takenlijst"
         uitleg={
           taken && taken.length > 0
-            ? `${taken.length} ${taken.length === 1 ? "taak" : "taken"}, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Bovenaan wat de analyse voorstelt; vul aan, pas aan of haal weg. Wat je hier invult, ziet het hele team.`
+            ? `${taken.length} ${taken.length === 1 ? "taak" : "taken"}, ${aantalKlaar} voltooid, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Bovenaan wat de analyse voorstelt; vul aan, pas aan of haal weg. Wat je hier invult, ziet het hele team.`
             : "Vul aan wat er moet gebeuren. Wat je hier invult, ziet het hele team."
         }
       />
@@ -385,7 +408,10 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
         <table className="w-full border-separate border-spacing-0 text-left">
           <thead>
             <tr className="text-label text-ink-faint">
-              <th scope="col" className="w-10 py-3 pl-5 pr-1">
+              <th scope="col" className="w-10 py-3 pl-5 pr-0">
+                <span className="sr-only">Voltooid</span>
+              </th>
+              <th scope="col" className="w-8 py-3 pl-1 pr-1">
                 <span className="sr-only">Nummer</span>
               </th>
               <th scope="col" className="label-theme px-3 py-3 font-normal">
@@ -405,7 +431,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
           <tbody>
             {taken === null ? (
               <tr>
-                <td colSpan={5} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
+                <td colSpan={6} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
                   {fout ? "De takenlijst kon niet worden geladen." : "Takenlijst laden…"}
                 </td>
               </tr>
@@ -435,7 +461,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
                 ))}
                 {taken.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
+                    <td colSpan={6} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
                       Nog geen taken. Zet er een bij met de plusknop.
                     </td>
                   </tr>

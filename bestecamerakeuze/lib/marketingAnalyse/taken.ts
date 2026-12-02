@@ -38,6 +38,8 @@ export interface MaTaak {
   aiVersie: number | null;
   volgorde: number;
   aangemaaktOp: string;
+  /** Afgevinkt als voltooid (migratie 0067); de tekst staat dan doorgestreept. */
+  klaar: boolean;
 }
 
 const MAX_TAKEN = 40;

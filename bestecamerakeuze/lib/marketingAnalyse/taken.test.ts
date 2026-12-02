@@ -64,7 +64,7 @@ test("datumInVeld, datumKortMetDag en deadlineStand", () => {
 
 test("sorteerTaken: AI-taken van de nieuwste versie bovenaan, de rest op volgorde van toevoegen", () => {
   const t = (id: string, bron: "ai" | "eigen", aiVersie: number | null, volgorde: number, op: string): MaTaak => ({
-    id, taak: id, wie: "", deadline: null, bron, herkomst: null, toelichting: null, aiVersie, volgorde, aangemaaktOp: op,
+    id, taak: id, wie: "", deadline: null, bron, herkomst: null, toelichting: null, aiVersie, volgorde, aangemaaktOp: op, klaar: false,
   });
   const lijst = [
     t("eigen1", "eigen", null, 0, "2026-12-01T10:00:00Z"),

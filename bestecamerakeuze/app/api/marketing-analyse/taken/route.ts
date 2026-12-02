@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  *
  * GET    ?campagne=…                                   → de taken; zet eerst de AI-taken van de nieuwste versie erin
  * POST   ?campagne=… { taak?, wie?, deadline?, toelichting? } → een eigen taak erbij (onderaan; met toelichting = idee uit Meer mogelijk)
- * PATCH  ?campagne=… { id, taak?, wie?, deadline?, terugzetten? } → wijzigen, of een weggehaalde taak terugzetten
+ * PATCH  ?campagne=… { id, taak?, wie?, deadline?, klaar?, terugzetten? } → wijzigen, afvinken (migratie 0067), of een weggehaalde taak terugzetten
  * DELETE ?campagne=…&id=…                              → weghalen (een AI-taak komt dan niet terug)
  *
  * Iedere ingelogde collega mag alles: het is een gedeelde takenlijst. Schrijft via de dienstverbinding.
@@ -35,6 +35,7 @@ interface Rij {
   ai_versie: number | null;
   volgorde: number;
   aangemaakt_op: Date;
+  klaar: boolean;
 }
 
 function fout(tekst: string, status: number) {
@@ -103,7 +104,7 @@ async function vulAan(client: Client, campagne: string): Promise<void> {
 async function leesTaken(client: Client, campagne: string): Promise<{ taken: MaTaak[]; nieuwsteVersie: number | null }> {
   const rijen = (
     await client.query<Rij>(
-      `select id, taak, wie, to_char(deadline, 'YYYY-MM-DD') as deadline, bron, herkomst, toelichting, ai_versie, volgorde, aangemaakt_op
+      `select id, taak, wie, to_char(deadline, 'YYYY-MM-DD') as deadline, bron, herkomst, toelichting, ai_versie, volgorde, aangemaakt_op, klaar_op is not null as klaar
          from dataloket.marketing_analyse_taken
         where campagne_id = $1 and verwijderd_op is null
         order by aangemaakt_op, volgorde`,
@@ -123,13 +124,16 @@ async function leesTaken(client: Client, campagne: string): Promise<{ taken: MaT
       aiVersie: r.ai_versie,
       volgorde: r.volgorde,
       aangemaaktOp: r.aangemaakt_op.toISOString(),
+      klaar: r.klaar,
     })),
   };
 }
 
+type Velden = { taak?: string; wie?: string; deadline?: string | null; toelichting?: string; klaar?: boolean };
+
 /** De velden uit een verzoek, gecontroleerd. `undefined` = niet meegestuurd. */
-function velden(body: Record<string, unknown> | null): { taak?: string; wie?: string; deadline?: string | null; toelichting?: string } | string {
-  const uit: { taak?: string; wie?: string; deadline?: string | null; toelichting?: string } = {};
+function velden(body: Record<string, unknown> | null): Velden | string {
+  const uit: Velden = {};
   if (typeof body?.toelichting === "string" && body.toelichting.trim()) uit.toelichting = body.toelichting.trim().slice(0, MAX_TAAK * 2);
   if (body?.taak !== undefined) {
     if (typeof body.taak !== "string") return "taak moet tekst zijn.";
@@ -138,6 +142,10 @@ function velden(body: Record<string, unknown> | null): { taak?: string; wie?: st
   if (body?.wie !== undefined) {
     if (typeof body.wie !== "string") return "wie moet tekst zijn.";
     uit.wie = body.wie.trim().slice(0, MAX_WIE);
+  }
+  if (body?.klaar !== undefined) {
+    if (typeof body.klaar !== "boolean") return "klaar moet true of false zijn.";
+    uit.klaar = body.klaar;
   }
   if (body?.deadline !== undefined) {
     if (body.deadline === null || body.deadline === "") uit.deadline = null;
@@ -208,11 +216,13 @@ export async function PATCH(request: Request) {
           set taak = coalesce($3, taak),
               wie = coalesce($4, wie),
               deadline = case when $5::boolean then $6::date else deadline end,
+              klaar_op = case when $8::boolean is null then klaar_op when $8 then coalesce(klaar_op, now()) else null end,
+              klaar_door = case when $8::boolean is null then klaar_door when $8 then coalesce(klaar_door, $7) else null end,
               aangepast = true,
               gewijzigd_door = $7,
               gewijzigd_op = now()
         where id = $1 and campagne_id = $2 and verwijderd_op is null`,
-      [id, campagne, v.taak ?? null, v.wie ?? null, v.deadline !== undefined, v.deadline ?? null, gebruiker],
+      [id, campagne, v.taak ?? null, v.wie ?? null, v.deadline !== undefined, v.deadline ?? null, gebruiker, v.klaar ?? null],
     );
     if (res.rowCount === 0) return fout("Deze taak bestaat niet (meer).", 404);
   });
