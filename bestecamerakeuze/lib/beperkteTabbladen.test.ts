@@ -6,8 +6,8 @@ import { VERGRENDELDE_EMAILS } from "@/lib/gebruikersbeheer";
 const EIGENAAR = ["koopman.janwillem@gmail.com", "JKoopman@Udenhout.nl"];
 const ANDEREN = ["collega@udenhout.nl", null, undefined, ""];
 
-test("Instellingen alleen voor de eigenaar", () => {
-  for (const view of ["instellingen"]) {
+test("Instellingen en Changelog alleen voor de eigenaar", () => {
+  for (const view of ["instellingen", "changelog"]) {
     for (const email of EIGENAAR) assert.equal(magTabbladZien(view, email), true, `${view} ${email}`);
     for (const email of ANDEREN) assert.equal(magTabbladZien(view, email), false, `${view} ${email}`);
   }

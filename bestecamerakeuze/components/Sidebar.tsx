@@ -7,6 +7,7 @@ import { magTabbladInMenu } from "@/lib/beperkteTabbladen";
 import {
   IconBrain,
   IconChevronDown,
+  IconNotes,
   IconTrophy,
 } from "@/components/icons";
 import {
@@ -46,7 +47,8 @@ export type DashboardView =
   | "chat"
   | "kennis"
   | "kosten"
-  | "instellingen";
+  | "instellingen"
+  | "changelog";
 
 /**
  * De pagina waarop het dashboard opent (zonder `?tab=`) en waar een klik op de titel bovenaan
@@ -192,6 +194,17 @@ export default function Sidebar({
           zitten nu als snelkoppelingen in het uitklapmenu van GebruikersMenu, zodat er
           geen dubbele ingang naar dezelfde pagina's is. */}
       <div className="border-t border-sidebar-line pt-3">
+        {/* Changelog: alleen voor de eigenaar (`BEPERKTE_TABBLADEN`), vlak boven het profiel. */}
+        {zie("changelog") && (
+          <div className="mb-2">
+            <NavigationItem
+              icon={<IconNotes />}
+              label="Changelog"
+              active={actief === "changelog"}
+              onClick={() => onNavigate("changelog")}
+            />
+          </div>
+        )}
         <GebruikersMenu
           naam={weergavenaam}
           email={gebruikerEmail}

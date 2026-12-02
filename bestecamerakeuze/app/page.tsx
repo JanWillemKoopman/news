@@ -12,6 +12,7 @@ import SelligentPaneel from "@/components/selligent/SelligentPaneel";
 import SocialAdsPaneel from "@/components/kanalen/SocialAdsPaneel";
 import WebsitePaneel from "@/components/kanalen/WebsitePaneel";
 import ChatPaneel from "@/components/chat/ChatPaneel";
+import ChangelogPaneel from "@/components/changelog/ChangelogPaneel";
 import InstellingenPaneel from "@/components/instellingen/InstellingenPaneel";
 import KennisEnActies from "@/components/kennisacties/KennisEnActies";
 import ScorePaneel from "@/components/scores/ScorePaneel";
@@ -155,6 +156,7 @@ export default async function DashboardPage() {
           )
         }
         instellingen={zie("instellingen") ? <InstellingenPaneel ingelogd={ingelogd} email={gebruiker.email} /> : null}
+        changelog={zie("changelog") ? <ChangelogPaneel ingelogd={ingelogd} /> : null}
         />
       </TeamDataProvider>
       </Ga4KoppelingProvider>
