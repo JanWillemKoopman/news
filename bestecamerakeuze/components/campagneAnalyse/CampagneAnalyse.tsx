@@ -549,7 +549,7 @@ function KolomKiezer({
         aria-expanded={open}
         aria-haspopup="true"
         data-tip="Kies welke cijfers in de tabel staan"
-        className={`flex h-9 items-center gap-1.5 rounded-control border bg-surface px-3 text-sm transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink vdu:hover:border-ink-faint ${
+        className={`flex h-9 items-center gap-1.5 rounded-control border bg-card px-3 text-sm transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink vdu:hover:border-ink-faint ${
           open ? "border-ink-faint text-ink" : "border-line text-ink-muted"
         }`}
       >
