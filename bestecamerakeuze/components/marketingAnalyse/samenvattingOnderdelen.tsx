@@ -8,7 +8,7 @@ import { IconChevronDown, IconKolomKeuze } from "@/components/icons";
 import { useGrafiekKleuren } from "@/components/ThemeProvider";
 import { datumKort, formatWaarde } from "@/lib/marketingAnalyse/rekenen";
 import type { Verbeterpunt } from "@/lib/marketingAnalyse/terugblik";
-import type { WeekGebeurtenissen } from "@/lib/marketingAnalyse/gebeurtenissen";
+import { korteWeek, type WeekGebeurtenissen } from "@/lib/marketingAnalyse/gebeurtenissen";
 import { GEBEURTENIS_SOORT_NAAM, SAMENVATTING_ONDERDELEN, type Gebeurtenis, type MaActieKlaar, type MaResultaat } from "@/lib/marketingAnalyse/types";
 
 /**
@@ -391,35 +391,91 @@ function TooltipGebeurtenissen({ week }: { week: WeekGebeurtenissen }) {
   );
 }
 
+/** De tooltip van een gebeurtenis in de korte lijst: datum, soort en toelichting. */
+function gebeurtenisTip(g: Gebeurtenis): string {
+  return [`${gebeurtenisDatum(g)}${g.soort ? ` · ${GEBEURTENIS_SOORT_NAAM[g.soort]}` : ""} · ${g.label}`, g.toelichting].filter(Boolean).join("\n");
+}
+
 /**
- * De lijst onder de grafiek "Verloop per week": per genummerde week de gebeurtenissen met datum, soort en
- * toelichting. Het nummer staat ook bovenaan de stippellijn in de grafiek.
+ * De lijst onder de grafiek "Verloop per week" (2 december 2026, tweede ronde op verzoek "veel simpeler"): per
+ * genummerde week één regel met de belangrijke gebeurtenissen met naam en de kleine dingen geteld ("4 posts"), de
+ * toelichting in de tooltip. De volledige lijst met datum, soort en toelichting staat ingeklapt eronder. Het nummer
+ * staat ook bovenaan de stippellijn in de grafiek.
  */
-export function GebeurtenisLijst({ weken }: { weken: WeekGebeurtenissen[] }) {
+export function GebeurtenisLijst({ weken }: { weken: (WeekGebeurtenissen & { label?: string })[] }) {
+  const [open, setOpen] = useState(false);
   if (weken.length === 0) return null;
+  const totaal = weken.reduce((n, w) => n + w.items.length, 0);
   return (
     <div className="mt-5 border-t border-line-soft pt-4">
       <p className="text-meta font-semibold text-ink-muted">Gebeurtenissen</p>
-      <ol className="mt-2 grid grid-cols-2 gap-x-8 gap-y-3">
-        {weken.map((w) => (
-          <li key={w.start} className="flex gap-3">
-            <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-ink-muted text-[10px] font-bold text-ink-muted">
-              {w.nr}
-            </span>
-            <ul className="flex min-w-0 flex-col gap-1 text-sm leading-snug">
-              {w.items.map((g, i) => (
-                <li key={i} className="text-ink" data-tip={g.toelichting}>
-                  <span className="tabular-nums text-ink-muted">{gebeurtenisDatum(g)}</span>
-                  {g.soort && <span className="text-ink-faint"> · {GEBEURTENIS_SOORT_NAAM[g.soort]}</span>}
-                  <span> · {g.label}</span>
-                  {g.toelichting && <span className="block text-meta text-ink-muted">{g.toelichting}</span>}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+      <ol className="mt-2 flex flex-col gap-1.5">
+        {weken.map((w) => {
+          const { benoemd, geteld } = korteWeek(w.items);
+          return (
+            <li key={w.start} className="flex items-baseline gap-3 text-sm leading-snug">
+              <WeekNummer nr={w.nr} />
+              {w.label && <span className="w-12 shrink-0 tabular-nums text-ink-muted">{w.label}</span>}
+              <span className="min-w-0 text-ink">
+                {[
+                  ...benoemd.map((g, i) => (
+                    <span key={`b${i}`} data-tip={gebeurtenisTip(g)} tabIndex={0} className="rounded-sm">
+                      {g.label}
+                    </span>
+                  )),
+                  ...geteld.map((t) => (
+                    <span key={t.soort} data-tip={t.items.map(gebeurtenisTip).join("\n\n")} tabIndex={0} className="rounded-sm text-ink-muted">
+                      {t.tekst}
+                    </span>
+                  )),
+                ].map((el, i) => (
+                  <span key={i}>
+                    {i > 0 && <span className="text-ink-faint"> · </span>}
+                    {el}
+                  </span>
+                ))}
+              </span>
+            </li>
+          );
+        })}
       </ol>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="mt-2 flex items-center gap-1.5 rounded-control px-1 py-1 text-meta text-ink-muted hover:text-ink"
+      >
+        {open ? "Verberg alle gebeurtenissen" : `Toon alle ${totaal} gebeurtenissen`}
+        <IconChevronDown className={`h-3.5 w-3.5 transition-transform duration-[var(--duur-snel)] ease-merk ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <ol className="mt-2 grid grid-cols-2 gap-x-8 gap-y-3">
+          {weken.map((w) => (
+            <li key={w.start} className="flex gap-3">
+              <WeekNummer nr={w.nr} />
+              <ul className="flex min-w-0 flex-col gap-1 text-sm leading-snug">
+                {w.items.map((g, i) => (
+                  <li key={i} className="text-ink">
+                    <span className="tabular-nums text-ink-muted">{gebeurtenisDatum(g)}</span>
+                    {g.soort && <span className="text-ink-faint"> · {GEBEURTENIS_SOORT_NAAM[g.soort]}</span>}
+                    <span> · {g.label}</span>
+                    {g.toelichting && <span className="block text-meta text-ink-muted">{g.toelichting}</span>}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
+  );
+}
+
+function WeekNummer({ nr }: { nr: number }) {
+  return (
+    <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center self-start rounded-full border border-ink-muted text-[10px] font-bold text-ink-muted">
+      {nr}
+    </span>
   );
 }
 

@@ -95,6 +95,36 @@ export function gebeurtenissenPerWeek(weekStarts: readonly string[], gebeurtenis
     .map((start, i) => ({ start, nr: i + 1, items: perWeek.get(start)!.slice().sort((a, b) => a.datum.localeCompare(b.datum)) }));
 }
 
+/** Soorten die in de korte lijst onder "Verloop per week" alleen geteld worden ("4 posts"), niet met naam. */
+const GETELDE_SOORTEN: readonly GebeurtenisSoort[] = ["post", "advertentie", "video"];
+const TELWOORD: Partial<Record<GebeurtenisSoort, [string, string]>> = {
+  post: ["post", "posts"],
+  advertentie: ["advertentie", "advertenties"],
+  video: ["video", "video's"],
+};
+
+export interface KorteWeek {
+  /** Met naam: campagne, budget, e-mail, pagina, overig en gebeurtenissen zonder soort. */
+  benoemd: Gebeurtenis[];
+  /** Per getelde soort het aantal, in de volgorde van GETELDE_SOORTEN; bijv. "4 posts". */
+  geteld: { soort: GebeurtenisSoort; tekst: string; items: Gebeurtenis[] }[];
+}
+
+/**
+ * De korte regel per week onder "Verloop per week" (2 december 2026, op verzoek "veel simpeler"): de belangrijke
+ * gebeurtenissen met naam, kleine dingen (posts, losse advertenties, video's) per soort geteld.
+ */
+export function korteWeek(items: readonly Gebeurtenis[]): KorteWeek {
+  const benoemd = items.filter((g) => !g.soort || !GETELDE_SOORTEN.includes(g.soort));
+  const geteld = GETELDE_SOORTEN.flatMap((soort) => {
+    const van = items.filter((g) => g.soort === soort);
+    if (van.length === 0) return [];
+    const [een, meer] = TELWOORD[soort]!;
+    return [{ soort, tekst: `${van.length} ${van.length === 1 ? een : meer}`, items: van }];
+  });
+  return { benoemd, geteld };
+}
+
 /** Het korte label boven een lijn in een stapgrafiek: het eerste label, en "+n" als er meer in hetzelfde punt vallen. */
 export function kortGebeurtenisLabel(labels: readonly string[], max = 28): string {
   if (labels.length === 0) return "";

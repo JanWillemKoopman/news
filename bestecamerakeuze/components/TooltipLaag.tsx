@@ -119,7 +119,7 @@ export default function TooltipLaag() {
       ref={bel}
       role="tooltip"
       style={{ left: tip.x + schuif, top: tip.y, transform }}
-      className="tip-in pointer-events-none fixed z-[70] max-w-[260px] rounded-control bg-ink px-2.5 py-1.5 text-meta font-medium leading-snug text-card shadow-dropdown"
+      className="tip-in pointer-events-none fixed z-[70] max-w-[260px] rounded-control bg-ink px-2.5 py-1.5 text-meta font-medium leading-snug whitespace-pre-line text-card shadow-dropdown"
     >
       {tip.tekst}
     </div>,

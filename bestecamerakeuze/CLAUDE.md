@@ -451,7 +451,12 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     maakt `leesSamenvatting` (rekenen.ts) ze uit de onderdelen, zodat mail en dossier ze ook hebben.
   - **Gebeurtenissen op de samenvatting**: de grafiek "Verloop per week" krijgt per week met gebeurtenissen een
     genummerde stippellijn aan het begin van de week, de gebeurtenissen in de tooltip en een genummerde lijst onder de
-    grafiek (`GebeurtenisLijst`, `gebeurtenissenPerWeek` in `lib/marketingAnalyse/gebeurtenissen.ts`, getest). De analyse
+    grafiek (`GebeurtenisLijst`, `gebeurtenissenPerWeek` in `lib/marketingAnalyse/gebeurtenissen.ts`, getest).
+    **De lijst is kort** (2 december 2026, op verzoek "veel simpeler"): per week één regel met weeknummer, de belangrijke
+    gebeurtenissen met naam (campagne, budget, e-mail, pagina, overig, zonder soort) en posts, advertenties en video's
+    alleen geteld ("4 posts"; `korteWeek`, getest). Datum, soort en toelichting staan in de tooltip (`data-tip`, regels
+    gescheiden door een nieuwe regel, `whitespace-pre-line` in `TooltipLaag`); de volledige lijst staat ingeklapt achter
+    "Toon alle n gebeurtenissen". Zet de toelichting niet terug in de korte regels. De analyse
     levert er nu zo veel mogelijk (tot 80, was 8), met `soort` en `toelichting`; in de stapgrafieken staat per punt het
     eerste label met "+n" (`kortGebeurtenisLabel`).
   - **Adviestabellen per stap** (`sectie.adviezen`, `AdviesTabel`): de paginabeoordeling als CRO-specialist bij

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   gebeurtenissenPerWeek,
+  korteWeek,
   kortGebeurtenisLabel,
   leesAdviezen,
   leesGebeurtenissen,
@@ -86,4 +87,17 @@ test("leesSamenvatting: regels uit de vijf vaste onderdelen als ze ontbreken", a
   assert.deepEqual(s.onderdelen, onderdelen);
   assert.deepEqual(leesSamenvatting({ kop: "K", regels: ["Eigen regel"], onderdelen }).regels, ["Eigen regel"]);
   assert.equal(leesSamenvatting(undefined).onderdelen, null);
+});
+
+test("korteWeek: campagne, budget en mailing met naam, posts en advertenties geteld", () => {
+  const k = korteWeek([
+    { datum: "2026-10-07", label: "Start Demand Gen", soort: "campagne" },
+    { datum: "2026-10-07", label: "Post Instagram", soort: "post" },
+    { datum: "2026-10-08", label: "Mailing", soort: "email" },
+    { datum: "2026-10-09", label: "Post Facebook", soort: "post" },
+    { datum: "2026-10-10", label: "Nieuwe advertentie", soort: "advertentie" },
+    { datum: "2026-10-11", label: "Zonder soort" },
+  ]);
+  assert.deepEqual(k.benoemd.map((g) => g.label), ["Start Demand Gen", "Mailing", "Zonder soort"]);
+  assert.deepEqual(k.geteld.map((g) => g.tekst), ["2 posts", "1 advertentie"]);
 });
