@@ -790,14 +790,48 @@ export function kaartPlatform(b: KaartBron, naam: string): Kaart | null {
   };
 }
 
-/** De briefing in het kort, bij de campagnenaam. */
+/** "1 dec 2026, 14:05" in Nederlandse tijd; null als het tijdstip ontbreekt of onleesbaar is. */
+export function datumTijd(op: string | null | undefined): string | null {
+  if (!op) return null;
+  const d = new Date(op);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("nl-NL", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Amsterdam",
+  })
+    .format(d)
+    .replace(" om ", ", ");
+}
+
+/** De briefing in het kort, bij de campagnenaam, met wanneer hij is toegevoegd en voor het laatst geanalyseerd. */
 export function kaartBriefing(c: MaOverzichtRegel): Kaart | null {
   const regels: Regel[] = [];
   if (c.budget !== null) regels.push({ label: "Budget", waarde: euro(c.budget) });
   if (c.modellen.length > 0) regels.push({ label: "Modellen", waarde: c.modellen.join(", ") });
   const doel = c.doel?.trim();
   const omschrijving = c.omschrijving?.trim();
-  if (!doel && !omschrijving && regels.length === 0 && c.campagnePaginas.length === 0) return null;
+  // Geschiedenis (2 december 2026, op verzoek): wanneer de briefing voor het eerst is opgeslagen
+  // (de campagne aangemaakt, met de hand of vanuit een voorstel) en wanneer de laatste analyse liep.
+  const geschiedenis: Regel[] = [];
+  const toegevoegd = datumTijd(c.aangemaaktOp);
+  if (toegevoegd) {
+    geschiedenis.push({
+      label: "Toegevoegd",
+      detail: c.voorstelId ? "Via de voorgestelde campagnes" : "Handmatig aangemaakt",
+      waarde: toegevoegd,
+    });
+  }
+  const analyse = c.laatsteAnalyse ? datumTijd(c.laatsteAnalyse.geanalyseerdOp) : null;
+  geschiedenis.push({
+    label: "Laatste analyse",
+    detail: c.laatsteAnalyse ? `Versie ${c.laatsteAnalyse.versie}` : null,
+    waarde: analyse ?? "Nog niet",
+    gedempt: !analyse,
+  });
   const pad = (url: string) => {
     try {
       const u = new URL(url);
@@ -837,6 +871,9 @@ export function kaartBriefing(c: MaOverzichtRegel): Kaart | null {
             <p className="line-clamp-4 text-sm leading-snug text-ink-muted">{omschrijving}</p>
           </Sectie>
         )}
+        <Sectie titel="Geschiedenis">
+          <Lijst regels={geschiedenis} />
+        </Sectie>
         <p className="mt-3 text-meta text-ink-faint">Klik om de analyse te openen.</p>
       </>
     ),
