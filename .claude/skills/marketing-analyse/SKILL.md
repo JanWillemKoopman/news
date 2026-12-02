@@ -506,17 +506,23 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
     video-events (`video_start` of zoals de semantic layer het noemt) op de campagnepagina of met
     videoweergaven in de advertenties; een lead-event dat in de periode begint of stopt met vuren; en wat de
     briefing noemt (roadshow, introductie). Formaat en soorten: zie Stap 4.
-  - **De campagnepagina bekijken** (Campagne analyse, altijd, sinds 2 december 2026): open de campagnepagina('s)
-    met Playwright (Chromium is geïnstalleerd: `require('playwright')`, `chromium.launch()`, zie de omgeving) en
-    maak per pagina vier schermafbeeldingen met `deviceScaleFactor: 1`: desktop 1440 × 900 boven de vouw en de hele
-    pagina, en mobiel (`devices['iPhone 13']`) boven de vouw en de hele pagina. Sluit een cookiemelding eerst
-    (klik op accepteren). Bewaar ze in de scratchpad, nooit in de repository, en bekijk ze met Read. Lees daarnaast
-    de tekst van de pagina (koppen, knoppen, formuliervelden) uit de DOM, zodat je de beoordeling niet alleen op
-    het beeld baseert, en meet de laadtijd (`load`-event) op mobiel. Hoogstens twee pagina's per campagne (de
-    pagina's met de meeste sessies). **Houd het klein**: een geopende schermafbeelding blijft in het gesprek, dus
-    open ze pas als je de cijfers van de campagnepagina hebt, en een hele pagina die hoger is dan 6.000 pixels
-    knip je in delen van 2.000 en bekijk je alleen tot de eerste knop of het formulier. Lukt openen niet (inlog,
-    time-out, pagina weg), schrijf dat in de `uitleg` van de adviestabel en in `datakwaliteit`.
+  - **De campagnepagina bekijken** (Campagne analyse, altijd; sinds 2 december 2026 zuinig, besluit van de
+    eigenaar): open de campagnepagina('s) met Playwright (Chromium is geïnstalleerd: `require('playwright')`,
+    `chromium.launch()`, zie de omgeving). Sluit een cookiemelding eerst (klik op accepteren). Hoogstens twee
+    pagina's per campagne (de pagina's met de meeste sessies).
+    - **Precies twee schermafbeeldingen per pagina, alleen boven de vouw**: desktop 1440 × 900 en mobiel
+      (`devices['iPhone 13']`), met `deviceScaleFactor: 1`, als JPEG (kwaliteit rond 60). **Geen schermafbeelding
+      van de hele pagina** en geen stukken eronder: een geopend beeld blijft in het gesprek en gaat bij elke
+      volgende stap opnieuw mee. Bewaar ze in de scratchpad, nooit in de repository, en bekijk ze met Read pas
+      als je de cijfers van de campagnepagina hebt.
+    - **De rest van de pagina lees je uit de DOM, als tekst, in één script**: per kop (h1–h3), knop, link-knop
+      en formulier de tekst en de positie in schermhoogtes vanaf boven (`getBoundingClientRect().top` ÷
+      `innerHeight`), op mobiel én desktop; per formulier het aantal velden en hoeveel verplicht zijn; de
+      totale paginahoogte in schermhoogtes; en de laadtijd (`load`-event) op mobiel. Print alleen die compacte
+      lijst (hoogstens ~60 regels per apparaat), nooit de hele HTML. Daarmee zie je bijvoorbeeld "knop Proefrit
+      op mobiel pas op 2,3 schermhoogtes" zonder beeld.
+    - Lukt openen niet (inlog, time-out, pagina weg), schrijf dat in de `uitleg` van de adviestabel en in
+      `datakwaliteit`.
     GA4 per apparaat: `landing_page` × `device_category` × `sessions`/`engaged_sessions` en de lead-events, voor
     het gedrag en de conversie op mobiel tegen desktop. De verbeterpunten gaan in de adviestabel
     `"soort": "pagina"` van de sectie `campagnepagina`.
@@ -585,37 +591,12 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
   semantic layer zegt; altijd apart van de mediakosten.
 - Reken verhoudingen uit totalen. Bereik niet optellen over dagen of platforms.
 
-### Benchmarks: hoe goed is goed? (plan §20)
-Bij een **campagne-analyse** zet je naast de belangrijkste kerncijfers hoe ze zich verhouden tot
-soortgelijke campagnes of posts uit **onze eigen historie** (besluit van de eigenaar, 25 november
-2026; geen branchecijfers). Dezelfde harde dataregel geldt: Windsor live en, bij Van den Udenhout,
-de leads-kopie.
-- **Vergelijkingsgroep**: dezelfde accounts en properties als de campagne, de **12 maanden vóór
-  de startdatum**, zonder de campagne zelf. Per item (een campagne, een post, een campagnepagina)
-  reken je het cijfer uit zijn eigen totalen uit; van die waarden geef je de verdeling mee.
-- **Welke cijfers, met welke groep** (alleen waar het zinvol is; niet elk kerncijfer):
-  - Advertenties: CTR, kosten per klik en kosten per sessie, **per platform** tegen andere
-    actiecampagnes op hetzelfde platform en account (campagnes met minstens € 100 uitgaven;
-    Google per campagnetype, dus Demand Gen tegen Demand Gen). Bereik: frequentie en kosten per
-    1.000 vertoningen bij Meta.
-  - Organische posts: vertoningen per post, interacties per vertoning en klikken per post, per
-    kanaal, tegen alle posts van dezelfde accounts (lifetime-cijfers, posts van minstens 14 dagen oud).
-  - Campagnepagina en e-mail: betrokken sessies (%), betrokkenheidstijd per sessie en video- of
-    scroll-events per 100 sessies, tegen andere campagnepagina's op dezelfde property
-    (bijvoorbeeld `/acties/…`, minstens 200 sessies). Bij e-mail alleen het e-mailverkeer naar die pagina's.
-  - Conversies: conversies van dezelfde soort per 100 sessies, tegen andere campagnepagina's.
-  - Vervolg op de website: het aandeel sessies met nog een andere pagina, tegen andere campagnepagina's.
-  - Niet bij de mediakosten tegen het budget (tempo is geen vergelijking), niet bij orders en niet bij
-    Syntec-leads, tenzij de prompt van de opzet erom vraagt.
-- **Minstens 5 items** in de groep, anders geen benchmark (het dashboard toont hem dan ook niet);
-  zeg in `datakwaliteit` waar een benchmark ontbrak en waarom.
-- **Veld** `benchmark` op het kerncijfer: `groep` (in gewone taal, met aantal, soort en periode:
-  "142 organische posts van dezelfde accounts, 12 maanden voor de start"), `aantal`, `mediaan`,
-  `p25`, `p75`, `min`, `max`, en `hogerIsBeter: false` bij kosten. Zelfde eenheid als het
-  kerncijfer (procent als 3.2). Het dashboard bepaalt zelf of het beter, gemiddeld of slechter is
-  (boven het derde of onder het eerste kwart); jij noemt de vergelijking in de bevindingen
-  ("1.108 vertoningen per post, rond de mediaan van 940") en laat haar meewegen in `oordeel`.
-- Zet in `bronnen` welke data je voor de vergelijking hebt opgehaald.
+### Geen benchmarks (sinds 2 december 2026)
+Besluit van de eigenaar, 2 december 2026, om tokens en Windsor-opvragingen te besparen: **haal geen historie
+op** (geen 12 maanden vóór de start, geen andere campagnes, posts of campagnepagina's ter vergelijking) en zet
+geen veld `benchmark` op de kerncijfers. Vergelijk binnen de campagne zelf (platforms, campagnes, advertenties,
+kanalen, apparaten, eerste tegen laatste weken) en tegen doel, budget en looptijd. Het blok over benchmarkpagina's
+in de semantic layer (GA4) geldt daarom niet meer. Oudere analyses met een `benchmark` blijven gewoon zichtbaar.
 
 ## Stap 4 — Het resultaat (`MaResultaat`, `formaat: 3`)
 De pagina opent op de samenvatting (conclusie, voortgang, wat nu te doen) en heeft links een
@@ -653,7 +634,7 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
       "knelpunt": "Op mobiel (72% van de sessies) vraagt 0,6% een proefrit aan, op desktop 2,1%.",
       "actie": "Zet de knop Proefrit op mobiel boven de vouw en halveer het formulier (9 → 4 velden).",
       "budget": "€ 1.961 van € 3.150 besteed na 45% van de looptijd; schuif € 15 per dag van Pmax naar Meta retargeting.",
-      "goed": "Meta retargeting: 3,4% CTR, boven de mediaan van 2,1% van 11 Meta-actiecampagnes."
+      "goed": "Meta retargeting: 3,4% CTR, bijna drie keer zo hoog als prospecting (1,2%)."
     },
     "tekst": "optioneel: Markdown-toelichting (staat ingeklapt)"
   },
@@ -672,9 +653,7 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
     "kerncijfers": [ { "label": "Besteed", "waarde": 1960.8, "eenheid": "euro",
                        "toelichting": "62% van het budget", "vergelijking": { "label": "Budget", "waarde": 3150 } },
                      { "label": "Kosten per sessie Meta", "waarde": 0.33, "eenheid": "euro",
-                       "benchmark": { "groep": "11 Meta-actiecampagnes van hetzelfde account, 12 maanden voor de start",
-                                      "aantal": 11, "mediaan": 0.41, "p25": 0.30, "p75": 0.62, "min": 0.18, "max": 1.10,
-                                      "hogerIsBeter": false } } ],
+                       "toelichting": "Google Ads € 0,52 per sessie" } ],
     "tekst": "Hoogstens drie zinnen: hoe je de cijfers leest. Geen oordelen.",
     "tabellen": [ { "titel": "Per platform en campagne",
                     "kolommen": [ { "label": "Campagne", "eenheid": "tekst" }, { "label": "Platform", "eenheid": "tekst" },
@@ -698,7 +677,7 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
     "adviezen": [ { "soort": "budget", "titel": "Budgetadvies",
                     "uitleg": "Resterend budget € 1.189 over 24 dagen = € 50 per dag, na € 60 verwachte extra kanaalkosten.",
                     "kolommen": [ "Platform", "Campagne", "Nu per dag", "Voorstel per dag", "Verschil", "Reden" ],
-                    "rijen": [ [ "Meta Ads", "A2 | Retargeting", "€ 20", "€ 35", "+ € 15", "Laagste kosten per lead (€ 18, mediaan € 41)" ] ],
+                    "rijen": [ [ "Meta Ads", "A2 | Retargeting", "€ 20", "€ 35", "+ € 15", "Laagste kosten per lead (€ 18, Google € 41)" ] ],
                     "totaal": [ "Totaal", "", "€ 50", "€ 50", "€ 0", "" ] } ],
     "data": [ { "titel": "Per platform, campagne en week",
                 "dimensies": [ { "id": "platform", "label": "Platform" }, { "id": "campagne", "label": "Campagne" }, { "id": "week", "label": "Week" } ],
@@ -781,8 +760,8 @@ als vaste tabel onder de flexibele tabel, elk onder een eigen kop, in de volgord
 kolommen staan in de prompt; houd je daar letterlijk aan. Een advies dat niet van toepassing is (budgetadvies bij een
 eindevaluatie) laat je weg; de les staat dan in de bevindingen.
 
-**Kerncijfers met een toelichting**: geef elk kerncijfer een `toelichting`, een `vergelijking` of een
-`benchmark`, zodat geen tegel alleen een kaal getal is. Vergelijk je met het doel, zet dan `"label":
+**Kerncijfers met een toelichting**: geef elk kerncijfer een `toelichting` of een `vergelijking`
+(geen `benchmark`, zie "Geen benchmarks"), zodat geen tegel alleen een kaal getal is. Vergelijk je met het doel, zet dan `"label":
 "Doel"` in de vergelijking: het dashboard toont dan "Doel gehaald" of "Nog x tot het doel".
 
 **Kerncijfers** (`MaKerncijfers`, voor het overzicht; null als onbekend):
@@ -900,13 +879,25 @@ en `leadsDoelSoort` in de kerncijfers en is `leadBron` alleen `"syntec"` als het
 en de analyse uitsluitend over Van den Udenhout gaat; staat `leadsGa4` erin, en staan
 `leadsInternet` en `ordersSyntec` er (met hun soort) precies als Van den Udenhout in de briefing
 staat en merk en model gevuld zijn; tellen de regels van elk blok in `uitsplitsing` precies op tot het kerncijfer waar ze bij horen (anders laat je dat blok weg); bij Van den Udenhout staan `mediakosten` en `kanaalkosten` in de
-kerncijfers en is `kosten` hun som; elke `benchmark` heeft `groep`, `aantal` (minstens 5),
-`mediaan`, `p25` en `p75` met p25 ≤ mediaan ≤ p75 (een onbruikbare benchmark laat het dashboard
-weg); bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle vijf de regels, heeft
+kerncijfers en is `kosten` hun som; er staat geen `benchmark` in; bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle vijf de regels, heeft
 de sectie `campagnepagina` een adviestabel `pagina` (of de reden in `datakwaliteit` waarom de pagina niet te openen
 was), heeft `advertenties` de adviestabellen `beeld` en `tekst` en bij een tussentijdse evaluatie `budget` (met
-een totaal dat binnen het resterende budget blijft), en heeft elke gebeurtenis een `soort` en een `toelichting`. Sla op met
-dollar-quoting:
+een totaal dat binnen het resterende budget blijft), en heeft elke gebeurtenis een `soort` en een `toelichting`.
+
+**Opslaan via het script, niet via `execute_sql`** (besluit van de eigenaar, 2 december 2026, om tokens te
+besparen): typ het resultaat nooit uit in een SQL-aanroep. Dat kost 15.000 tot 20.000 output-tokens per
+campagne en blijft daarna in het gesprek staan. Zet de parameters van de functie in één bestand in je
+scratchpad (bouw het met `node -e` uit je resultaatbestand, zonder het te printen) en roep het script aan:
+```bash
+node bestecamerakeuze/scripts/bewaar-analyse.mjs <scratchpad>/bewaar.json
+# bewaar.json: { "p_campagne_id": "…", "p_resultaat": { … }, "p_kerncijfers": { … },
+#   "p_samenvatting": "<de kop>", "p_periode_van": "JJJJ-MM-DD", "p_periode_tot": "JJJJ-MM-DD",
+#   "p_prompt_id": "<id of null>", "p_semantiek_id": "<id of null>", "p_model": "<model-id waarop je draait>" }
+```
+Het script praat met de Supabase REST-API (rpc `dataloket.marketing_analyse_bewaar`); de sleutel zet de
+netwerkproxy van de omgeving erbij, hij staat nergens in de repository. Het print alleen `analyse_id`, `versie`
+en `label`. Geeft het 401/403 (sleutel ontbreekt) of 404/PGRST106 (schema `dataloket` niet blootgesteld in de
+Data API), meld dat dan in je terugmelding en val **alleen dan** terug op `execute_sql` met dollar-quoting:
 ```sql
 select * from dataloket.marketing_analyse_bewaar(
   p_campagne_id  => '<campagne-id>',
