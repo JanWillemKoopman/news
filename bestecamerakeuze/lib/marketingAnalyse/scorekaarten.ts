@@ -30,15 +30,15 @@ export interface ScoreDef {
 }
 
 export const SCORES: readonly ScoreDef[] = [
-  { id: "uitgaven", label: "Uitgaven", eenheid: "euro", hogerIsBeter: null, uitleg: "Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads." },
+  { id: "uitgaven", label: "Uitgaven", eenheid: "euro", hogerIsBeter: null, uitleg: "Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads, plus de extra kanaalkosten (Gaspedaal e.d.) naar de sessies op de campagnepagina." },
   { id: "leads", label: "Leads", eenheid: "aantal", hogerIsBeter: true, uitleg: "Behaalde leads, uit de bron die het doel noemt." },
   { id: "sessies", label: "Sessies", eenheid: "aantal", hogerIsBeter: true, uitleg: "Sessies die op de campagnepagina begonnen (GA4)." },
   { id: "ctr", label: "CTR", eenheid: "procent", hogerIsBeter: true, uitleg: "Klikken ÷ vertoningen van de advertenties." },
   { id: "cpc", label: "CPC", eenheid: "euro", hogerIsBeter: false, uitleg: "Kosten per klik: mediakosten ÷ klikken." },
   { id: "vertoningen", label: "Vertoningen", eenheid: "aantal", hogerIsBeter: true, uitleg: "Vertoningen van de advertenties." },
   { id: "cpm", label: "CPM", eenheid: "euro", hogerIsBeter: false, uitleg: "Kosten per duizend vertoningen." },
-  { id: "kostenPerLead", label: "Kosten per lead", eenheid: "euro", hogerIsBeter: false, uitleg: "Mediakosten ÷ leads." },
-  { id: "kostenPerBezoeker", label: "Kosten per bezoeker", eenheid: "euro", hogerIsBeter: false, uitleg: "Mediakosten ÷ sessies op de campagnepagina." },
+  { id: "kostenPerLead", label: "Kosten per lead", eenheid: "euro", hogerIsBeter: false, uitleg: "Uitgaven (media en extra kanaalkosten) ÷ leads." },
+  { id: "kostenPerBezoeker", label: "Kosten per bezoeker", eenheid: "euro", hogerIsBeter: false, uitleg: "Uitgaven (media en extra kanaalkosten) ÷ sessies op de campagnepagina." },
   { id: "doelGehaald", label: "Doel gehaald", eenheid: "procent", hogerIsBeter: true, uitleg: "Het deel van het leaddoel dat gehaald is." },
 ];
 
@@ -68,6 +68,8 @@ export function leesScoreKeuze(tekst: string | null | undefined): ScoreId[] {
 /** Wat het dashboard al uitrekent voor deze analyse (`OverzichtCijfers`), voor zover de kaartjes het nodig hebben. */
 export interface ScoreBron {
   kosten: number | null;
+  /** Alleen de mediakosten (CPC, CPM); weg of undefined = `kosten` (analyses zonder kanaalkosten). */
+  mediakosten?: number | null;
   leads: number | null;
   bezoekers: number | null;
   ctr: number | null;
@@ -76,6 +78,7 @@ export interface ScoreBron {
 
 export function scoreWaarde(id: ScoreId, o: ScoreBron, k: MaKerncijfers | null): number | null {
   const vertoningen = k?.vertoningenAds ?? null;
+  const media = o.mediakosten !== undefined ? o.mediakosten : o.kosten;
   switch (id) {
     case "uitgaven":
       return o.kosten;
@@ -86,11 +89,11 @@ export function scoreWaarde(id: ScoreId, o: ScoreBron, k: MaKerncijfers | null):
     case "ctr":
       return o.ctr;
     case "cpc":
-      return kostenPer(o.kosten, k?.klikken);
+      return kostenPer(media, k?.klikken);
     case "vertoningen":
       return vertoningen;
     case "cpm":
-      return o.kosten !== null && vertoningen ? (o.kosten / vertoningen) * 1000 : null;
+      return media !== null && vertoningen ? (media / vertoningen) * 1000 : null;
     case "kostenPerLead":
       return kostenPer(o.kosten, o.leads);
     case "kostenPerBezoeker":
@@ -107,7 +110,10 @@ export function scoreWaarde(id: ScoreId, o: ScoreBron, k: MaKerncijfers | null):
 export interface Weekpunt {
   /** Maandag van de week, "JJJJ-MM-DD". */
   start: string;
+  /** Totale kosten van de week (media en extra kanaalkosten). */
   uitgaven: number | null;
+  /** Alleen de mediakosten van de week; null bij oudere analyses (dan zijn `uitgaven` de mediakosten). */
+  mediakosten: number | null;
   leads: number | null;
   sessies: number | null;
   klikken: number | null;
@@ -125,6 +131,7 @@ export function leesWeekcijfers(ruw: unknown): Weekpunt[] {
     .map((w) => ({
       start: String(w.start),
       uitgaven: getal(w.uitgaven),
+      mediakosten: getal(w.mediakosten),
       leads: getal(w.leads),
       sessies: getal(w.sessies),
       klikken: getal(w.klikken),
@@ -176,6 +183,7 @@ export function weekReeksen(r: Pick<MaResultaat, "secties"> & { weekcijfers?: un
   return datums.map((start) => ({
     start,
     uitgaven: reeksen.uitgaven.get(start) ?? null,
+    mediakosten: null,
     sessies: reeksen.sessies.get(start) ?? null,
     leads: reeksen.leads.get(start) ?? null,
     klikken: null,
@@ -186,6 +194,7 @@ export function weekReeksen(r: Pick<MaResultaat, "secties"> & { weekcijfers?: un
 /** De waarde van één kaartje in één week; null als de week er geen cijfers voor heeft. */
 export function scoreWeek(id: ScoreId, w: Weekpunt): number | null {
   const per = (a: number | null, b: number | null) => (a !== null && b !== null && b > 0 ? a / b : null);
+  const media = w.mediakosten ?? w.uitgaven;
   switch (id) {
     case "uitgaven":
       return w.uitgaven;
@@ -198,11 +207,11 @@ export function scoreWeek(id: ScoreId, w: Weekpunt): number | null {
       return v === null ? null : v * 100;
     }
     case "cpc":
-      return per(w.uitgaven, w.klikken);
+      return per(media, w.klikken);
     case "vertoningen":
       return w.vertoningen;
     case "cpm": {
-      const v = per(w.uitgaven, w.vertoningen);
+      const v = per(media, w.vertoningen);
       return v === null ? null : v * 1000;
     }
     case "kostenPerLead":

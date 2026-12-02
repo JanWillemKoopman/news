@@ -238,7 +238,7 @@ export default function SamenvattingPagina({
                 van={`van ${formatWaarde(v.budget, "euro")}`}
                 pct={v.besteedPct}
                 tijdPct={v.tijdPct}
-                toelichting={v.besteedPct !== null ? `${formatWaarde(v.besteedPct, "procent")} besteed, alleen mediakosten.` : null}
+                toelichting={v.besteedPct !== null ? `${formatWaarde(v.besteedPct, "procent")} besteed (media en extra kanaalkosten).` : null}
               />
             )}
             {r.doel && (

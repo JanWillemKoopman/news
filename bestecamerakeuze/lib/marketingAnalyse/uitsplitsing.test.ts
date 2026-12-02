@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aandeel, frequentieUit, samenvatten, kostenPer, leesUitsplitsing, prognoseBijHuidigTempo, vergelijkNaam } from "./uitsplitsing.ts";
+import { aandeel, frequentieUit, samenvatten, kostenPer, leesUitsplitsing, mediakostenVan, prognoseBijHuidigTempo, vergelijkNaam } from "./uitsplitsing.ts";
 import type { MaKerncijfers } from "./types.ts";
 
 /** De cijfers van Audi A2 (versie 5), met de uitsplitsing zoals de analyse hem hoort mee te geven. */
@@ -194,4 +194,38 @@ test("orders met achttien klantgroepen: het blok blijft staan, samengevat", () =
   const u = leesUitsplitsing(audi({ ordersSyntec: 180, uitsplitsing: { ...audi().uitsplitsing, orders } }));
   assert.equal(u.orders?.length, 12);
   assert.equal(u.orders?.reduce((a, r) => a + r.aantal, 0), 180);
+});
+
+test("extra kanaalkosten: kosten = media + kanaalkosten, platforms tegen de mediakosten", () => {
+  const met = (extra: Partial<MaKerncijfers>) => {
+    const a = audi();
+    return { ...a, ...extra, uitsplitsing: { ...a.uitsplitsing, ...(extra.uitsplitsing ?? {}) } };
+  };
+  const k = met({
+    kosten: 2016.82 + 150.5,
+    mediakosten: 2016.82,
+    kanaalkosten: 150.5,
+    uitsplitsing: { kanaalkosten: [{ naam: "Gaspedaal", detail: "gaspedaal.nl / referral", kosten: 120.5, sessies: 40 }, { naam: "Bing", kosten: 30, sessies: 12 }] },
+  });
+  assert.equal(mediakostenVan(k), 2016.82);
+  const u = leesUitsplitsing(k);
+  assert.deepEqual(u.kosten?.map((p) => p.naam), ["Meta Ads", "Google Ads", "Gaspedaal", "Bing"]);
+  assert.deepEqual(u.kanaalkosten?.map((r) => r.kosten), [120.5, 30]);
+  // De CTR blijft over de advertentieplatforms alleen.
+  assert.deepEqual(u.ctr?.map((p) => p.naam), ["Google Ads", "Meta Ads"]);
+
+  // Kanaalkosten die niet optellen: één regel "Extra kanaalkosten", zodat het geheel toch optelt.
+  const fout = leesUitsplitsing(met({ kosten: 2166.82, mediakosten: 2016.82, kanaalkosten: 150, uitsplitsing: { kanaalkosten: [{ naam: "Gaspedaal", kosten: 99 }] } }));
+  assert.equal(fout.kanaalkosten, null);
+  assert.deepEqual(fout.kosten?.at(-1), { naam: "Extra kanaalkosten", kosten: 150, vertoningen: null, klikken: null });
+
+  // Media + kanaalkosten ≠ kosten: geen uitsplitsing van de kosten.
+  assert.equal(leesUitsplitsing(met({ kosten: 3000, mediakosten: 2016.82, kanaalkosten: 150 })).kosten, null);
+});
+
+test("mediakostenVan: oudere analyse zonder mediakosten", () => {
+  assert.equal(mediakostenVan({ kosten: 500 }), 500);
+  assert.equal(mediakostenVan({ kosten: 500, kanaalkosten: 80 }), 420);
+  assert.equal(mediakostenVan({ kosten: null }), null);
+  assert.equal(mediakostenVan(null), null);
 });

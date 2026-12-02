@@ -27,6 +27,7 @@ import {
 } from "./types";
 import { leesKernpunten } from "./kernpunten";
 import { leesWeekcijfers } from "./scorekaarten";
+import { mediakostenVan } from "./uitsplitsing";
 import { leesTerugblik } from "./terugblik";
 import { leesMaandrapport } from "./maandrapport";
 
@@ -807,7 +808,12 @@ export function leadBron(c: { bedrijven: readonly string[]; doel: string | null 
 }
 
 export interface OverzichtCijfers {
+  /** Totale kosten (mediakosten plus extra kanaalkosten sinds 2 december 2026), tegen het budget. */
   kosten: number | null;
+  /** Alleen de mediakosten, voor kosten per klik en per 1.000 vertoningen (`mediakostenVan`). */
+  mediakosten: number | null;
+  /** De extra kanaalkosten (`lead_kanaalkosten`); null als de analyse ze niet noemt. */
+  kanaalkosten: number | null;
   budget: number | null;
   /** Deel van het budget dat is uitgegeven, in procenten; null zonder budget of kosten. */
   besteedPct: number | null;
@@ -910,6 +916,8 @@ export function overzichtCijfers(
     ga4Soort,
     syntec: syntecOverzicht(c, k),
     kosten,
+    mediakosten: mediakostenVan(k),
+    kanaalkosten: typeof k?.kanaalkosten === "number" ? k.kanaalkosten : null,
     budget: c.budget,
     besteedPct: kosten !== null && c.budget ? (kosten / c.budget) * 100 : null,
     // Gewogen: klikken en vertoningen eerst optellen, dan delen. Nooit de vertoningen inclusief

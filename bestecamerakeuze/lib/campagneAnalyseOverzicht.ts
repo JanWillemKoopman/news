@@ -72,7 +72,7 @@ type SamenvattingInvoer = {
 export type Samenvatting = {
   aantal: number;
   online: number;
-  /** Mediakosten opgeteld over de campagnes met een analyse; null als geen enkele er een heeft. */
+  /** Uitgaven (media en extra kanaalkosten) opgeteld over de campagnes met een analyse; null als geen enkele er een heeft. */
   kosten: number | null;
   /** Het budget van precies de campagnes die in `kosten` zitten, zodat beide sommen vergelijkbaar zijn. */
   budget: number | null;

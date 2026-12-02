@@ -103,10 +103,11 @@ export function kaartUitgaven(b: KaartBron): Kaart | null {
 
   if (u.kosten) {
     secties.push(
-      <Sectie key="platform" titel="Per platform">
+      <Sectie key="platform" titel={o.kanaalkosten ? "Per platform en kanaal" : "Per platform"}>
         <Lijst
           regels={u.kosten.map((p) => ({
             label: p.naam,
+            detail: p.vertoningen === null && p.klikken === null ? "extra kanaalkosten" : null,
             waarde: euro(p.kosten),
             aandeel: aandeel(p.kosten, o.kosten),
           }))}
@@ -116,15 +117,15 @@ export function kaartUitgaven(b: KaartBron): Kaart | null {
   }
 
   const per: Regel[] = [];
-  const perKlik = kostenPer(o.kosten, k?.klikken);
+  const perKlik = kostenPer(o.mediakosten, k?.klikken);
   const perBezoeker = kostenPer(o.kosten, o.bezoekers);
   const perLead = kostenPer(o.kosten, o.ga4Leads);
-  if (perKlik !== null) per.push({ label: "Per klik", waarde: euro(perKlik) });
+  if (perKlik !== null) per.push({ label: "Per klik", detail: o.kanaalkosten ? "alleen mediakosten" : null, waarde: euro(perKlik) });
   if (perBezoeker !== null) per.push({ label: "Per bezoeker", waarde: euro(perBezoeker) });
   if (perLead !== null) per.push({ label: "Per lead (Google Analytics)", waarde: euro(perLead) });
   if (per.length > 0) {
     secties.push(
-      <Sectie key="per" titel="Mediakosten per">
+      <Sectie key="per" titel="Uitgaven per">
         <Lijst regels={per} />
       </Sectie>,
     );
@@ -153,7 +154,14 @@ export function kaartUitgaven(b: KaartBron): Kaart | null {
     inhoud: (
       <>
         {secties}
-        <Voet b={b} extra="Alleen mediakosten." />
+        <Voet
+          b={b}
+          extra={
+            o.kanaalkosten
+              ? `Mediakosten ${euro(o.mediakosten)} plus extra kanaalkosten ${euro(o.kanaalkosten)} (Gaspedaal, Bing e.d., per maand verdeeld over de sessies op de campagnepagina).`
+              : "Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads."
+          }
+        />
       </>
     ),
   };
@@ -381,7 +389,7 @@ export function kaartSyntecOrders(b: KaartBron): Kaart | null {
  */
 export function kaartKostenPerKlik(b: KaartBron): Kaart | null {
   const { o, k, u } = b;
-  const perKlik = kostenPer(o.kosten, k?.klikken);
+  const perKlik = kostenPer(o.mediakosten, k?.klikken);
   if (perKlik === null) return null;
   const secties: ReactNode[] = [];
 
@@ -401,7 +409,7 @@ export function kaartKostenPerKlik(b: KaartBron): Kaart | null {
     );
   }
 
-  const cpm = k?.vertoningenAds ? kostenPer(o.kosten, k.vertoningenAds / 1000) : null;
+  const cpm = k?.vertoningenAds ? kostenPer(o.mediakosten, k.vertoningenAds / 1000) : null;
   if (cpm !== null && o.ctr !== null) {
     secties.push(
       <Sectie key="opbouw" titel="Waaruit een klik bestaat">
@@ -420,7 +428,7 @@ export function kaartKostenPerKlik(b: KaartBron): Kaart | null {
     titel: "Kosten per klik",
     inhoud: (
       <>
-        <Lijst regels={[{ label: "Samen", detail: `${euro(o.kosten)} · ${aantal(k?.klikken ?? null)} klikken`, waarde: euro(perKlik) }]} />
+        <Lijst regels={[{ label: "Samen", detail: `${euro(o.mediakosten)} · ${aantal(k?.klikken ?? null)} klikken`, waarde: euro(perKlik) }]} />
         {secties}
         <Voet b={b} extra="Alleen mediakosten. Meta telt linkklikken, Google en LinkedIn alle klikken: een vergelijking per platform is dus bij benadering." />
       </>
@@ -446,7 +454,7 @@ export function kaartKostenPerLead(b: KaartBron): Kaart | null {
         />
       </Sectie>,
     );
-    // Mediakosten per lead per platform: alleen platforms die ook als kanaal voorkomen, met hun eigen leads.
+    // Kosten per lead per platform of kanaal: alleen wat ook als kanaal voorkomt, met zijn eigen leads.
     const perPlatform: Regel[] = [];
     for (const p of u.kosten ?? []) {
       const kanaal = u.leadsKanaal.find((r) => vergelijkNaam(r.naam) === vergelijkNaam(p.naam));
@@ -457,7 +465,7 @@ export function kaartKostenPerLead(b: KaartBron): Kaart | null {
     }
     if (perPlatform.length > 0) {
       secties.push(
-        <Sectie key="platform" titel="Mediakosten per lead per platform">
+        <Sectie key="platform" titel="Kosten per lead per platform">
           <Lijst regels={perPlatform} />
         </Sectie>,
       );
@@ -471,7 +479,7 @@ export function kaartKostenPerLead(b: KaartBron): Kaart | null {
       <Sectie key="opbouw" titel="Waaruit een lead bestaat">
         <Lijst
           regels={[
-            { label: "Mediakosten per bezoeker", waarde: euro(perBezoeker) },
+            { label: "Kosten per bezoeker", waarde: euro(perBezoeker) },
             { label: "Leads per 100 bezoekers", waarde: klein(leadsPer100) },
           ]}
         />
@@ -494,7 +502,10 @@ export function kaartKostenPerLead(b: KaartBron): Kaart | null {
           ]}
         />
         {secties}
-        <Voet b={b} extra="Alleen mediakosten, gedeeld door de leads in Google Analytics (soort uit het doel)." />
+        <Voet
+          b={b}
+          extra={`${o.kanaalkosten ? "Mediakosten plus extra kanaalkosten" : "Mediakosten"}, gedeeld door de leads in Google Analytics (soort uit het doel).`}
+        />
       </>
     ),
   };
@@ -749,10 +760,10 @@ export function kaartKostenPerBezoeker(b: KaartBron): Kaart | null {
         <Lijst regels={perPlatform} />
         {overig !== null && overig > 0 && (
           <Sectie>
-            <Lijst regels={[{ label: "Bezoekers uit andere kanalen", detail: "Organisch, direct, e-mail …: geen mediakosten", waarde: aantal(overig), gedempt: true }]} />
+            <Lijst regels={[{ label: "Bezoekers uit andere kanalen", detail: "Organisch, direct, e-mail …: geen kosten", waarde: aantal(overig), gedempt: true }]} />
           </Sectie>
         )}
-        <Voet b={b} extra="Mediakosten van het platform ÷ bezoekers uit dat kanaal (GA4)." />
+        <Voet b={b} extra="Kosten van het platform of kanaal (mediakosten of extra kanaalkosten) ÷ bezoekers uit dat kanaal (GA4)." />
       </>
     ),
   };

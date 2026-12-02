@@ -430,6 +430,15 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     (anders trekt een bedrijf zonder vorig jaar het verschil omhoog); minder bedrijven dan dit jaar staat erbij. Een bedrijf
     zonder cijfers is `null` ("n.v.t."), nooit 0. Bentley en PGZ hebben geen organische social accounts in Windsor (nul
     impressies), en de 2026-leads van de Porsche-werkplaats komen net als op KPI's Google Analytics uit de planning.
+- **Extra kanaalkosten tellen mee in een Campagne analyse** (2 december 2026, besluit van de eigenaar; daarvóór
+  alleen mediakosten). `kerncijfers.kosten` = mediakosten (Google Ads, Meta Ads, LinkedIn Ads) + `kanaalkosten` (uit
+  `lead_kanaalkosten`, per maand verdeeld over de sessies van die bron/medium op de campagnepagina; alleen Van den
+  Udenhout), en dat totaal staat tegen het budget. `kerncijfers.mediakosten` staat er apart in: kosten per klik en CPM
+  rekenen daarmee (`mediakostenVan` in `uitsplitsing.ts`, valt bij oudere analyses terug op `kosten`); kosten per
+  bezoeker en per lead rekenen met het totaal. De uitsplitsing van Uitgaven toont de platforms (tegen `mediakosten`) en
+  per bron/medium de kanaalkosten (`uitsplitsing.kanaalkosten`, tegen `kanaalkosten`); de kolom "Extra kanaalkosten"
+  staat via Kolommen uit. Weekcijfers hebben `mediakosten` naast `uitgaven` voor CPC en CPM per week. Semantic layer
+  versie 22 (migratie 0063), de skill en de standaardprompt zeggen hetzelfde.
 - **De stappen van een Campagne analyse** (30 november 2026, op verzoek; rapportages houden `StapPagina`) hebben dezelfde opmaak
   als de samenvatting (`CampagneStap.tsx`): navy blok met titel, oordeel en conclusie; vijf kaartjes uit de kerncijfers van de stap
   (filterknop "Kaartjes" als er meer zijn); de grafieken; **één flexibele tabel** (`FlexTabel.tsx`, rekenwerk in

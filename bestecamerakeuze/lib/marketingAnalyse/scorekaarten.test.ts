@@ -63,3 +63,19 @@ test("verbeterKolommen: hoog is nu direct, de rest volgende keer, nooit een lege
   const zonder = verbeterKolommen([a("m", "middel"), a("l", "laag")]);
   assert.deepEqual(zonder.nu.map((x) => x.titel), ["m"]);
 });
+
+test("scoreWaarde: CPC en CPM op de mediakosten, kosten per lead en bezoeker op het totaal", () => {
+  const k = { klikken: 250, vertoningenAds: 10000 };
+  const metKanaal = { ...bron, kosten: 1200, mediakosten: 1000 };
+  assert.equal(scoreWaarde("uitgaven", metKanaal, k), 1200);
+  assert.equal(scoreWaarde("cpc", metKanaal, k), 4);
+  assert.equal(scoreWaarde("cpm", metKanaal, k), 100);
+  assert.equal(scoreWaarde("kostenPerLead", metKanaal, k), 60);
+  assert.equal(scoreWaarde("kostenPerBezoeker", metKanaal, k), 2.4);
+  const weken = leesWeekcijfers([
+    { start: "2026-10-05", uitgaven: 120, mediakosten: 100, klikken: 50, leads: 2 },
+    { start: "2026-10-12", uitgaven: 60, klikken: 30, leads: 3 },
+  ]);
+  assert.deepEqual(scoreReeks("cpc", weken), [2, 2]);
+  assert.deepEqual(scoreReeks("kostenPerLead", weken), [60, 20]);
+});

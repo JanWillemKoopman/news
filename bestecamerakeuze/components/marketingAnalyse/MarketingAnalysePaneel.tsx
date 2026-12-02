@@ -328,7 +328,7 @@ function CampagneAnalyseTabel({ campagnes, opzetten, vandaag, planningBezig, onO
           <tr className="text-left text-label text-ink-faint">
             {STIP_KOP}
             <th className={`${KOP} pl-3`}>Campagne</th>
-            <th className={KOP} data-tip="Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads, tegen het totaalbudget">
+            <th className={KOP} data-tip="Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads plus de extra kanaalkosten, tegen het totaalbudget">
               Uitgaven
             </th>
             <th className={KOP} data-tip="Alle klikken ÷ alle vertoningen van Google Ads, Meta Ads en LinkedIn Ads samen">

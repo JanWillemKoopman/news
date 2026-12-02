@@ -822,6 +822,30 @@ function uitgavenPlatform(naam: Platform): Rij {
   };
 }
 
+const RIJ_KANAALKOSTEN: Rij = {
+  label: "Extra kanaalkosten",
+  uitleg:
+    "De kosten uit de Kostenverdeling (Gaspedaal, Bing, DPG …), per maand verdeeld over de sessies van die bron/medium op de campagnepagina. Alleen Van den Udenhout; telt mee in Uitgaven.",
+  waarde: (k) => (k.geanalyseerd ? k.o.kanaalkosten : null),
+  render: ({ o, geanalyseerd, kaartBron }) => {
+    const regels = kaartBron.u.kanaalkosten;
+    return (
+      <Cel>
+        {geanalyseerd && o.kanaalkosten !== null ? <Groot>{formatWaarde(o.kanaalkosten, "euro")}</Groot> : <Leeg />}
+        <Meta>
+          {!geanalyseerd
+            ? "Kostenverdeling"
+            : o.kanaalkosten === null
+              ? "Niet in deze analyse"
+              : regels && regels.length > 0
+                ? regels.map((r) => r.naam).join(", ")
+                : `${formatWaarde(aandeel(o.kanaalkosten, o.kosten), "procent")} van de uitgaven`}
+        </Meta>
+      </Cel>
+    );
+  },
+};
+
 function ctrPlatform(naam: Platform): Rij {
   return {
     label: `CTR ${naam}`,
@@ -957,20 +981,20 @@ const RIJ_CPM: Rij = {
 };
 
 function cpm(k: Kolom): number | null {
-  const per = kostenPer(k.o.kosten, k.kaartBron.k?.vertoningenAds);
+  const per = kostenPer(k.o.mediakosten, k.kaartBron.k?.vertoningenAds);
   return per === null ? null : per * 1000;
 }
 
 const RIJ_KOSTEN_PER_BEZOEKER: Rij = {
   label: "Kosten per bezoeker",
-  uitleg: "Mediakosten ÷ sessies die op de campagnepagina('s) begonnen (uit elk kanaal, GA4).",
+  uitleg: "Uitgaven (mediakosten plus extra kanaalkosten) ÷ sessies die op de campagnepagina('s) begonnen (uit elk kanaal, GA4).",
   waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.o.bezoekers)),
   render: (k) => {
     const w = k.geanalyseerd ? kostenPer(k.o.kosten, k.o.bezoekers) : null;
     return (
       <Cel kaart={w !== null ? kaartKostenPerBezoeker(k.kaartBron) : null}>
         {w !== null ? <Groot>{formatWaarde(w, "euro")}</Groot> : <Leeg />}
-        <Meta>{k.geanalyseerd && w === null ? "Nog geen bezoekers" : "Mediakosten ÷ bezoekers"}</Meta>
+        <Meta>{k.geanalyseerd && w === null ? "Nog geen bezoekers" : "Uitgaven ÷ bezoekers"}</Meta>
       </Cel>
     );
   },
@@ -1103,7 +1127,7 @@ const GROEPEN: Groep[] = [
         label: "Uitgaven",
         standaard: true,
         waarde: (k) => alsGeanalyseerd(k, k.o.kosten),
-        uitleg: "Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads, tegen het totaalbudget. Het driehoekje (▾) op de balk is waar de besteding nu zou staan als hij gelijk opliep met de looptijd.",
+        uitleg: "Mediakosten uit Google Ads, Meta Ads en LinkedIn Ads plus de extra kanaalkosten (Gaspedaal, Bing e.d., naar de sessies op de campagnepagina), tegen het totaalbudget. Het driehoekje (▾) op de balk is waar de besteding nu zou staan als hij gelijk opliep met de looptijd.",
         render: ({ o, geanalyseerd, tijd, kaartBron }) => {
           const tempo = budgetTempo(o.besteedPct, tijd?.pct ?? null);
           const boven = o.besteedPct !== null && o.besteedPct > 100;
@@ -1138,6 +1162,7 @@ const GROEPEN: Groep[] = [
         },
       },
       ...PLATFORMS.map(uitgavenPlatform),
+      RIJ_KANAALKOSTEN,
       RIJ_PROGNOSE_UITGAVEN,
     ],
   },
@@ -1207,12 +1232,12 @@ const GROEPEN: Groep[] = [
       RIJ_CPM,
       {
         label: "Kosten per klik",
-        waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.kaartBron.k?.klikken)),
+        waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.mediakosten, k.kaartBron.k?.klikken)),
         uitleg: "Mediakosten ÷ klikken op de advertenties (Google Ads, Meta Ads en LinkedIn Ads samen).",
         render: (kol) => {
           const { o, k } = kol.kaartBron;
           const { geanalyseerd } = kol;
-          const waarde = kostenPer(o.kosten, k?.klikken);
+          const waarde = kostenPer(o.mediakosten, k?.klikken);
           return (
             <Cel kaart={kaartKostenPerKlik(kol.kaartBron)}>
               {geanalyseerd && waarde !== null ? <Groot>{formatWaarde(waarde, "euro")}</Groot> : <Leeg />}
@@ -1225,7 +1250,7 @@ const GROEPEN: Groep[] = [
       {
         label: "Kosten per lead",
         waarde: (k) => alsGeanalyseerd(k, kostenPer(k.o.kosten, k.o.ga4Leads)),
-        uitleg: "Mediakosten ÷ leads in Google Analytics (de soort uit het doel). Geen extra kanaalkosten.",
+        uitleg: "Uitgaven (mediakosten plus extra kanaalkosten) ÷ leads in Google Analytics (de soort uit het doel).",
         render: (kol) => {
           const { o } = kol.kaartBron;
           const { geanalyseerd } = kol;
@@ -1235,7 +1260,7 @@ const GROEPEN: Groep[] = [
               {geanalyseerd && waarde !== null ? <Groot>{formatWaarde(waarde, "euro")}</Groot> : <Leeg />}
               <Meta>
                 {!geanalyseerd
-                  ? "Mediakosten ÷ leads"
+                  ? "Uitgaven ÷ leads"
                   : waarde !== null
                     ? `Per lead · ${o.ga4Soort ?? "Google Analytics"}`
                     : o.ga4Leads === 0

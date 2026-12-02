@@ -405,7 +405,7 @@ Twee niveaus: een **GA4-kanaalgroep** en daaronder een **kanaal**. (Niet te verw
 - **Intern & test telt mee in het totaal** van de website, maar staat apart, zodat kantoorverkeer niet als verwijzing leest (besluit). Zeg in een analyse niet dat het "uitgesloten" is.
 - **E-mail is één kanaal**, ook als een mailing van de importeur komt (SAPHybris bij Porsche, campaign / email bij Bentley). Op udenhout.nl tel je de directe sessies met M_BT= in de landingspagina erbij, zoals het blok Google Analytics 4 zegt; die verschuiven van Direct naar E-mail en het totaal blijft gelijk.
 - **Google Ads is één kanaal.** Splits google / cpc niet op naar campagnetype in een kanaaloverzicht; per campagnetype kijk je in Google Ads zelf (blok Google Ads).
-- **Paid portals** zijn betaald, maar de kosten staan niet in een advertentieaccount: bij een rapportage komen ze uit \`lead_kanaalkosten\` (blok Extra kanaalkosten), bij een campagne-analyse tellen ze niet mee in de kosten.
+- **Paid portals** zijn betaald, maar de kosten staan niet in een advertentieaccount: ze komen uit \`lead_kanaalkosten\` (blok Extra kanaalkosten); bij een campagne-analyse van Van den Udenhout tellen ze mee in de kosten, bij een rapportage alleen als de prompt erom vraagt.
 - Een kanaal zonder sessies in de periode laat je weg. Kanalen met heel weinig sessies mag je in een tabel samenvoegen tot "Overig binnen <GA4-kanaalgroep>", nooit over GA4-kanaalgroepen heen.
 - Kom je een bron/medium tegen die nergens past en meer dan 1% van de sessies heeft, deel hem dan volgens de regels in en noem hem in de datakwaliteit, met een voorstel in \`semantiekVoorstellen\`.
 
@@ -518,12 +518,15 @@ Alle klantgroepen per ordertype, met het aantal orders Nieuw / Gebruikt van 1 ja
 - **Model**: staat op veel manieren geschreven ("Polo (6)", "up! (2) GP", "ID. Buzz"). Een model kan in de orders anders heten dan in de leads en de campagne: de Audi A2 e-tron staat in de orders als "A2 e-tron (A1)". Zoek breed op het model, maar laat de modelnaam **beginnen met** de gezochte naam (model ilike 'A2%', niet ilike '%a2%'): 'A3 (A2)' en 'A3 Sportback (A2)' zijn anders een valse treffer voor de Audi A2. Controleer het merk en noem welke modelwaarden je meetelt.
 - **Orderdatum**: de datum van de order, zonder tijd.
 - Niet in de kopie (bewust): Brandstof, Uitvoering, de weeknummers, Autoline Magic en Campagnes. De kolom Campagnes is een formule in de sheet en zegt niet welke campagne de verkoop bracht.`,
-    kanaalkosten: `**Geldt voor:** alleen rapportages; **niet** bij een Campagne analyse.
+    kanaalkosten: `**Geldt voor:** alle opzetten; bij een Campagne analyse alleen als Van den Udenhout in de briefing staat.
 
-- Tabel \`dataloket.lead_kanaalkosten\`: maandkosten per GA4-sessiebron/medium die niet in de advertentieaccounts staan (bijv. gaspedaal.nl / referral). Maand = eerste dag van de maand.
-- Verdeling over sessies: kosten per sessie = maandbedrag ÷ alle sessies van die bron/medium in die maand (op de GA4-property van het bedrijf). Campagnekosten = Σ kosten per sessie × sessies van die bron/medium op de campagnepagina('s) binnen de periode.
+- Tabel \`dataloket.lead_kanaalkosten\`: maandkosten per GA4-sessiebron/medium die niet in de advertentieaccounts staan (bijv. gaspedaal.nl / referral, gaspedaal / app, bing / cpc, DPG / cpc, optout / cpc). Maand = eerste dag van de maand. De bedragen worden ingevuld in de Kostenverdeling op Online leads en horen bij **udenhout.nl** (GA4-property 255949462); de tabel heeft geen kolom voor het bedrijf.
+- Verdeling over sessies: kosten per sessie = maandbedrag ÷ alle sessies van die bron/medium in die maand op udenhout.nl. Campagnekosten = Σ kosten per sessie × sessies van die bron/medium op de campagnepagina('s) binnen de periode. Een maand die maar deels in de periode valt: alle sessies van de hele maand in de noemer, alleen de campagnesessies binnen de periode in de teller.
 - Lopende maand: het maandbedrag naar rato van de verstreken dagen (t/m gisteren), gedeeld door de sessies t/m gisteren.
-- **Niet bij een campagne-analyse** (besluit 11-2026): de kosten van een campagne zijn alleen de mediakosten uit de advertentieplatformen. Alleen een rapportage mag deze kosten gebruiken, en dan apart genoemd naast de mediakosten.`,
+- Bron/medium exact zoals GA4 \`session_source_medium\` hem levert; geen bedrag of geen sessies = geen kosten.
+- **Campagne analyse** (besluit van de eigenaar, 2 december 2026; daarvóór telden ze niet mee): de kosten van een campagne zijn de mediakosten plus deze extra kanaalkosten, en samen staan ze tegen het budget. Kerncijfers: \`kosten\` = totaal, \`mediakosten\` = Google Ads + Meta Ads + LinkedIn Ads, \`kanaalkosten\` = deze kosten (0 als er geen waren). Kosten per klik en per 1.000 vertoningen rekenen alleen met de mediakosten; kosten per sessie en per lead met het totaal.
+- Andere bedrijven (Porsche, PGZ, Bentley, VELOO …): geen extra kanaalkosten, want de tabel gaat over udenhout.nl. Laat \`kanaalkosten\` dan weg.
+- **Rapportage**: alleen als de prompt erom vraagt, en dan apart genoemd naast de mediakosten.`,
     werving: `**Geldt voor:** alleen de opzet HRM campagne.
 
 ## Wat telt als wervingscampagne

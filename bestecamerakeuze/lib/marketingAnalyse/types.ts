@@ -154,8 +154,23 @@ export type LeadBron = "syntec" | "ga4";
  * bepalen; `leadsSyntec` is bij elk ander bedrijf dan Van den Udenhout altijd null (n.v.t.).
  */
 export interface MaKerncijfers {
-  /** Mediakosten uit de advertentieplatformen (Google Ads, Meta Ads, LinkedIn Ads), in euro. Geen extra kanaalkosten. */
+  /**
+   * De kosten van de campagne in euro, die tegen het budget staan. Sinds 2 december 2026 (besluit van de
+   * eigenaar) de mediakosten plus de extra kanaalkosten (`kanaalkosten`); daarvóór alleen de mediakosten.
+   */
   kosten?: number | null;
+  /**
+   * Alleen de mediakosten uit de advertentieplatformen (Google Ads, Meta Ads, LinkedIn Ads): de teller van
+   * kosten per klik en per 1.000 vertoningen. Ontbreekt bij analyses van vóór 2 december 2026; dan is
+   * `kosten` de mediakosten (`mediakostenVan`).
+   */
+  mediakosten?: number | null;
+  /**
+   * De extra kanaalkosten uit `lead_kanaalkosten` (Gaspedaal, Bing, DPG …), per maand verdeeld over de
+   * sessies van die bron/medium op de campagnepagina('s); alleen Van den Udenhout. 0 als er geen waren,
+   * null of weg als het niet van toepassing is (ander bedrijf, oudere analyse).
+   */
+  kanaalkosten?: number | null;
   /** Vertoningen betaald + organisch. */
   vertoningen?: number | null;
   /** Alleen de vertoningen van de advertenties (Google Ads, Meta Ads, LinkedIn Ads samen); noemer van de CTR. */
@@ -239,6 +254,21 @@ export interface MaUitsplitsingPlatform {
 }
 
 /**
+ * Eén bron/medium met extra kanaalkosten (`lead_kanaalkosten`): het deel van de maandbedragen dat op de
+ * sessies op de campagnepagina valt. `naam` is precies de naam van het kanaal in `sessies` en
+ * `leadsKanaal`, zodat het dashboard de kosten per bezoeker en per lead van dat kanaal kan uitrekenen.
+ */
+export interface MaUitsplitsingKanaalkosten {
+  /** Bijv. "Gaspedaal" of "gaspedaal.nl / referral". */
+  naam: string;
+  /** De GA4-sessiebron/medium(s), bijv. "gaspedaal.nl / referral". */
+  detail?: string | null;
+  kosten: number;
+  /** Sessies van die bron/medium op de campagnepagina('s) in de periode. */
+  sessies?: number | null;
+}
+
+/**
  * Het bereik van één advertentieplatform over de hele periode in één opvraging (unieke mensen, niet per
  * dag opgeteld), voor de frequentie (29 november 2026). `vertoningen` zijn alleen de vertoningen van de
  * campagnes waarvan het platform het bereik levert (Google Ads niet bij Search en Performance Max), dus
@@ -260,8 +290,10 @@ export interface MaUitsplitsingEvent extends MaUitsplitsingRegel {
 }
 
 export interface MaUitsplitsing {
-  /** Per advertentieplatform; kosten, vertoningen en klikken tellen op tot `kosten`, `vertoningenAds` en `klikken`. */
+  /** Per advertentieplatform; kosten, vertoningen en klikken tellen op tot `mediakosten`, `vertoningenAds` en `klikken`. */
   platforms?: MaUitsplitsingPlatform[] | null;
+  /** Per bron/medium met extra kanaalkosten; de kosten tellen op tot `kanaalkosten`. */
+  kanaalkosten?: MaUitsplitsingKanaalkosten[] | null;
   /** Per kanaal; de sessies tellen op tot `sessies`. */
   sessies?: MaUitsplitsingRegel[] | null;
   /** De lead-events op de campagnepagina; de regels met `telt` tellen op tot `leadsGa4`, alle regels tot `leadEvents`. */
@@ -739,7 +771,10 @@ export interface MaResultaat {
    */
   weekcijfers?: {
     start: string;
+    /** Totale kosten van de week: mediakosten plus extra kanaalkosten. */
     uitgaven?: number | null;
+    /** Alleen de mediakosten van de week (teller van CPC en CPM); sinds 2 december 2026. */
+    mediakosten?: number | null;
     leads?: number | null;
     sessies?: number | null;
     klikken?: number | null;

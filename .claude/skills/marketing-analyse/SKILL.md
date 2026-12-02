@@ -56,10 +56,14 @@ analyses; jij maakt ze. Het plan en alle besluiten van de eigenaar staan in
    `klantgroep_naam`), en voor het totaal van alle orders de view
    **`dataloket.marketing_analyse_orders_type`** (alle orders met `ordertype` en `klantorder`).
    **Alleen voor Van den Udenhout**, net als de leads.
-4. **`dataloket.lead_kanaalkosten`**: extra maandkosten per GA4-bron/medium. **Niet bij een
-   campagne-analyse** (besluit van de eigenaar): daar zijn de kosten alleen de mediakosten uit
-   Google Ads, Meta Ads en LinkedIn Ads. Alleen een rapportage mag deze tabel gebruiken, als de
-   prompt erom vraagt, en noemt ze dan apart.
+4. **`dataloket.lead_kanaalkosten`**: extra maandkosten per GA4-bron/medium die niet in een
+   advertentieaccount staan (Gaspedaal, Bing, DPG, optout …). Ingevuld in de Kostenverdeling op
+   Online leads; ze horen bij **udenhout.nl** (de tabel heeft geen bedrijfskolom), dus **alleen
+   bij Van den Udenhout**. **Bij een campagne-analyse tellen ze mee** (besluit van de eigenaar,
+   2 december 2026; daarvóór niet): kosten = mediakosten uit Google Ads, Meta Ads en LinkedIn Ads
+   plus deze kanaalkosten, verdeeld over de sessies op de campagnepagina (zie "Kosten bij een
+   campagne-analyse"). Een rapportage gebruikt ze alleen als de prompt erom vraagt, en noemt ze
+   dan apart.
 
 **Niet gebruiken**: alle andere tabellen in Supabase, ook niet `windsor_*`, `leads_raw` of
 `v_leads`. De tabellen van de tool zelf (`marketing_analyse_campagnes`, `_prompts`,
@@ -517,8 +521,30 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
   `max(orderdatum_op)`: de sheet loopt soms meer dan een week achter.
 - **Orders bij een rapportage** (Van den Udenhout): alle orders van de periode, per klantgroep,
   merk en ordersoort, tenzij de prompt van de opzet iets anders vraagt; Handel apart.
-- **Kosten bij een campagne-analyse**: alleen de mediakosten uit de advertentieplatformen.
-  `kerncijfers.kosten` en de sectie Investering tellen geen `lead_kanaalkosten` mee.
+- **Kosten bij een campagne-analyse** (besluit van de eigenaar, 2 december 2026): mediakosten uit
+  de advertentieplatformen **plus** de extra kanaalkosten uit `lead_kanaalkosten`, alleen als Van
+  den Udenhout in de briefing staat. Per bron/medium per maand (`maand` = eerste dag):
+  ```sql
+  select bron_medium, maand, bedrag from dataloket.lead_kanaalkosten
+  where maand between date_trunc('month', '<van>'::date) and date_trunc('month', '<tot>'::date);
+  ```
+  Haal in GA4 (Windsor, property 255949462 udenhout.nl) per maand de sessies per
+  `session_source_medium` op voor **de hele site** (alleen de bron/media uit de tabel, hele maanden;
+  de lopende maand t/m gisteren) en voor **de campagnepagina('s)** in de periode. Per bron/medium per
+  maand: kosten per sessie = maandbedrag ÷ alle sessies van die bron/medium in die maand (lopende
+  maand: maandbedrag × verstreken dagen t/m gisteren ÷ dagen in de maand, ÷ de sessies t/m gisteren);
+  campagnekosten = kosten per sessie × sessies van die bron/medium op de campagnepagina. Een maand
+  die maar deels in de periode valt: noemer de hele maand, teller alleen de campagnesessies binnen de
+  periode. Geen bedrag of geen sessies = geen kosten. Kerncijfers: `kosten` = mediakosten +
+  kanaalkosten (dit staat tegen het budget), `mediakosten` = Google + Meta + LinkedIn, `kanaalkosten`
+  = de som van de campagnekosten hierboven (0 als er geen waren). Bij een ander bedrijf dan Van den
+  Udenhout laat je `kanaalkosten` weg en is `kosten` = `mediakosten`.
+  - Kosten per klik en per 1.000 vertoningen: **alleen mediakosten** (dat zijn advertentiecijfers).
+    Kosten per sessie en kosten per lead: het **totaal**.
+  - Sectie Advertenties: het eerste kerncijfer is de uitgaven (totaal) tegen het budget, met in de
+    toelichting hoeveel extra kanaalkosten erin zitten; onder **Per platform en campagne** de tabel
+    **Extra kanaalkosten**: bron/medium, maand, maandbedrag, sessies op udenhout.nl, kosten per sessie,
+    sessies op de campagnepagina, kosten voor de campagne, met totaalregel.
 - **Extra kanaalkosten (alleen rapportages)**: `select bron_medium, maand, bedrag from
   dataloket.lead_kanaalkosten` voor de maanden in de periode, verdeeld over sessies zoals de
   semantic layer zegt; altijd apart van de mediakosten.
@@ -626,7 +652,7 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
   } ],
   "aanbevelingen": [ { "titel": "…", "toelichting": "…", "prioriteit": "hoog|middel|laag",
                        "tabs": ["advertenties", "email"] } ],
-  "weekcijfers": [ { "start": "2026-10-05", "uitgaven": 420.5, "leads": 18, "sessies": 1626, "klikken": 5200, "vertoningen": 180000 } ],
+  "weekcijfers": [ { "start": "2026-10-05", "uitgaven": 450.2, "mediakosten": 420.5, "leads": 18, "sessies": 1626, "klikken": 5200, "vertoningen": 180000 } ],
   "terugblik": { "goed": [ "Drie tot zes zinnen, elk met het cijfer erbij" ], "beter": [ "Drie tot zes zinnen, elk met het cijfer erbij" ] },
   "kernpunten": { "plus": { "titel": "80 van 100 leads, voor op de looptijd", "toelichting": "Waarom dit het belangrijkste goede punt is en wat het oplevert." },
                   "min": { "titel": "Meta levert 70% van het budget maar 20% van de leads", "toelichting": "Wat er mis is en wat verschuiven naar verwachting oplevert." } },
@@ -669,7 +695,8 @@ onoverzichtelijk. De bestaande `tabellen` blijven mogen (oudere analyses hebben 
 als er geen `data` is, en dan zonder verhoudingen te kunnen groeperen. Lever dus `data` en laat de vaste tabellen weg.
 
 De samenvatting van een Campagne analyse toont drie dingen die jij meelevert. `weekcijfers`: één regel per week
-(maandag, `JJJJ-MM-DD`, alleen weken van de looptijd) met uitgaven, leads (uit de bron van het doel), sessies op de
+(maandag, `JJJJ-MM-DD`, alleen weken van de looptijd) met uitgaven (totaal, met de extra kanaalkosten),
+`mediakosten` (alleen de advertentieplatformen; voor CPC en CPM per week), leads (uit de bron van het doel), sessies op de
 campagnepagina, klikken en vertoningen van de advertenties; wat je niet hebt laat je weg of zet je op `null`. Daaruit
 tekent het dashboard de mini weekgrafiekjes in de scorekaartjes (CTR en CPC hebben klikken en vertoningen per week nodig)
 en de staafgrafiek met sessies en leads per week. `terugblik`: 3 tot 6 zinnen "wat ging goed" en 3 tot 6 zinnen "wat kan
@@ -691,13 +718,15 @@ die je in de data, de briefing of de posts zag; niets gokken.
 
 **Kerncijfers** (`MaKerncijfers`, voor het overzicht; null als onbekend):
 ```json
-{ "kosten": 1960.8, "vertoningen": 520000, "vertoningenAds": 410000, "klikken": 12000, "sessies": 8000, "leadEvents": 25,
+{ "kosten": 2105.3, "mediakosten": 1960.8, "kanaalkosten": 144.5, "vertoningen": 520000, "vertoningenAds": 410000, "klikken": 12000, "sessies": 8000, "leadEvents": 25,
   "leadsSyntec": 31, "leadBron": "ga4", "leadsDoel": 9, "leadsDoelSoort": "proefritten", "doelLeads": 20,
   "leadsGa4": 9, "leadsInternet": 34, "leadsInternetSoort": "proefritten",
   "ordersSyntec": 6, "ordersSoort": "alle orders, nieuw en gebruikt",
   "doel": { "status": "achter", "toelichting": "…" } }
 ```
-`vertoningen` = betaald + organisch. `vertoningenAds` = alleen de vertoningen van Google Ads,
+`kosten` = mediakosten + extra kanaalkosten (tegen het budget); `mediakosten` = alleen Google Ads,
+Meta Ads en LinkedIn Ads (teller van kosten per klik en CPM); `kanaalkosten` = de extra kanaalkosten
+(alleen Van den Udenhout; anders weglaten). `vertoningen` = betaald + organisch. `vertoningenAds` = alleen de vertoningen van Google Ads,
 Meta Ads en LinkedIn Ads samen, en `klikken` = hun klikken samen (Google Ads clicks, Meta link
 clicks, LinkedIn clicks). Het overzicht toont de gezamenlijke CTR als klikken ÷ vertoningenAds;
 vul daarom altijd allebei in. `sessies` = sessies die op de campagnepagina('s) begonnen, uit elk
@@ -720,6 +749,7 @@ levert **jij** mee, uit dezelfde tabellen en dezelfde queries als de stappen in 
 "uitsplitsing": {
   "platforms": [ { "naam": "Meta Ads", "kosten": 1014.87, "vertoningen": 191674, "klikken": 6134 },
                  { "naam": "Google Ads", "kosten": 1001.95, "vertoningen": 340222, "klikken": 6792 } ],
+  "kanaalkosten": [ { "naam": "Gaspedaal", "detail": "gaspedaal.nl / referral", "kosten": 120.5, "sessies": 40 } ],
   "sessies": [ { "naam": "Meta Ads", "aantal": 3053 }, { "naam": "Direct en e-mail", "aantal": 407 } ],
   "leadsGa4": [ { "naam": "Proefrit", "detail": "generate_lead_proefrit", "aantal": 20, "telt": true },
                 { "naam": "Offerte", "detail": "generate_lead_offerte", "aantal": 3, "telt": false } ],
@@ -745,10 +775,16 @@ dashboard voegt de kleinste zelf samen tot "Overig".
 en dezelfde periode.** Het dashboard rekent dat na en laat een blok dat niet klopt gewoon weg (geen
 hover, geen foutmelding); een blok dat je niet kunt laten kloppen, laat je dus liever weg dan dat je
 iets bij elkaar raadt.
-- `platforms`: per advertentieplatform dat in `kosten` zit ("Google Ads", "Meta Ads", "LinkedIn Ads");
-  de `kosten` tellen op tot `kerncijfers.kosten` (afwijking hoogstens € 1), de `vertoningen` tot
+- `platforms`: per advertentieplatform dat in `mediakosten` zit ("Google Ads", "Meta Ads", "LinkedIn Ads");
+  de `kosten` tellen op tot `kerncijfers.mediakosten` (afwijking hoogstens € 1), de `vertoningen` tot
   `vertoningenAds` en de `klikken` tot `klikken` (Meta: linkklikken). Altijd uit de tabel **Per
   platform en campagne**. Wat een platform niet levert is `null`, nooit 0.
+- `kanaalkosten`: verplicht zodra `kerncijfers.kanaalkosten` > 0. Per bron/medium (of per kanaal als je
+  bron/media samenvoegt, bijv. "Gaspedaal" = gaspedaal.nl / referral + gaspedaal / app) de kosten voor de
+  campagne, samen `kerncijfers.kanaalkosten` (afwijking hoogstens € 1); `detail` = de bron/medium(s),
+  `sessies` = de sessies op de campagnepagina. Geef dat verkeer in `sessies` en `leadsKanaal` **precies
+  dezelfde naam** als hier: dan rekent het dashboard de kosten per bezoeker en per lead van dat kanaal uit.
+  Media + kanaalkosten moeten samen `kosten` zijn, anders toont het dashboard geen uitsplitsing van de kosten.
 - `sessies`: sessies op de campagnepagina per kanaal (de tabel **Sessies per kanaal**), samen
   `sessies`. **Betaald verkeer krijgt precies de naam van het platform in `platforms`** ("Meta Ads",
   "Google Ads", "LinkedIn Ads"), net als bij `leadsKanaal`: alleen dan rekent het dashboard de kosten per
@@ -794,8 +830,8 @@ een tabel per klantgroep met een totaalregel; bij een campagne staan `leadBron`,
 en `leadsDoelSoort` in de kerncijfers en is `leadBron` alleen `"syntec"` als het doel Syntec noemt
 en de analyse uitsluitend over Van den Udenhout gaat; staat `leadsGa4` erin, en staan
 `leadsInternet` en `ordersSyntec` er (met hun soort) precies als Van den Udenhout in de briefing
-staat en merk en model gevuld zijn; tellen de regels van elk blok in `uitsplitsing` precies op tot het kerncijfer waar ze bij horen (anders laat je dat blok weg); geen tegel, regel of kolom met extra
-kanaalkosten bij een campagne-analyse; elke `benchmark` heeft `groep`, `aantal` (minstens 5),
+staat en merk en model gevuld zijn; tellen de regels van elk blok in `uitsplitsing` precies op tot het kerncijfer waar ze bij horen (anders laat je dat blok weg); bij Van den Udenhout staan `mediakosten` en `kanaalkosten` in de
+kerncijfers en is `kosten` hun som; elke `benchmark` heeft `groep`, `aantal` (minstens 5),
 `mediaan`, `p25` en `p75` met p25 ≤ mediaan ≤ p75 (een onbruikbare benchmark laat het dashboard
 weg). Sla op met
 dollar-quoting:

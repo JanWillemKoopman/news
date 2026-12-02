@@ -16,6 +16,7 @@ import type {
   MaKerncijfers,
   MaUitsplitsingBereik,
   MaUitsplitsingEvent,
+  MaUitsplitsingKanaalkosten,
   MaUitsplitsingPlatform,
   MaUitsplitsingRegel,
 } from "@/lib/marketingAnalyse/types";
@@ -82,6 +83,31 @@ function leesPlatforms(ruw: unknown): MaUitsplitsingPlatform[] | null {
   return platforms;
 }
 
+function leesKanaalkosten(ruw: unknown): MaUitsplitsingKanaalkosten[] | null {
+  if (!Array.isArray(ruw) || ruw.length === 0 || ruw.length > MAX_REGELS) return null;
+  const regels: MaUitsplitsingKanaalkosten[] = [];
+  for (const r of ruw) {
+    const naam = tekst((r as { naam?: unknown })?.naam);
+    const kosten = getal((r as { kosten?: unknown })?.kosten);
+    if (!naam || kosten === null || kosten < 0) return null;
+    const sessies = getal((r as { sessies?: unknown }).sessies);
+    regels.push({ naam, detail: tekst((r as { detail?: unknown }).detail), kosten, sessies: sessies !== null && sessies >= 0 ? sessies : null });
+  }
+  return regels;
+}
+
+/**
+ * Alleen de mediakosten (Google Ads, Meta Ads, LinkedIn Ads): de teller van kosten per klik en per 1.000
+ * vertoningen. Sinds 2 december 2026 is `kosten` mediakosten plus extra kanaalkosten en staat
+ * `mediakosten` er apart in; een oudere analyse heeft alleen `kosten`, en dat waren de mediakosten.
+ */
+export function mediakostenVan(k: MaKerncijfers | null | undefined): number | null {
+  if (!k) return null;
+  if (typeof k.mediakosten === "number") return k.mediakosten;
+  if (typeof k.kosten !== "number") return null;
+  return typeof k.kanaalkosten === "number" ? Math.max(0, k.kosten - k.kanaalkosten) : k.kosten;
+}
+
 /**
  * Het bereik per platform. Een regel telt alleen als hij klopt in zichzelf (bereik > 0, niet meer mensen
  * dan vertoningen) en niet meer vertoningen heeft dan dat platform in totaal (`platforms`, als die er
@@ -112,8 +138,14 @@ function klopt(regels: readonly { aantal: number }[], totaal: number | null | un
 export type PlatformRegel = MaUitsplitsingPlatform & { ctr: number | null };
 
 export interface GeldigeUitsplitsing {
-  /** Kosten per platform, tegen `kosten`. */
+  /**
+   * Kosten per platform, tegen `kosten`: de advertentieplatformen (tegen de mediakosten) en, als er extra
+   * kanaalkosten zijn, per bron/medium een regel zonder vertoningen en klikken (of één regel "Extra
+   * kanaalkosten" als de analyse ze niet kloppend uitsplitste).
+   */
   kosten: MaUitsplitsingPlatform[] | null;
+  /** De extra kanaalkosten per bron/medium, tegen `kanaalkosten`. */
+  kanaalkosten: MaUitsplitsingKanaalkosten[] | null;
   /** Klikken en vertoningen per platform, tegen `klikken` en `vertoningenAds`; met de CTR per platform. */
   ctr: PlatformRegel[] | null;
   sessies: MaUitsplitsingRegel[] | null;
@@ -128,6 +160,7 @@ export interface GeldigeUitsplitsing {
 
 export const GEEN_UITSPLITSING: GeldigeUitsplitsing = {
   kosten: null,
+  kanaalkosten: null,
   ctr: null,
   sessies: null,
   leadsGa4: null,
@@ -146,12 +179,32 @@ export function leesUitsplitsing(k: MaKerncijfers | null | undefined): GeldigeUi
   if (!k || !u || typeof u !== "object") return GEEN_UITSPLITSING;
 
   const platforms = leesPlatforms(u.platforms);
+  const media = mediakostenVan(k);
+  const extra = typeof k.kanaalkosten === "number" && k.kanaalkosten > 0 ? k.kanaalkosten : 0;
+  // De extra kanaalkosten per bron/medium, alleen als ze optellen tot `kanaalkosten`.
+  const kanaalRuw = extra > 0 ? leesKanaalkosten(u.kanaalkosten) : null;
+  const kanaalkosten =
+    kanaalRuw && Math.abs(som(kanaalRuw.map((r) => r.kosten)) - extra) <= EURO_MARGE
+      ? [...kanaalRuw].sort((a, b) => b.kosten - a.kosten)
+      : null;
   let kosten: MaUitsplitsingPlatform[] | null = null;
   let ctr: PlatformRegel[] | null = null;
   if (platforms) {
     const metKosten = platforms.every((p) => p.kosten !== null);
-    if (metKosten && typeof k.kosten === "number" && Math.abs(som(platforms.map((p) => p.kosten ?? 0)) - k.kosten) <= EURO_MARGE) {
-      kosten = [...platforms].sort((a, b) => (b.kosten ?? 0) - (a.kosten ?? 0));
+    if (
+      metKosten &&
+      media !== null &&
+      typeof k.kosten === "number" &&
+      Math.abs(som(platforms.map((p) => p.kosten ?? 0)) - media) <= EURO_MARGE &&
+      Math.abs(media + extra - k.kosten) <= EURO_MARGE
+    ) {
+      const kanaalRegels: MaUitsplitsingPlatform[] =
+        extra === 0
+          ? []
+          : kanaalkosten
+            ? kanaalkosten.map((r) => ({ naam: r.naam, kosten: r.kosten, vertoningen: null, klikken: null }))
+            : [{ naam: "Extra kanaalkosten", kosten: extra, vertoningen: null, klikken: null }];
+      kosten = [...platforms, ...kanaalRegels].sort((a, b) => (b.kosten ?? 0) - (a.kosten ?? 0));
     }
     const metCtr = platforms.every((p) => p.klikken !== null && p.vertoningen !== null);
     if (
@@ -187,6 +240,7 @@ export function leesUitsplitsing(k: MaKerncijfers | null | undefined): GeldigeUi
 
   return {
     kosten,
+    kanaalkosten,
     ctr,
     sessies: sessies && klopt(sessies, k.sessies) ? kort(sessies) : null,
     leadsGa4: sorteer(leadsGa4),
