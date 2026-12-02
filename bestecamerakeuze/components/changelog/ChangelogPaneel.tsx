@@ -8,6 +8,6 @@ const Changelog = dynamic(() => import("@/components/changelog/Changelog"), {
   loading: () => <div className="laadvlak h-64 rounded-panel border border-line bg-surface" />,
 });
 
-export default function ChangelogPaneel({ ingelogd }: { ingelogd: boolean }) {
-  return <Changelog ingelogd={ingelogd} />;
+export default function ChangelogPaneel({ ingelogd, magBewerken }: { ingelogd: boolean; magBewerken: boolean }) {
+  return <Changelog ingelogd={ingelogd} magBewerken={magBewerken} />;
 }

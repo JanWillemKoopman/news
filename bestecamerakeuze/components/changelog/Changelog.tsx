@@ -16,8 +16,8 @@ function toonDatum(iso: string): string {
   return `${d}-${m}-${j}`;
 }
 
-/** Simpele tabel: kolom 1 datum, kolom 2 wat er veranderd is. Alleen voor de beheerder. */
-export default function Changelog({ ingelogd }: { ingelogd: boolean }) {
+/** Simpele tabel: kolom 1 datum, kolom 2 wat er veranderd is. Iedereen leest mee; alleen de beheerder voegt toe of verwijdert. */
+export default function Changelog({ ingelogd, magBewerken }: { ingelogd: boolean; magBewerken: boolean }) {
   const [regels, setRegels] = useState<ChangelogRegel[] | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const [datum, setDatum] = useState(vandaag);
@@ -86,10 +86,11 @@ export default function Changelog({ ingelogd }: { ingelogd: boolean }) {
             <tr className="bg-surface text-left text-label text-ink-muted">
               <th className="w-44 border-b border-line px-4 py-3 font-medium">Datum</th>
               <th className="border-b border-line px-4 py-3 font-medium">Wat is er veranderd</th>
-              <th className="w-12 border-b border-line px-2 py-3" aria-label="Verwijderen" />
+              {magBewerken && <th className="w-12 border-b border-line px-2 py-3" aria-label="Verwijderen" />}
             </tr>
           </thead>
           <tbody>
+            {magBewerken && (
             <tr>
               <td className="border-b border-line-soft px-4 py-3 align-top">
                 <input
@@ -123,6 +124,7 @@ export default function Changelog({ ingelogd }: { ingelogd: boolean }) {
                 </form>
               </td>
             </tr>
+            )}
             {regels === null && !fout && (
               <tr>
                 <td colSpan={3} className="px-4 py-6 text-ink-faint">
@@ -145,6 +147,7 @@ export default function Changelog({ ingelogd }: { ingelogd: boolean }) {
                 <td className="whitespace-pre-wrap border-b border-line-soft px-4 py-3 align-top text-ink">
                   {r.wijziging}
                 </td>
+                {magBewerken && (
                 <td className="border-b border-line-soft px-2 py-3 align-top">
                   <button
                     type="button"
@@ -156,6 +159,7 @@ export default function Changelog({ ingelogd }: { ingelogd: boolean }) {
                     <IconTrash className="h-4 w-4" />
                   </button>
                 </td>
+                )}
               </tr>
             ))}
           </tbody>

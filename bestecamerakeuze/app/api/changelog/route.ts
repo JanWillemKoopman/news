@@ -6,7 +6,7 @@ import { isGeldigeDatum, lijstChangelog, MAX_WIJZIGING, voegChangelogToe } from 
 
 export const dynamic = "force-dynamic";
 
-/** De changelog is alleen voor de eigenaar (beheerder); de database dwingt hetzelfde af met RLS. */
+/** Toevoegen en verwijderen alleen voor de eigenaar (beheerder); de database dwingt hetzelfde af met RLS. Lezen mag elke ingelogde gebruiker. */
 async function eigenaar() {
   const gebruiker = await getGebruiker();
   if (!gebruiker) return { fout: NextResponse.json({ fout: "Log eerst in." }, { status: 401 }) };
@@ -17,8 +17,8 @@ async function eigenaar() {
 }
 
 export async function GET() {
-  const { fout } = await eigenaar();
-  if (fout) return fout;
+  const gebruiker = await getGebruiker();
+  if (!gebruiker) return NextResponse.json({ fout: "Log eerst in." }, { status: 401 });
   try {
     const supabase = await createClient();
     return NextResponse.json({ regels: await lijstChangelog(supabase) });

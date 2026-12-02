@@ -33,7 +33,7 @@ import CampagneAnalyse from "@/components/campagneAnalyse/CampagneAnalyse";
 import CampagneTimeline from "@/components/campagneTimeline/CampagneTimeline";
 import { getCampagnes } from "@/lib/sheet";
 import { getGebruiker } from "@/lib/auth";
-import { magTabbladZien } from "@/lib/beperkteTabbladen";
+import { magBeperkteTabbladenZien, magTabbladZien } from "@/lib/beperkteTabbladen";
 import { CampagneFilterProvider } from "@/lib/campagneFilterContext";
 import { Ga4KoppelingProvider } from "@/lib/ga4KoppelingContext";
 import { chatGereedheid, isSupabaseGeconfigureerd } from "@/lib/config";
@@ -156,7 +156,7 @@ export default async function DashboardPage() {
           )
         }
         instellingen={zie("instellingen") ? <InstellingenPaneel ingelogd={ingelogd} email={gebruiker.email} /> : null}
-        changelog={zie("changelog") ? <ChangelogPaneel ingelogd={ingelogd} /> : null}
+        changelog={<ChangelogPaneel ingelogd={ingelogd} magBewerken={magBeperkteTabbladenZien(gebruiker.email)} />}
         />
       </TeamDataProvider>
       </Ga4KoppelingProvider>

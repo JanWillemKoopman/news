@@ -13,8 +13,8 @@
  *    resultatenpagina's in dat tabblad (`?tab=marketing-analyse&analyse=…`, ook HRM en E-mail) zijn
  *    voor iedereen, want daar linken Campagne analyse, de rapportblokken en de mails naartoe. Een
  *    gebruiker komt nooit op de lijst: zonder `analyse` opent Campagne analyse.
- *  - **Alleen voor de eigenaar** (zijn twee accounts, `BEPERKTE_TABBLADEN`): Instellingen en Changelog
- *    (2 december 2026: datum + vrije tekst, knop onderaan de sidebar boven het profiel). Online
+ *  - **Alleen voor de eigenaar** (zijn twee accounts, `BEPERKTE_TABBLADEN`): Instellingen. De Changelog
+ *    (2 december 2026) ziet iedereen; alleen de eigenaar mag er regels in zetten (zie `magBeperkteTabbladenZien`). Online
  *    leads (view `leads`) stond hier tot eind november 2026 ook; sindsdien is het voor iedereen,
  *    inclusief het invullen/bewerken van de Kostenverdeling (`/api/leads/kanaalkosten`).
  *
@@ -36,7 +36,7 @@ export const BEPERKTE_TABBLADEN_EMAILS = ["koopman.janwillem@gmail.com", "jkoopm
 export const VERBORGEN_TABBLADEN = ["scores", "kennisacties", "budget-beheer", "koppeltabel", "kosten", "landingspagina", "kpi-overzicht", "campagnes", "tijdlijn", "campagnebeheer"] as const;
 
 /** Tabbladen die alleen voor de accounts van de eigenaar bestaan. */
-export const BEPERKTE_TABBLADEN = ["instellingen", "changelog"] as const;
+export const BEPERKTE_TABBLADEN = ["instellingen"] as const;
 
 export function magBeperkteTabbladenZien(email: string | null | undefined): boolean {
   if (!email) return false;
