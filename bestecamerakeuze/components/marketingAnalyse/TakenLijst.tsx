@@ -13,7 +13,7 @@ import type { MaIdee } from "@/lib/marketingAnalyse/types";
  * typen of te kiezen in de kalender), + zet er een regel bij, − haalt hem weg. Bovenaan de taken die de analyse
  * voorstelt (eerst die van de samenvatting, dan die van alle stappen), daaronder wat het team zelf toevoegt.
  * De lijst hoort bij de campagne en geldt voor het hele team; zie `lib/marketingAnalyse/taken.ts` en de route
- * `/api/marketing-analyse/taken` (migratie 0064). Opslaan gebeurt bij het verlaten van een veld.
+ * `/api/marketing-analyse/taken` (migratie 0065). Opslaan gebeurt bij het verlaten van een veld.
  */
 
 type Antwoord = { taken?: MaTaak[]; nieuwsteVersie?: number | null; fout?: string };

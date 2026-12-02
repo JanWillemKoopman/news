@@ -8,7 +8,7 @@ import { aiTaken, type MaTaak } from "@/lib/marketingAnalyse/taken";
 export const dynamic = "force-dynamic";
 
 /**
- * Marketing analyse — de takenlijst op de samenvatting (migratie 0064, 2 december 2026).
+ * Marketing analyse — de takenlijst op de samenvatting (migratie 0065, 2 december 2026).
  *
  * GET    ?campagne=…                                   → de taken; zet eerst de AI-taken van de nieuwste versie erin
  * POST   ?campagne=… { taak?, wie?, deadline?, toelichting? } → een eigen taak erbij (onderaan; met toelichting = idee uit Meer mogelijk)

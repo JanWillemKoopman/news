@@ -2359,7 +2359,7 @@ lees dat eerst voordat je hier iets verandert.
   - **Stapnavigatie**: namen en hoofdcijfers op twee regels in plaats van afgekapt. **Verantwoording**: bronnen
     als lijst, zekerheid als label, Opslaan grijs met uitleg zolang er niets getypt is.
 
-- **Takenlijst** (2 december 2026, op verzoek, migratie 0064, `TakenLijst.tsx`, route `taken`, rekenwerk in
+- **Takenlijst** (2 december 2026, op verzoek, migratie 0065, `TakenLijst.tsx`, route `taken`, rekenwerk in
   `lib/marketingAnalyse/taken.ts`, getest): vervangt "Verbeteren en aanpassen" met vinkjes op de samenvatting (campagne
   én rapportage). Een tabel met per regel Taak, Wie (open velden) en Deadline (typen als "12-12", "12 dec" of
   "12-12-2026", of kiezen in de kalender van de browser); + onderaan zet er een regel bij, − weghalen (met Ongedaan
