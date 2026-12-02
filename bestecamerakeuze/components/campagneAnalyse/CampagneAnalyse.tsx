@@ -116,7 +116,7 @@ const WEERGAVE_KEUZE_ZICHTBAAR = false;
 const LABELKOLOM = 196;
 const KOLOM_MIN = 280;
 /** Weergave Horizontaal: de campagnekolom links, de minimale breedte per cijfer en de linkskolom rechts. */
-const RIJKOP = 290;
+const RIJKOP = 340;
 const METRIEK_MIN = 150;
 const ACTIES_KOLOM = 170;
 /**
@@ -1807,6 +1807,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
                           key={rij.label}
                           scope="col"
                           aria-sort={actief ? (sortering?.richting === "af" ? "descending" : "ascending") : "none"}
+                          style={{ width: METRIEK_MIN }}
                           className={`whitespace-nowrap border-b border-line px-4 pb-3 pt-1 text-left align-bottom text-sm font-medium ${
                             i === 0 ? "border-l border-l-line-soft" : ""
                           }`}
