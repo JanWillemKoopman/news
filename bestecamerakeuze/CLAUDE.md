@@ -84,6 +84,11 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   (`TITLES`), kruimelpad en terugknop. De view blijft `campagne-analyse`, de sidebargroep heet ook AI analyses, en de
   opzet (soort analyse) "Campagne analyse" in Marketing analyse en de skill heet gewoon nog zo. Waar hieronder
   "Campagne analyse" als pagina staat, is dit de pagina.
+- **Changelog** (2 december 2026, op verzoek): view `changelog`, voor iedereen zichtbaar. Knop onderaan de
+  sidebar, vlak boven het profiel. Een simpele tabel met Datum en "Wat is er veranderd"; alleen de eigenaar voegt regels toe of
+  verwijdert ze (invoerrij en prullenbak zijn voor anderen weg). Opslag `dataloket.changelog` (migratie 0064: lezen voor elke
+  ingelogde gebruiker, schrijven alleen de twee eigenaar-adressen via RLS), route `app/api/changelog`, component
+  `components/changelog/Changelog.tsx`. POST en DELETE controleren de eigenaar ook zelf.
 - **Page header**: paginatitel + korte subtitel links; rechts contextuele status (bv.
   "N campagnes live", "Laatst bijgewerkt HH:MM") en een subtiele update-actie — geen
   grote primaire knop voor een routinehandeling.

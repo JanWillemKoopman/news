@@ -53,6 +53,7 @@ type Props = {
   kennis: React.ReactNode;
   kosten: React.ReactNode;
   instellingen: React.ReactNode;
+  changelog: React.ReactNode;
 };
 
 /** Tabbladen uit de sidebargroep "Campagnes" — hier blijft het ronde "+"-knopje zichtbaar. */
@@ -215,6 +216,10 @@ const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
     title: "Instellingen",
     subtitle: "Je naam en profielfoto, zichtbaar voor collega's.",
   },
+  changelog: {
+    title: "Changelog",
+    subtitle: "Alle wijzigingen aan het dashboard, met datum.",
+  },
 };
 
 /**
@@ -261,6 +266,7 @@ export default function AppShell({
   kennis,
   kosten,
   instellingen,
+  changelog,
 }: Props) {
   const [actief, setActief] = useState<DashboardView>(STARTPAGINA);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -544,6 +550,9 @@ export default function AppShell({
         </div>
         <div className="mt-6" role="tabpanel" hidden={actief !== "instellingen"}>
           {instellingen}
+        </div>
+        <div className="mt-6" role="tabpanel" hidden={actief !== "changelog"}>
+          {bezocht.has("changelog") ? changelog : null}
         </div>
       </main>
 

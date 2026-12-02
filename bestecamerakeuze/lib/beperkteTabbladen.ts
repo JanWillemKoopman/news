@@ -13,7 +13,8 @@
  *    resultatenpagina's in dat tabblad (`?tab=marketing-analyse&analyse=…`, ook HRM en E-mail) zijn
  *    voor iedereen, want daar linken Campagne analyse, de rapportblokken en de mails naartoe. Een
  *    gebruiker komt nooit op de lijst: zonder `analyse` opent Campagne analyse.
- *  - **Alleen voor de eigenaar** (zijn twee accounts, `BEPERKTE_TABBLADEN`): Instellingen. Online
+ *  - **Alleen voor de eigenaar** (zijn twee accounts, `BEPERKTE_TABBLADEN`): Instellingen. De Changelog
+ *    (2 december 2026) ziet iedereen; alleen de eigenaar mag er regels in zetten (zie `magBeperkteTabbladenZien`). Online
  *    leads (view `leads`) stond hier tot eind november 2026 ook; sindsdien is het voor iedereen,
  *    inclusief het invullen/bewerken van de Kostenverdeling (`/api/leads/kanaalkosten`).
  *
