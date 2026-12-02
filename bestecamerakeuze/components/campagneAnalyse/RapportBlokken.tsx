@@ -8,7 +8,7 @@ import type { MaOpzet, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
 /**
  * Vijf blokken naast elkaar boven de tabel op Campagne analyse (1 december 2026, op verzoek): de
  * maatwerk rapportages, zonder cijfers. Titel, de periode van de laatste analyse en "Naar analyse".
- * Een blok zonder analyse staat er wel, zonder link, met "Binnenkort beschikbaar" in fel oranje. Los van de
+ * Een blok zonder analyse staat er wel, zonder link, met "Binnenkort beschikbaar" in de inktkleur. Los van de
  * filters: de blokken gaan niet over de campagnes in de tabel. Welke opzet bij welk blok hoort en hoe
  * de periode wordt bepaald: `lib/campagneAnalyseRapporten.ts`.
  */
@@ -37,8 +37,8 @@ export default function RapportBlokken({
                 </span>
               </>
             ) : (
-              // Op verzoek in fel oranje (de merkkleur, niet orange-dark), ook al is oranje elders één accent.
-              <span className="relative mt-1 text-sm text-orange">Binnenkort beschikbaar</span>
+              // Op verzoek (2 december 2026) in de inktkleur zoals de titel: het oranje viel te veel op.
+              <span className="relative mt-1 text-sm text-ink">Binnenkort beschikbaar</span>
             )}
           </>
         );
