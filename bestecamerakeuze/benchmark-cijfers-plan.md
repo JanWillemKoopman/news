@@ -1,6 +1,7 @@
 # Plan: benchmarkcijfers apart ophalen (skill "benchmark cijfers ophalen")
 
-Verzoek van de eigenaar, 3 december 2026. Status: **plan, nog niet gebouwd**.
+Verzoek van de eigenaar, 3 december 2026. Status: **plan, nog niet gebouwd**. Bijgewerkt 3 december 2026: alleen de benchmarkcijfers worden
+opgeslagen, geen ruwe data (§4).
 
 > Voor de analyse van de campagnes en de visualisatie in het rapport. Sinds 2 december worden geen
 > benchmarkcijfers meer opgehaald, omdat dat bij elke analyse te veel tokens kostte. Ik wil een skill
@@ -18,7 +19,8 @@ Verzoek van de eigenaar, 3 december 2026. Status: **plan, nog niet gebouwd**.
 | Wie haalt de vergelijkingsdata op? | Elke analyse zelf, 12 maanden Windsor-historie via de chat | De skill **benchmark-cijfers-ophalen**, eenmalig op commando (advies: maandelijks) |
 | Waar staan de benchmarks? | Nergens; per analyse opnieuw uitgerekend | Tabel `dataloket.marketing_analyse_benchmarks` (per bedrijf × bron × campagnesoort × metric) |
 | Wat kost een analyse eraan? | Tientallen Windsor-opvragingen en tienduizenden tokens | **Eén SQL-aanroep** van een paar kB |
-| Vergelijkingsgroep | Zelfde accounts, 12 maanden vóór de start | Zelfde bedrijf én zelfde soort campagne, vaste 12 maanden, zonder de campagne zelf |
+| Vergelijkingsgroep | Zelfde accounts, 12 maanden vóór de start | Zelfde bedrijf én zelfde soort campagne, vaste 12 maanden (de campagne zelf kan erin zitten, §4.5) |
+| Wat wordt er opgeslagen? | – | **Alleen de benchmarkcijfers** (± 300–600 regels); geen ruwe data |
 | Weergave in het dashboard | `kerncijfer.benchmark` (label + balk) | Ongewijzigd: het dashboard kan dit al (`BenchmarkRegel`, `leesBenchmark`) |
 
 De drie belangrijkste uitkomsten van het onderzoek:
@@ -27,11 +29,10 @@ De drie belangrijkste uitkomsten van het onderzoek:
    vacaturecampagne € 0,87 en bij een actiecampagne € 0,31; bij werving wordt 6% van de linkklikken
    een paginaweergave (het formulier zit in Meta), bij acties 75%. Eén benchmark voor alles zou elke
    wervingscampagne "slechter" noemen en elke actie "beter".
-2. **De data staat al voor de helft in onze eigen database.** De nachtelijke Windsor-sync van het
-   dashboard (`windsor_advertenties`, `windsor_posts`, `windsor_ga4_*`) bevat 127.000 advertentieregels,
-   913 posts en 260.000 regels landingspagina's, maar pas vanaf **juli/augustus 2026**. Eén keer
-   aanvullen tot 1 december 2025 en de benchmarks zijn daarna met SQL te berekenen, zonder dat er
-   Windsor-data door de chat gaat.
+2. **Alleen de benchmarkcijfers bewaren kan** (besluit eigenaar, 3 dec 2026). Een nieuwe route in het
+   dashboard haalt de 12 maanden bij Windsor op campagne-, post- en paginaniveau op (Meta: 141 regels,
+   geen dagcijfers), rekent de benchmarks uit en bewaart alleen die. De Windsor-sleutel staat al in het
+   dashboard, dus er gaat geen data door de chat en er wordt niets aangevuld of extra opgeslagen.
 3. **Het dashboard hoeft (bijna) niet te veranderen.** Het veld `benchmark` op een kerncijfer, het
    oordeel Beter/Gemiddeld/Slechter, de balk met middelste helft en de grens van minstens 5 items
    bestaan sinds 25 november 2026 en werken nog.
@@ -116,8 +117,7 @@ sales). Branding van werving ("4. Vacatures - Branding video's") blijft werving.
 4. **Bereik is niet op te tellen.** De sync-tabel heeft bereik per dag per advertentie; frequentie en
    kosten per 1.000 bereikte mensen vragen het bereik per campagne over de hele looptijd (één
    opvraging zonder datum als dimensie).
-5. **Instagram per post over een jaar loopt vast.** Per account per kwartaal ophalen, of uit de
-   sync-tabel `windsor_posts` (die doet het al in stukken).
+5. **Instagram per post over een jaar loopt vast.** Per account per kwartaal ophalen.
 6. **Weinig items bij kleine bedrijven.** Bentley, PCM en VELOO hebben per soort vaak 1–6 campagnes in
    12 maanden; PGZ en Instra hebben er bijna geen. Daarom een terugvalvolgorde (§5.3).
 7. **Accounts ≠ bedrijven.** "Porsche Groep Zuid" (Meta) en "Porsche Centrum Brabant B.V." (Google)
@@ -170,163 +170,128 @@ Deze getallen zijn een proef om te laten zien wat de skill gaat maken; de echte 
 
 ---
 
-## 4. De aanpak: drie lagen
+## 4. De aanpak: alleen de benchmarkcijfers bewaren
+
+**Besluit van de eigenaar (3 december 2026): er wordt geen ruwe data opgeslagen.** Geen historie
+aanvullen, geen tabel met losse campagnes, posts of pagina's. Er komt één nieuwe tabel met alleen de
+uitgerekende benchmarkcijfers; de data waaruit ze komen wordt opgehaald, verwerkt en weer losgelaten.
 
 ```
- Windsor ──(nachtelijke sync, al gebouwd; eenmalig aangevuld tot 12 mnd)──▶ windsor_* tabellen
-                                                                              │
-          skill "benchmark-cijfers-ophalen" (op commando, ± maandelijks)      │ SQL, in de database
-                                                                              ▼
-                                   marketing_analyse_benchmark_items  (één regel per campagne/post/pagina)
-                                                                              │
-                                                                              ▼
-                                   marketing_analyse_benchmarks       (per bedrijf × bron × soort × metric)
-                                                                              │
-          skill "marketing-analyse": één SQL-aanroep  ◀─────────────────────────┘
-                     │
-                     ▼
-          kerncijfer.benchmark  ──▶  dashboard (BenchmarkRegel, oordeel, balk) — bestaat al
+ skill "benchmark-cijfers-ophalen" (op commando, ± maandelijks)
+        │  roept aan
+        ▼
+ /api/benchmarks/bijwerken  (dashboard, op de server, met de Windsor-sleutel van het dashboard)
+        │  1. haalt per bron 12 maanden op, op campagne-/post-/paginaniveau, zonder datum als dimensie
+        │  2. deelt in naar bedrijf en soort, rekent per item de verhoudingen
+        │  3. rekent mediaan, p25, p75, min, max, gemiddelde, gewogen gemiddelde, n
+        │  4. gooit de opgehaalde regels weg (alleen in het geheugen van de functie)
+        ▼
+ dataloket.marketing_analyse_benchmarks   ← alleen de benchmarkcijfers
+        │
+        ▼
+ skill "marketing-analyse": één SQL-query  →  kerncijfer.benchmark  →  dashboard (bestaat al)
 ```
 
-**Waarom zo**: het rekenwerk gebeurt in Postgres, niet in de chat. De skill stuurt alleen opdrachten
-en leest een korte controle terug; de analyse leest alleen de paar regels die bij haar campagne
-horen. Windsor-data gaat nooit meer door het gesprek, dus het tokenverbruik is klein en voorspelbaar.
+### 4.1 Waarom op de server en niet in de chat
 
-### 4.1 Laag 1 — de data: sync-tabellen aanvullen tot 12 maanden
+Het kan op twee manieren; het advies is A.
 
-| Tabel (bestaat al) | Nu vanaf | Nodig | Wat er nog bij moet |
-| --- | --- | --- | --- |
-| `windsor_advertenties` (Meta, Google, LinkedIn per advertentie per dag) | 5 jul 2026 | 1 dec 2025 | Eenmalig aanvullen (zie hieronder) |
-| `windsor_posts` (FB, IG, LinkedIn per post) | 4 jul 2026 | 1 dec 2025 | Eenmalig aanvullen |
-| `windsor_ga4_landingspaginas` (sessies, betrokken sessies per landingspagina per kanaal) | 1 aug 2026 | 1 dec 2025 | Aanvullen **én** kolom betrokkenheidstijd toevoegen |
-| `windsor_ga4_leads` (lead-events per dag) | 1 jun 2026 | 1 dec 2025 | Aanvullen **én** landingspagina en property toevoegen (nu niet te koppelen aan een campagnepagina) |
-| nieuw: campagnebereik | – | – | Bereik per campagne over de looptijd (Meta, LinkedIn ≤ 92 dagen) |
+| | **A. Route in het dashboard (advies)** | B. De skill haalt zelf op via Windsor in de chat |
+|---|---|---|
+| Waar loopt de data door? | Alleen door het geheugen van een serverfunctie | Door het gesprek (elke opgehaalde regel is tokens) |
+| Tokens per run | Bijna niets: de skill ziet alleen de uitkomst | ± 50.000–100.000 (Meta alleen al ± 141 campagnes, plus posts en pagina's, en het rekenwerk moet de cijfers opnieuw uitschrijven) |
+| Wat er wordt opgeslagen | Alleen de benchmarktabel | Alleen de benchmarktabel |
+| Nodig | Een nieuwe route + de skill moet hem mogen aanroepen (geheim, zie §8) | Niets nieuws in het dashboard |
+| Herhaalbaar en na te rekenen | Ja, altijd dezelfde code | Afhankelijk van hoe de chat het die keer doet |
 
-**Aanvullen**: de route `/api/windsor-sync` kan het al: `?deel=advertenties&van=2025-12-01&tot=2026-07-04`
-knipt de periode in stukken van 30 dagen en stopt netjes als de 5 minuten op zijn (keten/opdrachten).
-Dat draait op de server met de Windsor-sleutel van het dashboard: **nul tokens**. Wat nodig is: de
-route aanroepen met `CRON_SECRET`. Twee opties (keuze eigenaar, §8):
-- **A (advies)**: de eigenaar zet het geheim eenmalig als network secret op de omgeving voor de host
-  van het dashboard; de skill roept de route zelf aan.
-- **B**: de skill geeft de eigenaar de URL's om één keer zelf aan te roepen (of een knop "Historie
-  aanvullen" onder Beheer).
+De sleutel van Windsor staat al in het dashboard (`lib/windsor/api.ts`, gebruikt door de nachtelijke sync
+en het totaaloverzicht). De route hergebruikt die verbinding.
 
-Daarna houdt de nachtelijke sync de tabellen bij; de 12 maanden schuiven vanzelf mee.
+### 4.2 Wat de route ophaalt (de opvragingen uit het onderzoek, §3)
 
-**Uitbreiding sync GA4** (code, `lib/windsor/sync.ts`): landingspagina × `user_engagement_duration`, en
-lead-events per landingspagina (`event_name` × `landing_page` × property). Daarmee zijn conversies per
-100 sessies per campagnepagina uit te rekenen, op elke property (niet alleen udenhout.nl).
+Altijd **zonder datum als dimensie** (dan geeft Windsor één regel per campagne met de totalen over de
+hele periode, en is ook het bereik juist), en **zonder filter op metrics** (§3.3).
 
-**Bereik per campagne**: een kleine extra opvraging in het deel `advertenties` van de sync (één keer per
-week): `campaign` × `reach` × `impressions` zonder datum, per maand of over de looptijd. Zonder dit
-geen benchmark voor frequentie en kosten per 1.000 bereik.
+| Bron | Opvraging | Ongeveer | Tijd |
+|---|---|---|---|
+| Meta Ads | `account_name, campaign, campaign_objective, spend, impressions, reach, link_clicks, clicks, actions_lead, actions_landing_page_view, actions_post_engagement, actions_video_view` | 141 regels | < 30 s |
+| Google Ads | `account_name, campaign, campaign_type, spend, impressions, clicks, conversions` | ± 75 regels | < 15 s |
+| LinkedIn Ads | `account_name, campaign, spend, impressions, clicks, total_engagements` (bereik alleen ≤ 92 dagen, dus niet) | ± 20 regels | < 15 s |
+| GA4, per property | `landing_page, sessions, engaged_sessions, user_engagement_duration` + per landingspagina × `event_name` de lead-events | ± 200 pagina's per property | ± 20 s per property |
+| Facebook / Instagram / LinkedIn organisch | per post de lifetime-cijfers, **per account per kwartaal** (12 maanden in één keer loopt vast) | ± 900 posts | 60–130 s per kanaal |
 
-### 4.2 Laag 2 — de berekening in de database (migratie 0068)
+Dat past niet in één functie van 5 minuten, dus de route werkt **in delen** (`?deel=advertenties`,
+`?deel=website`, `?deel=organisch`), net als de nachtelijke sync. Elk deel schrijft zijn eigen benchmarkregels
+weg; een deel dat faalt laat de vorige benchmarks van die bron staan.
 
-**Campagnesoort als SQL-functie**, zodat de indeling op één plek staat en na te rekenen is:
-`dataloket.marketing_analyse_campagnesoort(bron, account_id, campagne, campagne_doel) → soort`
-met de regels van §3.2, plus een tabel `marketing_analyse_campagnesoort_correctie (bron, campagne,
-soort, reden)` voor uitzonderingen die de eigenaar handmatig vastlegt.
+### 4.3 De tabel (migratie 0068)
 
-**Bedrijf als SQL-functie**: `marketing_analyse_bedrijf_van(bron, account_id, campagne)` volgens de
-semantic layer (Algemeen en Werving), inclusief Instra/Caromi in de naam.
-
-**Tabellen**:
+Eén tabel, plus een kleine logtabel. Geen ruwe data.
 
 ```sql
--- Eén regel per run van de skill (voor de historie en de controle).
-create table dataloket.marketing_analyse_benchmark_runs (
-  id uuid primary key default gen_random_uuid(),
-  gestart_op timestamptz not null default now(),
-  periode_van date not null,           -- standaard: 12 maanden terug vanaf de 1e van deze maand
-  periode_tot date not null,
-  status text not null default 'bezig', -- bezig | klaar | fout
-  controle jsonb,                       -- aantallen per bron, ontbrekende data, waarschuwingen
-  notitie text
-);
-
--- Eén regel per campagne, post of campagnepagina: de totalen waaruit de verhoudingen komen.
-create table dataloket.marketing_analyse_benchmark_items (
-  run_id uuid references dataloket.marketing_analyse_benchmark_runs on delete cascade,
-  bedrijf text not null,          -- zoals de semantic layer ze noemt
-  bron text not null,             -- meta_ads | google_ads | linkedin_ads | facebook | instagram | linkedin_organisch | ga4
-  soort text not null,            -- actie | werving | branding | always-on | after-sales | verhuur | overig
-  subtype text not null default '', -- Google: SEARCH/PMAX/DEMAND_GEN/DISPLAY; Meta: doel; post: reel/afbeelding/carrousel/video; ga4: kanaal of ''
-  item_soort text not null,       -- campagne | post | pagina
-  item_id text not null,
-  item_naam text,
-  account_id text,
-  eerste_dag date, laatste_dag date,
-  uitgaven numeric, vertoningen bigint, bereik bigint, klikken bigint, link_klikken bigint,
-  paginaweergaven bigint, interacties bigint, videoweergaven bigint, leads numeric, conversies numeric,
-  sessies bigint, betrokken_sessies bigint, betrokkenheidstijd bigint, lead_events numeric,
-  sessies_met_vervolg bigint,
-  primary key (run_id, bron, item_soort, item_id, subtype)
-);
-
--- De benchmarks zelf: per bedrijf (of 'Alle bedrijven' / cluster) × bron × soort × subtype × metric.
 create table dataloket.marketing_analyse_benchmarks (
-  run_id uuid references dataloket.marketing_analyse_benchmark_runs on delete cascade,
-  bedrijf text not null,          -- een bedrijf, een cluster of 'Alle bedrijven'
-  bron text not null, soort text not null, subtype text not null default '',
+  bedrijf text not null,          -- een bedrijf, een cluster (§5.3) of 'Alle bedrijven'
+  bron text not null,             -- meta_ads | google_ads | linkedin_ads | facebook | instagram | linkedin_organisch | ga4
+  soort text not null,            -- actie | werving | branding | always-on | after-sales | verhuur
+  subtype text not null default '', -- Google: SEARCH/PMAX/DEMAND_GEN/DISPLAY; post: reel/afbeelding/…; '' = alle
   metric text not null,           -- id uit de metriccatalogus (§5.1), bijv. 'ctr_link'
   label text not null,            -- 'CTR (linkklikken)'
   eenheid text not null,          -- procent | euro | aantal | seconden
   hoger_is_beter boolean not null,
-  aantal int not null,            -- items in de verdeling
-  mediaan numeric, p25 numeric, p75 numeric, min numeric, max numeric,
+  aantal int not null,            -- aantal campagnes/posts/pagina's in de verdeling (≥ 5)
+  mediaan numeric not null, p25 numeric not null, p75 numeric not null,
+  min numeric, max numeric,
   gemiddelde numeric,             -- ongewogen: gemiddelde van de items
-  gewogen_gemiddelde numeric,     -- totaal/totaal over alle items (zoals een platform het zou tonen)
-  primary key (run_id, bedrijf, bron, soort, subtype, metric)
+  gewogen_gemiddelde numeric,     -- totaal/totaal over alle items
+  groep_tekst text not null,      -- voor het dashboard: '32 actiecampagnes van Van den Udenhout op Meta, dec 2025 – nov 2026'
+  periode_van date not null, periode_tot date not null,
+  bijgewerkt_op timestamptz not null default now(),
+  primary key (bedrijf, bron, soort, subtype, metric)
 );
 
--- Wat de analyse leest: alleen de laatste geslaagde run.
-create view dataloket.marketing_analyse_benchmarks_actueel as …;
+-- Per run: wanneer, welke periode, hoeveel items per bron, wat er misging. Geen data.
+create table dataloket.marketing_analyse_benchmark_runs (
+  id bigserial primary key, gestart_op timestamptz default now(), deel text,
+  periode_van date, periode_tot date, status text, controle jsonb, fout text
+);
 ```
 
-**Rekenfunctie**: `dataloket.marketing_analyse_benchmarks_bereken(p_van date, p_tot date) returns uuid`
-1. maakt een run;
-2. vult `benchmark_items` uit de sync-tabellen (optellen per campagne/post/pagina; drempels ná het
-   optellen);
-3. rekent per metric de verhouding per item, dan `percentile_cont(0.25/0.5/0.75)`, min, max,
-   gemiddelde en gewogen gemiddelde, op vier niveaus: bedrijf, cluster, alle bedrijven (en per subtype
-   en zonder subtype);
-4. schrijft alleen groepen met ≥ 5 items; zet de controle (aantallen per bron, lege bronnen) in
-   `runs.controle` en de status op `klaar`.
+Een run **vervangt** per bron alle regels in één transactie (eerst berekenen, dan pas wissen en
+schrijven), zodat de tabel nooit half gevuld is. Lezen: elke ingelogde gebruiker en de analyse; schrijven
+alleen de route.
 
-**Leesfunctie voor de analyse** (de campagne zelf eruit, zonder extra data):
-`dataloket.marketing_analyse_benchmark_voor(p_bedrijven text[], p_soort text, p_uitsluiten text[])`
-→ per bron × metric de meest specifieke groep met ≥ 5 items (terugval §5.3), opnieuw berekend uit
-`benchmark_items` zónder de items van de campagne zelf (`p_uitsluiten` = campagnenamen, post-id's en
-campagnepagina's uit de analyse). Uitvoer kant-en-klaar in de vorm van `KerncijferBenchmark`
-(`groep`, `aantal`, `mediaan`, `p25`, `p75`, `min`, `max`, `hogerIsBeter`), met in `groep` de tekst
-voor het dashboard, bijv. *"32 actiecampagnes van Van den Udenhout op Meta, dec 2025 – nov 2026"*.
+Omvang: 7 bedrijven + 3 clusters + "alle" × 7 bronnen × 6 soorten × ± 10 metrics, maar alleen groepen
+met ≥ 5 items: naar verwachting **300–600 regels**.
 
-### 4.3 Laag 3 — de skill "benchmark-cijfers-ophalen"
+Waar de indeling in soorten en bedrijven staat: in TypeScript (`lib/benchmarks/indeling.ts`, getest met
+de campagnenamen uit §3.2), niet in de database. De metriccatalogus ook (`lib/benchmarks/metrics.ts`).
+
+### 4.4 De skill "benchmark-cijfers-ophalen"
 
 Bestand: `.claude/skills/benchmark-cijfers-ophalen/SKILL.md`. Triggers: "benchmark cijfers ophalen",
-"werk de benchmarks bij", "haal de benchmarkcijfers op".
+"werk de benchmarks bij".
 
-Stappen:
-1. **Periode** bepalen: de 12 volle maanden vóór de lopende maand (op 3 dec 2026: 1 dec 2025 – 30 nov
-   2026), tenzij de eigenaar iets anders zegt.
-2. **Dekking controleren** met één SQL-query: eerste en laatste dag per sync-tabel en per account.
-   Ontbreekt historie → aanvullen via de sync-route (optie A) of de eigenaar vragen het te doen (B), en
-   wachten tot het klaar is (de route zegt of er nog werk open staat).
-3. **Berekenen**: `select dataloket.marketing_analyse_benchmarks_bereken('<van>', '<tot>')`.
-4. **Controleren** (één query op de nieuwe run): aantal items per bedrijf × bron × soort; groepen onder
-   de 5; uitschieters (een mediaan die meer dan 50% afwijkt van de vorige run); bronnen zonder data.
-5. **Verslag** in de chat: een korte tabel met de belangrijkste benchmarks per bedrijf (hoogstens ±15
-   regels) en de waarschuwingen. Geen ruwe data.
-6. **Vastleggen**: de run staat in de database; de skill werkt de tabel "Wat er in de benchmarks zit"
-   onderaan dit plan bij als de metriccatalogus of de indeling veranderde.
+1. **Periode**: de 12 volle maanden vóór de lopende maand (op 3 dec 2026: 1 dec 2025 – 30 nov 2026),
+   tenzij de eigenaar iets anders zegt.
+2. **Starten**: de route per deel aanroepen (advertenties, website, organisch) en wachten op het antwoord.
+3. **Controleren** met één SQL-query op `marketing_analyse_benchmark_runs` en de tabel: per bron het
+   aantal items en regels, groepen die wegvielen (< 5), medianen die meer dan 50% afwijken van de vorige
+   run, bronnen zonder data.
+4. **Verslag** in de chat: per bedrijf de belangrijkste benchmarks (± 15 regels) en de waarschuwingen.
+5. Werkt §10 van dit plan bij (datum, periode, aantallen).
 
-Wat de skill **niet** doet: Windsor zelf bevragen via de chat (alleen als noodgreep wanneer de sync
-niet werkt, en dan per bron één opvraging op campagneniveau zonder datum, zoals in §3.4), en geen
-benchmarks in oude analyses wijzigen.
+Wat de skill niet doet: zelf Windsor-data in het gesprek halen. Alleen als de route niet werkt, en de
+eigenaar daarom vraagt, kan hij terugvallen op manier B.
 
-Kosten: een paar SQL-aanroepen met kleine antwoorden; verwacht < 30.000 tokens per run. Een run
-duurt vooral zo lang als het aanvullen (eenmalig).
+### 4.5 Wat we daarmee opgeven
+
+- **De campagne zelf zit in de vergelijking** als hij in de 12 maanden viel. Zonder de losse regels is
+  hij er achteraf niet uit te halen. Bij groepen van 30 campagnes is het effect klein; bij 5–6 merkbaar.
+  De analyse zegt het in `datakwaliteit` als haar campagne in de periode van de benchmark valt.
+- **Na te rekenen tot op de campagne** is een benchmark niet meer: alleen de verdeling staat er.
+  `runs.controle` bewaart per bron hoeveel items er meededen, niet welke.
+- **Kosten per sessie** (advertentiekosten ÷ GA4-sessies per campagne) vraagt een koppeling tussen
+  campagne en `utm_campaign` in dezelfde run; dat kan, maar komt in fase 2.
 
 ---
 
@@ -439,10 +404,14 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
 
 1. **Skill `marketing-analyse`**: het blok `### Geen benchmarks (sinds 2 december 2026)` wordt
    `### Benchmarks uit de tabel (sinds <datum>)`:
-   - Haal **geen** historie op. Roep na het ophalen van de campagnedata één keer
-     `marketing_analyse_benchmark_voor(<bedrijven>, <soort>, <eigen campagnes, posts, pagina's>)` aan.
-   - De soort volgt uit de campagnenamen in de analyse (dezelfde functie
-     `marketing_analyse_campagnesoort`); een HRM campagne is altijd werving.
+   - Haal **geen** historie op. Lees na het ophalen van de campagnedata één keer de benchmarks:
+     `select … from dataloket.marketing_analyse_benchmarks where soort = '<soort>' and bedrijf in
+     ('<bedrijf>', '<cluster>', 'Alle bedrijven')`, en kies per bron × metric het meest specifieke
+     niveau (§5.3). Een paar kB.
+   - De soort volgt uit de campagnenamen in de analyse (dezelfde regels als §3.2, die de skill en
+     `lib/benchmarks/indeling.ts` delen); een HRM campagne is altijd werving.
+   - `groep` van het kerncijfer = `groep_tekst` uit de tabel. Valt de eigen campagne in de periode van
+     de benchmark, zeg dan in `datakwaliteit` dat hij in de vergelijking zit.
    - Zet de benchmark op de kerncijfers waar hij bij hoort (tabel §5.1 → kerncijfer), noem hem in de
      bevindingen ("CTR 2,4%, boven de middelste helft van 32 actiecampagnes: 1,3–2,1%") en laat hem
      meewegen in `oordeel`.
@@ -464,7 +433,7 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
   kaartjes op de samenvatting (CTR, kosten per klik, kosten per sessie, betrokken sessies, leads per
   100 sessies) hun benchmark ook tonen.
 - **Optioneel**: onder Beheer een pagina **Benchmarks**: per bedrijf de tabel uit
-  `marketing_analyse_benchmarks_actueel` (bedrijf kiezen, soort kiezen, per bron de metrics met
+  `marketing_analyse_benchmarks` (bedrijf kiezen, soort kiezen, per bron de metrics met
   mediaan, middelste helft, gemiddelde en n), met de datum van de run. Zo kan het team de
   benchmarks ook los van een analyse inzien.
 
@@ -475,8 +444,8 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
 | # | Vraag | Advies |
 |---|---|---|
 | 1 | Clusters als tussenstap in de terugval (Porsche en Bentley / VDU / VELOO en Instra)? | Ja; anders hebben Bentley, PCM en VELOO bijna nooit een eigen benchmark |
-| 2 | De campagne zelf uit de vergelijking laten? | Ja (via de leesfunctie, kost niets extra) |
-| 3 | Historie aanvullen: geheim als network secret zodat de skill het zelf kan (A), of eenmalig zelf aanroepen (B)? | A |
+| 2 | Ophalen via een route in het dashboard (A) of in de chat (B)? (§4.1) | A |
+| 3 | Mag de skill de route zelf aanroepen? Daarvoor zet de eigenaar het geheim (`CRON_SECRET`) één keer als beveiligde sleutel op de omgeving; anders een knop "Benchmarks bijwerken" onder Beheer | Ja |
 | 4 | Hoe vaak de skill draaien? | Begin van elke maand; de analyse waarschuwt na 45 dagen |
 | 5 | Vaste 12 maanden (dec 2025 – nov 2026) of 12 maanden vóór de start van elke campagne? | Vast, per run; dat is wat de skill eenmalig kan klaarzetten |
 | 6 | After sales en verhuur als eigen soort, of bij actie? | Eigen soort; ze gedragen zich anders (CPM € 2,20 bij after sales tegen € 5,36 bij acties) |
@@ -489,16 +458,16 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
 | Fase | Wat | Waar | Klaar als |
 |---|---|---|---|
 | 0 | Keuzes §8 | eigenaar | beantwoord |
-| 1 | Sync uitbreiden: GA4 betrokkenheidstijd en lead-events per landingspagina; campagnebereik | `lib/windsor/sync.ts`, migratie | nachtelijke run vult de nieuwe kolommen |
-| 2 | Historie aanvullen tot 1 dec 2025 | `/api/windsor-sync?van=…&tot=…` per deel | elke sync-tabel begint op of vóór 1 dec 2025 |
-| 3 | Migratie 0068: soort- en bedrijfsfunctie, drie tabellen, view, reken- en leesfunctie | `supabase/migrations/0068_marketing_analyse_benchmarks.sql` | proefrun geeft dezelfde orde van grootte als §3.4 |
+| 1 | Indeling (bedrijf, soort) en metriccatalogus in TypeScript, met tests | `lib/benchmarks/indeling.ts`, `metrics.ts`, `rekenen.ts` | tests op de namen uit §3.2 en een handgerekend datasetje |
+| 2 | Migratie 0068: `marketing_analyse_benchmarks` en `…_benchmark_runs` | `supabase/migrations/0068_marketing_analyse_benchmarks.sql` | tabellen staan, alleen-lezen voor gebruikers |
+| 3 | Route `/api/benchmarks/bijwerken?deel=advertenties\|website\|organisch` (Windsor → benchmarks, niets anders opslaan) | `app/api/benchmarks/bijwerken/route.ts`, `lib/benchmarks/ophalen.ts` | proefrun geeft dezelfde orde van grootte als §3.4 |
 | 4 | Skill `benchmark-cijfers-ophalen` | `.claude/skills/benchmark-cijfers-ophalen/SKILL.md` | eerste echte run, verslag in de chat |
 | 5 | Marketing analyse terug op benchmarks (skill, prompt, semantic layer 24) | skill, `standaardPrompt.ts`, database | één nieuwe versie van een lopende analyse (bijv. Audi A2) met benchmarks |
 | 6 | Dashboard: `BENCHMARK_VOOR` nalopen; optioneel pagina Benchmarks | `components/marketingAnalyse/` | kaartjes tonen hun benchmark |
 | 7 | Documentatie: `campagne-analyse-tool.md` §20 bijwerken, `CLAUDE.md` | | |
 
-Tests: de soortfunctie met de campagnenamen uit §3.2 (inclusief valkuilen: "Werkplaatscampagne",
-"4. Vacatures - Branding video's", "T | Branding VDU"); de rekenfunctie met een klein vast datasetje
+Tests: de indeling met de campagnenamen uit §3.2 (inclusief valkuilen: "Werkplaatscampagne",
+"4. Vacatures - Branding video's", "T | Branding VDU"); het rekenwerk met een klein vast datasetje
 (mediaan en kwartielen met de hand nagerekend); `leesBenchmark` blijft gelden.
 
 ---
