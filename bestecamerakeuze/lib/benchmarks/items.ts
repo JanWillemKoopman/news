@@ -39,7 +39,7 @@ const VELDEN: Partial<Record<Veld, string[]>> = {
   uitgaven: ["spend", "cost", "uitgaven"],
   vertoningen: ["impressions", "post_impressions", "media_views", "share_impression_count", "vertoningen"],
   bereik: ["reach", "post_impressions_unique", "media_reach", "bereik"],
-  klikken: ["clicks", "post_clicks", "share_click_count", "klikken"],
+  klikken: ["clicks", "post_clicks", "share_click_count", "share_clicks_count", "klikken"],
   linkklikken: ["actions_link_click", "link_clicks", "inline_link_clicks", "linkklikken"],
   paginaweergaven: ["actions_landing_page_view", "landing_page_views", "paginaweergaven"],
   interacties: [
@@ -135,7 +135,7 @@ export function naarItems(bron: Bron, rijen: WindsorRij[]): ItemsUitkomst {
       naam = tekst(r, "post_message_oneline", "media_caption", "share_text", "tekst", "message");
       soort = soortVanPost(naam);
       subtype = postSubtype(tekst(r, "media_product_type", "type", "share_post_type", "post_type", "media_type"));
-      const d = tekst(r, "post_created_time", "timestamp", "created_time", "datum");
+      const d = tekst(r, "post_created_time", "timestamp", "created_time", "share_created_time", "datum");
       datum = d ? d.slice(0, 10) : undefined;
       betaald = (getal(r.post_impressions_paid) ?? 0) > 0;
     } else {

@@ -43,9 +43,9 @@ accountfilter); onbekende accounts slaat het script over en meldt ze.
 | `google_ads` | `google_ads` | `account_id, account_name, campaign_id, campaign, campaign_type, spend, impressions, clicks, conversions` |
 | `linkedin_ads` | `linkedin` | `account_id, account_name, campaign_id, campaign, spend, impressions, clicks, total_engagements, oneclickleads` (geen bereik: LinkedIn geeft dat alleen tot 92 dagen) |
 | `ga4` | `googleanalytics4` | opvraging 1 per property: `account_id, account_name, landing_page, sessions, engaged_sessions, user_engagement_duration, screen_page_views, conversions`; opvraging 2 per property: `account_id, account_name, landing_page, event_name, event_count` met filter `event_name` begint met `generate_lead` |
-| `facebook` | `facebook_organic` | `account_id, account_name, page_id, post_id, post_created_time, post_message_oneline, type, post_impressions, post_impressions_unique, post_impressions_paid, post_engagements` |
+| `facebook` | `facebook_organic` | `account_id, account_name, page_id, post_id, post_created_time, post_message_oneline, type, post_impressions, post_impressions_unique, post_impressions_paid, post_engagements` — **per paginagroep** (Porsche samen, VELOO met Instra en Audi Sport, Van den Udenhout per half jaar); 12 maanden voor alle pagina's tegelijk loopt na 60 s vast |
 | `instagram` | `instagram` | `account_id, account_name, username, media_id, timestamp, media_product_type, media_caption, media_views, media_reach, media_engagement` — **per account per kwartaal** (12 maanden in één keer loopt vast) |
-| `linkedin_organisch` | `linkedin_organic` | `account_id, account_name, organization_name, post_id, share_text, share_post_type, share_impression_count, share_total_engagements` (en `share_click_count` als Windsor hem accepteert) |
+| `linkedin_organisch` | `linkedin_organic` | `account_id, account_name, organization_name, post_id, share_text, share_post_type, share_created_time, share_impression_count, share_total_engagements, share_clicks_count` (`share_created_time` is nodig voor de datum, het veld heet `share_clicks_count` en niet `share_click_count`) |
 
 GA4: alleen de properties van de bedrijven (semantic layer, blok Algemeen): udenhout.nl (255949462),
 porschecentrumbrabant.nl (306403800), porschecentrummaastricht.nl (306394313), pgz.nl (405407306), Bentley

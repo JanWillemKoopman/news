@@ -35,6 +35,15 @@ test("naarItems: posts met subtype, datum en betaald", () => {
   assert.equal(items[0].soort, "werving");
 });
 
+test("naarItems: LinkedIn-posts lezen share_created_time en share_clicks_count", () => {
+  const { items } = naarItems("linkedin_organisch", [
+    { account_name: "VELOO", post_id: "l1", share_created_time: "2026-03-02 09:00:00", share_text: "Nieuwe e-bikes", share_impression_count: 500, share_total_engagements: 20, share_clicks_count: 12 },
+  ]);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].datum, "2026-03-02");
+  assert.equal(items[0].v.klikken, 12);
+});
+
 test("lead-events: autoleads zonder vacature, nieuwsbrief en 'op de hoogte'", () => {
   assert.equal(isAutoleadEvent("generate_lead_offerte"), true);
   assert.equal(isAutoleadEvent("generate_lead_vacature"), false);
