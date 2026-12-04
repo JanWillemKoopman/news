@@ -41,11 +41,11 @@ export function ConclusieBlok({ meta, titel, samenvatting }: { meta: string; tit
       <h1 className="mt-3 font-sans-w7 text-[34px] font-bold leading-tight" style={{ color: "var(--color-on-primary)" }}>
         {titel}
       </h1>
-      {samenvatting.kop && <p className="mt-4 max-w-[75ch] font-sans-w7 text-lg font-bold leading-snug text-on-primary">{samenvatting.kop}</p>}
+      {samenvatting.kop && <p className="mt-4 font-sans-w7 text-lg font-bold leading-snug text-on-primary">{samenvatting.kop}</p>}
       {samenvatting.onderdelen ? (
         // Vanaf 2 december 2026: vaste regels, elk met een eigen kop, in een vaste volgorde. Benchmark (sinds
         // 4 december 2026) ontbreekt bij oudere analyses en valt dan weg.
-        <dl className="mt-4 grid max-w-[100ch] grid-cols-[180px_1fr] gap-x-6 gap-y-2 text-sm leading-relaxed">
+        <dl className="mt-4 grid grid-cols-[180px_1fr] gap-x-6 gap-y-2 text-sm leading-relaxed">
           {SAMENVATTING_ONDERDELEN.filter(({ sleutel }) => samenvatting.onderdelen![sleutel]).map(({ sleutel, naam }) => (
             <div key={sleutel} className="contents">
               <dt className="font-semibold text-on-primary/70">{naam}</dt>
