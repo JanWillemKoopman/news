@@ -18,7 +18,14 @@
       "Bash(git status:*)",
       "Bash(git log:*)",
       "Bash(git fetch:*)",
-      "Bash(git merge:*)"
+      "Bash(git merge:*)",
+      "Agent",
+      "Bash(cd:*)",
+      "Bash(python3:*)",
+      "Bash(jq:*)",
+      "Bash(grep:*)",
+      "Bash(sed:*)",
+      "Bash(cp:*)"
     ],
     "deny": [
       "mcp__Windsor_ai__execute_action",
