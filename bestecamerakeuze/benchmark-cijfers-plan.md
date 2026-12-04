@@ -2,7 +2,8 @@
 
 Verzoek van de eigenaar, 3 december 2026. Status: **plan, nog niet gebouwd**. Bijgewerkt 3 december 2026: alleen de benchmarkcijfers worden
 opgeslagen, geen ruwe data (§4). Bijgewerkt 4 december 2026: benchmarks bij hover op zo veel mogelijk
-plekken in het dashboard (§7).
+plekken in het dashboard (§7). Besloten 4 december 2026: het dashboard leest de tabel zelf, oordeel alleen
+in de hover, geen benchmark voor advertenties en advertentiegroepen en (nog) geen kosten per GA4-lead (§8).
 
 > Voor de analyse van de campagnes en de visualisatie in het rapport. Sinds 2 december worden geen
 > benchmarkcijfers meer opgehaald, omdat dat bij elke analyse te veel tokens kostte. Ik wil een skill
@@ -508,7 +509,7 @@ Zo werkt het:
   Het dashboard zoekt de cijfers zelf op. De analyse leest de tabel wel nog voor haar eigen oordeel en
   tekst (§6). Dit maakt het resultaat kleiner en scheelt dus tokens. Oudere analyses met een eigen
   `benchmark` houden die; een meegeschreven benchmark gaat voor.
-- **Geen kleur in tabelcellen.** Het oordeel staat in de hover, net als nu bij de scorekaartjes. Dat het
+- **Geen kleur en geen oordeelwoord in tabelcellen** (besluit 4 december 2026). Het oordeel staat alleen in de hover, net als nu bij de scorekaartjes. Dat het
   er is, zie je aan het stippellijntje onder de cel (`HoverKaart`, al zo in het overzicht AI analyses).
 
 ### 7.3 Regels zodat een vergelijking eerlijk is
@@ -602,7 +603,7 @@ fase 2. Elke nieuwe analyse heeft ze vanzelf, zonder dat de analyse benchmarkget
 | Wat | Benchmark? | Fase |
 |---|---|---|
 | Tabel Campagnes: CTR, kosten per klik, CPM, kosten per lead (Meta-leads) | **Ja**: bedrijf uit het account, soort uit de naam. De grootste winst: elke Meta- en LinkedIn-campagne | 1 |
-| Tabel Advertenties | Keuze: vergelijken met de benchmark van campagnes van die soort, met die zin in de hover (§8) | 2 |
+| Tabel Advertenties | Nee, nu niet (besluit 4 dec 2026, §8) | – |
 | Platform, Plaatsing | Nee (mix) | – |
 | Kerncijferstrip | Alleen als het filter op één campagne staat; anders zegt de hover waarom niet | 2 |
 
@@ -611,7 +612,7 @@ fase 2. Elke nieuwe analyse heeft ze vanzelf, zonder dat de analyse benchmarkget
 | Wat | Benchmark? | Fase |
 |---|---|---|
 | Tabel Campagnes: CTR, kosten per klik, CPM per campagnetype; kosten per conversie alleen bij Search en always-on | Ja | 1 |
-| Advertentiegroepen | Zie Advertenties | 2 |
+| Advertentiegroepen | Nee, nu niet (besluit 4 dec 2026, §8) | – |
 | Campagnetypes | Nee (mengt soorten) | – |
 | Kerncijferstrip | Zie Social ads | 2 |
 
@@ -637,7 +638,7 @@ vergelijkingsgroep.
 
 | Wat | Benchmark? |
 |---|---|
-| Online leads, kosten per lead per campagne | Nee: andere leaddefinitie (alle GA4-lead-events, ook werkplaatsplanner en vacatures). Kan pas met een eigen metric "kosten per GA4-lead" (§8) |
+| Online leads, kosten per lead per campagne | Nee: andere leaddefinitie (alle GA4-lead-events, ook werkplaatsplanner en vacatures). Een eigen metric "kosten per GA4-lead" komt later, nu niet (besluit 4 dec 2026, §8) |
 | Syntec leads, Selligent database | Nee (aantallen) |
 | KPI's Google Analytics, Syntec, social media, CRM | Nee: daar is het target de maatstaf |
 
@@ -651,7 +652,7 @@ een verhouding (CTR per week) kan later. Dat is geen hover en valt buiten deze v
 | Kerncijfers op de stappen (14 analyses) | 64 | ± 120 | ± 146 (alle verhoudingen) |
 | Kaartjes samenvatting | alleen als de analyse een benchmark schreef | CTR, CPC, CPM bij elke analyse | + kosten per bezoeker, kosten per lead |
 | Overzicht AI analyses | 0 | CTR, CPC, CPM, frequentie, leads per 100 sessies | + kosten per bezoeker, kosten per lead |
-| Social ads, Google Ads: tabel Campagnes | 0 | elke campagne (Meta 141, Google ± 70 in 12 maanden) × 3–4 cijfers | + advertenties, strip |
+| Social ads, Google Ads: tabel Campagnes | 0 | elke campagne (Meta 141, Google ± 70 in 12 maanden) × 3–4 cijfers | + strip met filter op één campagne |
 | Social organisch: Posts | alleen "vs dit account" | elke post × 3 cijfers | |
 | Website: Landingspagina's | 0 | campagnepagina's (udenhout.nl 67 boven de drempel) | + campagnes |
 | Flexibele tabel, HRM | 0 | – | cellen en kolomkoppen |
@@ -699,10 +700,10 @@ een verhouding (CTR per week) kan later. Dat is geen hover en valt buiten deze v
 | 5 | Vaste 12 maanden (dec 2025 – nov 2026) of 12 maanden vóór de start van elke campagne? | Vast, per run; dat is wat de skill eenmalig kan klaarzetten |
 | 6 | After sales en verhuur als eigen soort, of bij actie? | Eigen soort; ze gedragen zich anders (CPM € 2,20 bij after sales tegen € 5,36 bij acties) |
 | 7 | Welke pagina's zijn campagnepagina's op de andere sites (porschecentrumbrabant.nl, pgz.nl, veloo.nl …)? | De skill stelt een lijst voor uit de data; de eigenaar bevestigt hem één keer |
-| 8 | Leest het dashboard de benchmarktabel zelf (hover overal waar bedrijf, soort en metric bekend zijn), of alleen via wat de analyse meeschrijft? (§7.2) | Zelf lezen; anders blijft het bij de resultatenpagina's |
-| 9 | Advertenties en advertentiegroepen vergelijken met de benchmark van campagnes van die soort? | Niet in fase 1; een advertentie is geen campagne |
-| 10 | Een eigen benchmark "kosten per GA4-lead" per soort, voor Online leads en het overzicht? | Later; eerst kijken hoe de rest gebruikt wordt |
-| 11 | Oordeel alleen in de hover, of ook een woordje onder elke tabelcel? | Alleen in de hover (stippellijntje onder de cel); de tabellen blijven rustig |
+| 8 | Leest het dashboard de benchmarktabel zelf (hover overal waar bedrijf, soort en metric bekend zijn), of alleen via wat de analyse meeschrijft? (§7.2) | **Besloten 4 dec 2026: ja**, het dashboard leest de tabel zelf |
+| 9 | Advertenties en advertentiegroepen vergelijken met de benchmark van campagnes van die soort? | **Besloten 4 dec 2026: nee, nu niet** |
+| 10 | Een eigen benchmark "kosten per GA4-lead" per soort, voor Online leads en het overzicht? | **Besloten 4 dec 2026: later, nu niet** |
+| 11 | Oordeel alleen in de hover, of ook een woordje onder elke tabelcel? | **Besloten 4 dec 2026: alleen in de hover** (stippellijntje onder de cel) |
 
 ---
 
