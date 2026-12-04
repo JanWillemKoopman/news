@@ -449,6 +449,9 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     Belangrijkste actie, Budget, Wat goed ging; `SAMENVATTING_ONDERDELEN` in `types.ts`). Het navy conclusieblok toont ze
     als regels met een kop (`ConclusieBlok`); oudere analyses en rapportages houden `regels`. Ontbreken de `regels`, dan
     maakt `leesSamenvatting` (rekenen.ts) ze uit de onderdelen, zodat mail en dossier ze ook hebben.
+    **Zesde regel Benchmark** (4 december 2026, op verzoek): `onderdelen.benchmark`, tussen Doel en Grootste knelpunt:
+    hoe presteert de campagne tegen de benchmarkcijfers. Optioneel in `leesOnderdelen`, zodat oudere analyses hun vijf
+    regels houden; het conclusieblok slaat een lege regel over. Prompt en skill vragen hem altijd.
   - **Gebeurtenissen op de samenvatting**: de grafiek "Verloop per week" krijgt per week met gebeurtenissen een
     genummerde stippellijn aan het begin van de week, de gebeurtenissen in de tooltip en een genummerde lijst onder de
     grafiek (`GebeurtenisLijst`, `gebeurtenissenPerWeek` in `lib/marketingAnalyse/gebeurtenissen.ts`, getest).

@@ -177,13 +177,13 @@ test("labels voor versie en looptijd", () => {
 
 test("een onvolledig resultaat laat de weergave niet vastlopen", () => {
   const r = normaliseerResultaat({
-    samenvatting: { kop: "Goed op weg", regels: ["1", "2", "3", "4", "5", "6"] },
+    samenvatting: { kop: "Goed op weg", regels: ["1", "2", "3", "4", "5", "6", "7"] },
     secties: [
       { stap: 3, titel: "Leads" },
       { stap: 1, titel: "Bereik" },
     ],
   });
-  assert.equal(r.samenvatting.regels.length, 5);
+  assert.equal(r.samenvatting.regels.length, 6);
   assert.deepEqual(r.funnel, []);
   assert.deepEqual(r.correcties, []);
   assert.deepEqual(r.semantiekVoorstellen, []);

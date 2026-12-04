@@ -35,7 +35,10 @@ export function leesGebeurtenissen(ruw: unknown): Gebeurtenis[] {
   return uit.sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, MAX_GEBEURTENISSEN);
 }
 
-/** De vijf vaste regels van de samenvatting; alleen als ze er alle vijf (als tekst) zijn. */
+/**
+ * De vaste regels van de samenvatting; alleen als de vijf verplichte er (als tekst) zijn. `benchmark` (sinds
+ * 4 december 2026) is optioneel, zodat oudere analyses hun vijf regels houden.
+ */
 export function leesOnderdelen(ruw: unknown): SamenvattingOnderdelen | null {
   if (!ruw || typeof ruw !== "object") return null;
   const r = ruw as Record<string, unknown>;
@@ -44,7 +47,8 @@ export function leesOnderdelen(ruw: unknown): SamenvattingOnderdelen | null {
   const actie = tekst(r.actie);
   const budget = tekst(r.budget);
   const goed = tekst(r.goed);
-  return doel && knelpunt && actie && budget && goed ? { doel, knelpunt, actie, budget, goed } : null;
+  const benchmark = tekst(r.benchmark);
+  return doel && knelpunt && actie && budget && goed ? { doel, ...(benchmark ? { benchmark } : {}), knelpunt, actie, budget, goed } : null;
 }
 
 /** De adviestabellen van een stap: met titel, kolommen en minstens één rij; cellen als tekst, getal of leeg. */

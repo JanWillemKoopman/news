@@ -490,10 +490,15 @@ export interface AdviesTabel {
   totaal?: (string | number | null)[];
 }
 
-/** De vijf vaste regels van de samenvatting van een Campagne analyse (vanaf 2 december 2026), in deze volgorde. */
+/**
+ * De vaste regels van de samenvatting van een Campagne analyse (vanaf 2 december 2026), in deze volgorde. Sinds
+ * 4 december 2026 staat er een zesde regel `benchmark` onder Doel; oudere analyses hebben hem niet en tonen er vijf.
+ */
 export interface SamenvattingOnderdelen {
   /** Doelstatus met prognose tot de einddatum (bij een eindevaluatie: de uitkomst tegen het doel). */
   doel: string;
+  /** Hoe de campagne presteert tegen de benchmarkcijfers (soortgelijke campagnes van hetzelfde bedrijf, 12 maanden). */
+  benchmark?: string;
   /** Het grootste knelpunt in de funnel, met het cijfer. */
   knelpunt: string;
   /** De belangrijkste actie (bij een eindevaluatie: de belangrijkste les). */
@@ -506,6 +511,7 @@ export interface SamenvattingOnderdelen {
 
 export const SAMENVATTING_ONDERDELEN: { sleutel: keyof SamenvattingOnderdelen; naam: string }[] = [
   { sleutel: "doel", naam: "Doel" },
+  { sleutel: "benchmark", naam: "Benchmark" },
   { sleutel: "knelpunt", naam: "Grootste knelpunt" },
   { sleutel: "actie", naam: "Belangrijkste actie" },
   { sleutel: "budget", naam: "Budget" },
