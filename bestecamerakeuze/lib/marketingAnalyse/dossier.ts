@@ -86,7 +86,7 @@ function kerncijferTekst(k: Kerncijfer): string {
   const waarde = formatWaarde(k.waarde, k.eenheid);
   const b = k.benchmark;
   const maat = b
-    ? ` (eigen historie: mediaan ${formatWaarde(b.mediaan, k.eenheid)}, middelste helft ${formatWaarde(b.p25, k.eenheid)}–${formatWaarde(b.p75, k.eenheid)}, ${b.aantal} vergeleken)`
+    ? ` (benchmark: mediaan ${formatWaarde(b.mediaan, k.eenheid)}, middelste helft ${formatWaarde(b.p25, k.eenheid)}–${formatWaarde(b.p75, k.eenheid)}, ${b.aantal} vergeleken)`
     : "";
   return `${regel(k.label)}: ${waarde}${maat}`;
 }
