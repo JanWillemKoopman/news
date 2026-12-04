@@ -992,6 +992,7 @@ export const SEMANTIEK_BLOKKEN = [
   { sleutel: "data_leads", naam: "Data leads (Syntec)" },
   { sleutel: "data_orders", naam: "Syntec orders" },
   { sleutel: "kanaalkosten", naam: "Extra kanaalkosten" },
+  { sleutel: "benchmarks", naam: "Benchmarks" },
   { sleutel: "werving", naam: "Werving (HRM campagne)" },
   { sleutel: "maandrapport", naam: "Maandrapport Jana" },
   { sleutel: "verdieping", naam: "Verdieping (ChatGPT en Claude)" },

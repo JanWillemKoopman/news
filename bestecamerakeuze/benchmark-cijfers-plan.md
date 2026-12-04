@@ -752,6 +752,11 @@ een verhouding (CTR per week) kan later. Dat is geen hover en valt buiten deze v
 | 6b | Fase 2 van §7.4: kosten per sessie, kosten per lead (Meta), strip met filter, flexibele tabel, HRM, nieuwe metrics; optioneel pagina Benchmarks | idem | |
 | 7 | Documentatie: `campagne-analyse-tool.md` §20 bijwerken, `CLAUDE.md` | | |
 
+**Stand 4 december 2026**: fase 1–4, 5 en 6a en 7 zijn gebouwd en gepusht (migraties 0068 en 0069 staan in de
+database; semantic layer versie 24). Wat nog open is: de eerste echte run van de skill (de tabel is nog leeg, dus
+de hovers tonen nog niets), de bevestiging van de campagnepagina's bij de eerste GA4-run, een nieuwe versie van een
+lopende analyse met benchmarks als controle, en fase 6b.
+
 Tests: de indeling met de campagnenamen uit §3.2 (inclusief valkuilen: "Werkplaatscampagne",
 "4. Vacatures - Branding video's", "T | Branding VDU"); het rekenwerk met een klein vast datasetje
 (mediaan en kwartielen met de hand nagerekend); `leesBenchmark` blijft gelden.

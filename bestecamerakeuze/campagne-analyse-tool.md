@@ -565,6 +565,13 @@ organische posts beter of slechter bereik en engagement halen dan soortgelijke p
   skill; de standaard-hoofdprompt vraagt de benchmark mee te wegen in het oordeel.
 - Oude versies hebben geen benchmark en blijven er hetzelfde uitzien. De volgende analyse van een
   campagne vult ze.
+- **Sinds 4 december 2026 uit een vaste tabel** (`benchmark-cijfers-plan.md`): de skill
+  `benchmark-cijfers-ophalen` rekent in een chat 12 volle maanden van alle bedrijven uit naar
+  `dataloket.marketing_analyse_benchmarks` (per bedrijf × bron × soort × subtype × metric; alleen
+  Porsche Brabant en Maastricht ook samen). De analyse haalt geen historie meer op: hij zet
+  `soort` op het resultaat en `metric` op de kerncijfers, en het dashboard zoekt de benchmark zelf
+  op. De cijfers staan er vanaf 1 vergelijkbare (met het aantal), het oordeel pas vanaf 5, en
+  alleen in de hover. Semantic layer versie 24 (migratie 0069), blok Benchmarks.
 
 ## 21. De stappen van de funnel, formaat 3 (verzoek van de eigenaar, 25 november 2026)
 
