@@ -1,7 +1,8 @@
 # Plan: benchmarkcijfers apart ophalen (skill "benchmark cijfers ophalen")
 
 Verzoek van de eigenaar, 3 december 2026. Status: **plan, nog niet gebouwd**. Bijgewerkt 3 december 2026: alleen de benchmarkcijfers worden
-opgeslagen, geen ruwe data (§4).
+opgeslagen, geen ruwe data (§4). Bijgewerkt 4 december 2026: benchmarks bij hover op zo veel mogelijk
+plekken in het dashboard (§7).
 
 > Voor de analyse van de campagnes en de visualisatie in het rapport. Sinds 2 december worden geen
 > benchmarkcijfers meer opgehaald, omdat dat bij elke analyse te veel tokens kostte. Ik wil een skill
@@ -21,7 +22,7 @@ opgeslagen, geen ruwe data (§4).
 | Wat kost een analyse eraan? | Tientallen Windsor-opvragingen en tienduizenden tokens | **Eén SQL-aanroep** van een paar kB |
 | Vergelijkingsgroep | Zelfde accounts, 12 maanden vóór de start | Zelfde bedrijf én zelfde soort campagne, vaste 12 maanden (de campagne zelf kan erin zitten, §4.5) |
 | Wat wordt er opgeslagen? | – | **Alleen de benchmarkcijfers** (± 300–600 regels); geen ruwe data |
-| Weergave in het dashboard | `kerncijfer.benchmark` (label + balk) | Ongewijzigd: het dashboard kan dit al (`BenchmarkRegel`, `leesBenchmark`) |
+| Weergave in het dashboard | Alleen op de resultatenpagina's, als de analyse een benchmark meeschreef (17% van de kerncijfers) | Het dashboard leest de tabel zelf: hover met benchmark op de resultatenpagina's, in het overzicht AI analyses en in de tabellen van Social ads, Google Ads, Social organisch en Website (§7) |
 
 De drie belangrijkste uitkomsten van het onderzoek:
 
@@ -33,9 +34,12 @@ De drie belangrijkste uitkomsten van het onderzoek:
    dashboard haalt de 12 maanden bij Windsor op campagne-, post- en paginaniveau op (Meta: 141 regels,
    geen dagcijfers), rekent de benchmarks uit en bewaart alleen die. De Windsor-sleutel staat al in het
    dashboard, dus er gaat geen data door de chat en er wordt niets aangevuld of extra opgeslagen.
-3. **Het dashboard hoeft (bijna) niet te veranderen.** Het veld `benchmark` op een kerncijfer, het
-   oordeel Beter/Gemiddeld/Slechter, de balk met middelste helft en de grens van minstens 5 items
-   bestaan sinds 25 november 2026 en werken nog.
+3. **Het dashboard kan de benchmarks zelf opzoeken** (§7). Het oordeel Beter/Gemiddeld/Slechter, de
+   balk met middelste helft en de grens van minstens 5 items bestaan sinds 25 november 2026. Als het
+   dashboard de tabel zelf leest (bedrijf uit het account, soort uit de campagnenaam), komt de hover
+   ook buiten de analyse: op de Kanalen-pagina's per campagne, post en campagnepagina. Voorwaarde: de
+   definitie is precies gelijk (Kanalen rekent CTR op alle klikken, de analyse op linkklikken) en een
+   regel mengt geen soorten.
 
 ---
 
@@ -370,6 +374,11 @@ nodig voor de andere sites, §8).
 **Bewust geen benchmark**: uitgaven tegen budget en tempo, absolute aantallen (sessies, leads,
 vertoningen van een hele campagne), Syntec-leads en -orders, Google-conversies buiten Search.
 
+**Erbij voor de hover in het dashboard** (§7.3 en §7.6): `ctr_alle` en `cpc_alle` (de Kanalen-pagina's
+rekenen met alle klikken), `interacties_per_vertoning` (Social organisch deelt op vertoningen) en
+`weergaven_per_sessie`; in fase 2 `aandeel_mobiel` (context), `scroll_per_100`, `video_per_100`,
+`klik_contact_per_100` en eventueel `key_events_per_100`.
+
 ### 5.2 Statistiek
 
 - **Mediaan en middelste helft (p25–p75)** voor het oordeel; dat is wat het dashboard toont.
@@ -418,6 +427,9 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
    - Geen benchmark (geen run, te oud, < 5 items): zeg het in `datakwaliteit`. Is de laatste run ouder
      dan 45 dagen, meld dat ook, met de tip om "benchmark cijfers ophalen" te draaien.
    - Zet in `bronnen`: "Benchmarks: run van <datum>, periode <van–tot>".
+   - Zet bij elk kerncijfer dat een verhouding is een `metric` (id uit `lib/benchmarks/metrics.ts`),
+     bij een metric in de dataset een `benchmark` (metric-id), en bij het resultaat de `soort`. Dan zoekt
+     het dashboard de benchmark zelf op (§7.2) en hoeven de getallen niet in het resultaat.
 2. **Standaard-hoofdprompt** (`standaardPrompt.ts` en de opgeslagen prompt in
    `marketing_analyse_prompts`): "Hoe goed is goed" terug naar een benchmark, nu uit de tabel.
 3. **Semantic layer** versie 24: het blok "Benchmark: welke pagina's zijn campagnepagina's" weer
@@ -426,16 +438,253 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
 4. **HRM campagne en rapportages**: HRM mag de werving-benchmarks gebruiken (kosten per lead, CTR,
    sollicitaties per 100 sessies); de maandrapporten blijven zonder benchmarks (besluit eigenaar).
 
-## 7. Aanpassingen aan het dashboard (klein)
+## 7. Benchmarks bij hover in het hele dashboard (onderzoek 4 december 2026)
 
-- **Niets nodig voor de weergave**: `benchmark` op een kerncijfer werkt al.
-- `BENCHMARK_VOOR` in `CampagneSamenvatting.tsx` controleren tegen de nieuwe labels, zodat de
-  kaartjes op de samenvatting (CTR, kosten per klik, kosten per sessie, betrokken sessies, leads per
-  100 sessies) hun benchmark ook tonen.
-- **Optioneel**: onder Beheer een pagina **Benchmarks**: per bedrijf de tabel uit
-  `marketing_analyse_benchmarks` (bedrijf kiezen, soort kiezen, per bron de metrics met
-  mediaan, middelste helft, gemiddelde en n), met de datum van de run. Zo kan het team de
-  benchmarks ook los van een analyse inzien.
+Vraag van de eigenaar (4 december 2026): zo veel mogelijk statistieken in het dashboard een benchmark
+geven, zichtbaar met de muis erover.
+
+### 7.1 Hoe het nu is
+
+Er is op twee plekken iets van een benchmark in beeld:
+
+1. **Resultatenpagina's van Marketing analyse**: de kerncijferkaartjes op de stappen (`CijferInfo`,
+   `KerncijferRij`) en de scorekaartjes op de samenvatting (via `BENCHMARK_VOOR`). Dat werkt alleen als de
+   analyse zelf een `benchmark` in het resultaat zette.
+2. **Social organisch, tabel Posts**: onder de interactieratio een verschilregel tegen "dit account". Dat
+   is het gewogen gemiddelde van de posts die op dat moment in beeld zijn, geen historie, en het staat in
+   de cel zelf, niet in een hover.
+
+Verder nergens: niet in het overzicht AI analyses, niet op de Kanalen-pagina's (strip en tabellen), niet
+in de flexibele tabel van een stap, niet op Online leads.
+
+**Telling in de database** (laatste versie van elk van de 14 analyses, 4 december 2026):
+
+| Kerncijfers met een getal | Aantal | Waarvan met benchmark |
+|---|---|---|
+| Verhoudingen (kosten per …, CTR, betrokken %, per 100 sessies, tijd per sessie, frequentie) | 146 | 62 (42%), allemaal uit analyses van vóór het besluit van 2 december |
+| Aantallen en bedragen (sessies, uitgaven, klikken, vertoningen, leads, Syntec) | 241 | 2 |
+| **Totaal** | **387** | **64 (17%)** |
+
+Twee zwakke plekken in de huidige opzet:
+
+- **Labels zijn vrije tekst.** Dezelfde maat heet in de ene analyse "Kosten per klik Meta", in de andere
+  "Kosten per klik", en elders "CTR Meta (linkklikken)", "Klik naar sessie Meta" of "Per 100 sessies".
+  `BENCHMARK_VOOR` zoekt met regex op het label. Dat is broos.
+- **`BENCHMARK_VOOR` bevat ook Sessies en Vertoningen.** Dat zijn aantallen, waarvoor bewust geen
+  benchmark bestaat (§5.1).
+
+### 7.2 Het idee: het dashboard leest de benchmarktabel zelf
+
+Zolang een benchmark alleen in beeld komt als de analyse hem meeschrijft, kom je nooit verder dan de
+resultatenpagina's. Maar de benchmarks staan straks in een eigen tabel, dus het dashboard kan ze zelf
+opzoeken. Dat kan overal waar het dashboard vier dingen weet:
+
+| Wat | Waar het dashboard het vandaan haalt |
+|---|---|
+| **Bedrijf** | account → bedrijf (dezelfde lijst als de semantic layer, `lib/benchmarks/indeling.ts`) |
+| **Bron** | de pagina of het platform: Meta, Google (met campagnetype), LinkedIn, Instagram, Facebook, LinkedIn organisch, GA4 |
+| **Soort** | de campagnenaam of het paginapad, met dezelfde regels als de route (`indeling.ts`, ook in de browser te laden) |
+| **Metric** | statistiek-id van het dashboard → metric-id van de benchmark (één koppeltabel, `lib/benchmarks/koppeling.ts`) |
+
+Zo werkt het:
+
+- **`GET /api/benchmarks`** geeft de hele tabel (± 300–600 regels, ± 50 kB) plus de datum en periode van
+  de run, gecachet tot de volgende run. Een pagina laadt hem één keer (`useBenchmarks()`). Er komt geen
+  Windsor-opvraging aan te pas en het kost geen tokens.
+- **`zoekBenchmark({ bedrijf, bron, soort, subtype, metric })`** in `lib/benchmarks/zoeken.ts` loopt de
+  terugvalvolgorde van §5.3 af (getest). Het geeft een `KerncijferBenchmark` terug: precies wat
+  `benchmarkOordeel`, `benchmarkSchaal` en het hoverkaartje al lezen.
+- **Eén hoverblok `BenchmarkBlok`**, het blok "Waar staat het" uit `CijferInfo.tsx` los gemaakt, in een
+  `HoverKaart`. `data-tip` is niet genoeg: dat is alleen tekst. Het blok toont:
+  - het oordeel (Beter, Gemiddeld of Slechter);
+  - de balk met de middelste helft en de mediaan;
+  - de groep in woorden ("32 actiecampagnes van Van den Udenhout op Meta");
+  - de periode en datum van de run.
+- **De analyse schrijft geen benchmarkgetallen meer in het resultaat.** Ze zet alleen:
+  - bij een kerncijfer een `metric` (id uit de catalogus);
+  - bij een metric in de dataset een `benchmark` (metric-id);
+  - bij de analyse de `soort` (de bedrijven staan al in de briefing).
+
+  Het dashboard zoekt de cijfers zelf op. De analyse leest de tabel wel nog voor haar eigen oordeel en
+  tekst (§6). Dit maakt het resultaat kleiner en scheelt dus tokens. Oudere analyses met een eigen
+  `benchmark` houden die; een meegeschreven benchmark gaat voor.
+- **Geen kleur in tabelcellen.** Het oordeel staat in de hover, net als nu bij de scorekaartjes. Dat het
+  er is, zie je aan het stippellijntje onder de cel (`HoverKaart`, al zo in het overzicht AI analyses).
+
+### 7.3 Regels zodat een vergelijking eerlijk is
+
+1. **Zelfde definitie.** Alleen een benchmark als teller en noemer precies gelijk zijn aan wat er in de
+   cel staat. Bij het onderzoek gevonden:
+   - **Kanalen-pagina's**: CTR en kosten per klik rekenen met *alle* klikken (Ads Manager's "CTR
+     (alle)"). De analyse rekent bij Meta met linkklikken. De catalogus heeft daarom allebei nodig:
+     `ctr_alle` en `cpc_alle` naast `ctr_link` en `cpc_link`.
+   - **Social organisch**: de interactieratio deelt op vertoningen (bereik is daar bewust weg). §5.1 deelt
+     op bereik. Erbij komt `interacties_per_vertoning`.
+   - **Website**: de conversieratio is *alle key events* per sessie; de benchmark `leads_per_100` telt
+     alleen autolead-events. Die twee niet koppelen. Eventueel komt `key_events_per_100` erbij.
+   - **Kosten per lead** betekent overal iets anders: Meta-leads, GA4-leads inclusief werkplaatsplanner
+     en vacatures, of Syntec. Een benchmark kan alleen bij Meta-campagnes met Meta-leads.
+   - Een test controleert elke koppeling: de formule in `lib/windsor/velden.ts` (`afgeleid`) moet gelijk
+     zijn aan die in `lib/benchmarks/metrics.ts`.
+2. **Eén soort.** Een regel die soorten mengt krijgt geen benchmark. Dat geldt voor:
+   - Platform, Plaatsing en Campagnetypes;
+   - Kanalen, Bron / medium en Apparaat;
+   - de kerncijferstrip zonder filter.
+
+   Een gemiddelde over werving en acties zegt niets.
+3. **Zelfde drempel.** Een cel onder de drempel van §5.1 (Meta < € 100 of < 1.000 vertoningen,
+   pagina < 200 sessies, post < 14 dagen oud) krijgt "te weinig data om te vergelijken" in plaats van
+   een oordeel.
+4. **Periode.** De benchmark is per item over de looptijd binnen 12 maanden. Op de Kanalen-pagina's kies
+   je zelf een periode. Een verhouding is daar eerlijk tegen te houden, een aantal per post alleen bij
+   posts (die tonen hun lifetime-cijfers al). Frequentie krijgt nooit een oordeel, alleen de mediaan als
+   context.
+5. **Nooit bij aantallen**: sessies, uitgaven, vertoningen, leads, Syntec, volgers en KPI's.
+
+### 7.4 Inventaris: elke plek met cijfers
+
+"Fase 1" kan zodra de tabel en de route er zijn. "Fase 2" vraagt nog iets extra (koppeling GA4 ↔
+campagne, een keuze, of een nieuwe metric).
+
+**AI analyses (overzicht, `CampagneAnalyse.tsx`, hovers in `hoverKaarten.tsx`)**
+
+| Kolom | Benchmark? | Hoe | Fase |
+|---|---|---|---|
+| CTR, CTR per platform | Ja | In de bestaande hover per platform een benchmarkregel; de kolom per platform zelf ook | 1 |
+| Kosten per klik | Ja | Idem, per platform | 1 |
+| CPM | Ja | Idem, per platform (Google per campagnetype) | 1 |
+| Frequentie | Alleen context | Mediaan van Meta, zonder oordeel | 1 |
+| Kosten per bezoeker | Ja | `kosten_per_sessie`, vraagt de koppeling `utm_campaign` ↔ campagne (§5.1) | 2 |
+| Kosten per lead | Deels | Alleen als de leads uit Meta komen; het totaal mengt kanalen en leaddefinities | 2 |
+| **Nieuw: Leads per 100 sessies** | Ja | Uit `leadsDoel` ÷ `sessies` (staat al in de kerncijfers), via Kolommen, standaard uit | 1 |
+| Uitgaven, Leads, Doel leads, Prognose | Nee | Hebben al een oordeel op de looptijd | – |
+| Vertoningen, Bezoekers, lead-events, Syntec, Modellen | Nee | Aantallen | – |
+
+**Resultatenpagina, samenvatting (10 scorekaartjes, `CampagneSamenvatting.tsx`)**
+
+| Kaartje | Benchmark? | Hoe | Fase |
+|---|---|---|---|
+| CTR, CPC, CPM | Ja | Hover toont elk platform met zijn benchmark; het woord onder het kaartje volgt het platform met de meeste uitgaven | 1 |
+| Kosten per bezoeker | Ja | Zie hierboven | 2 |
+| Kosten per lead | Deels | Alleen als alle leads uit Meta komen | 2 |
+| Sessies, Vertoningen | Nee | Uit `BENCHMARK_VOOR` halen (aantallen) | 1 |
+| Uitgaven, Leads, Doel gehaald | Nee | Oordeel op de looptijd (bestaat) | – |
+
+**Resultatenpagina, stappen (`CampagneStap`, `KerncijferRij`)**
+
+| Wat | Benchmark? | Fase |
+|---|---|---|
+| Alle verhoudingen met een `metric`: CTR Meta (link), kosten per klik, CPM (Meta, Demand Gen, Display), frequentie (context), klik → sessie, betrokken sessies, betrokkenheidstijd per sessie, paginaweergaven per sessie, nog een andere pagina, leads / proefritten per 100 sessies, betrokken sessies e-mail, weergaven per Instagram-post, klikken per Facebook-post | Ja | 1 |
+| Kosten per sessie per platform (23 van de 146 verhoudingen) | Ja | 2 |
+| Aandeel mobiel, scroll / video / telefoon / WhatsApp per 100 sessies | Ja, met nieuwe metrics (§7.6); aandeel mobiel alleen context | 2 |
+| Aantallen (241) | Nee | – |
+
+Bij de huidige 14 analyses gaat het van 64 kerncijfers met benchmark naar orde 120 in fase 1 en ± 146 na
+fase 2. Elke nieuwe analyse heeft ze vanzelf, zonder dat de analyse benchmarkgetallen hoeft te schrijven.
+
+**Resultatenpagina, flexibele tabel (`FlexTabel.tsx`)**
+
+| Wat | Benchmark? | Fase |
+|---|---|---|
+| Cel van een metric met `benchmark`-id, in een regel die één campagne, post of pagina is | Ja | 2 |
+| Kolomkop van zo'n metric: de middelste helft van de groep | Ja | 2 |
+| Regels per platform, week, kanaal of bedrijf | Nee (mix) | – |
+
+**Rapportages**
+
+| Wat | Benchmark? | Fase |
+|---|---|---|
+| HRM campagne: kosten per lead (werving, Meta), CTR, sollicitaties per 100 sessies | Ja, werving-benchmarks | 2 |
+| VDU- en PGZ-maandrapport, E-mail VDU | Nee (besluit eigenaar, §6) | – |
+
+**Kanalen → Social ads (`SocialAdsPaneel`, `StatistiekTabel`, `KerncijferStrip`)**
+
+| Wat | Benchmark? | Fase |
+|---|---|---|
+| Tabel Campagnes: CTR, kosten per klik, CPM, kosten per lead (Meta-leads) | **Ja**: bedrijf uit het account, soort uit de naam. De grootste winst: elke Meta- en LinkedIn-campagne | 1 |
+| Tabel Advertenties | Keuze: vergelijken met de benchmark van campagnes van die soort, met die zin in de hover (§8) | 2 |
+| Platform, Plaatsing | Nee (mix) | – |
+| Kerncijferstrip | Alleen als het filter op één campagne staat; anders zegt de hover waarom niet | 2 |
+
+**Kanalen → Google Ads**
+
+| Wat | Benchmark? | Fase |
+|---|---|---|
+| Tabel Campagnes: CTR, kosten per klik, CPM per campagnetype; kosten per conversie alleen bij Search en always-on | Ja | 1 |
+| Advertentiegroepen | Zie Advertenties | 2 |
+| Campagnetypes | Nee (mengt soorten) | – |
+| Kerncijferstrip | Zie Social ads | 2 |
+
+**Kanalen → Social organisch**
+
+| Wat | Benchmark? | Fase |
+|---|---|---|
+| Tabel Posts: interactieratio (per vertoning), vertoningen per post, klikken per post | **Ja**, per kanaal × posttype × soort. De regel "vs dit account" blijft staan; de hover voegt de 12 maanden toe | 1 |
+| Per account, Per type post, strip | Nee (dat is de basis zelf) | – |
+
+**Kanalen → Social accounts**: nee. Volgers en groei, één account per bedrijf per kanaal: er is geen
+vergelijkingsgroep.
+
+**Kanalen → Website**
+
+| Wat | Benchmark? | Fase |
+|---|---|---|
+| Landingspagina's: betrokken sessies %, betrokkenheidstijd per sessie, weergaven per sessie | Ja, voor campagnepagina's (soort uit het pad) met ≥ 200 sessies | 1 |
+| Campagnes (GA4) | Ja, met een metric per campagne in plaats van per pagina | 2 |
+| Pagina's (per weergave), Kanalen, Websites, Bron / medium, Apparaat, Conversies, Events, strip | Nee | – |
+
+**Tools en KPI's**
+
+| Wat | Benchmark? |
+|---|---|
+| Online leads, kosten per lead per campagne | Nee: andere leaddefinitie (alle GA4-lead-events, ook werkplaatsplanner en vacatures). Kan pas met een eigen metric "kosten per GA4-lead" (§8) |
+| Syntec leads, Selligent database | Nee (aantallen) |
+| KPI's Google Analytics, Syntec, social media, CRM | Nee: daar is het target de maatstaf |
+
+**Grafieken** (verloop per week, Kanalen-grafiek): een band met de middelste helft achter een lijn met
+een verhouding (CTR per week) kan later. Dat is geen hover en valt buiten deze vraag.
+
+### 7.5 Wat het oplevert
+
+| Plek | Nu | Fase 1 | Na fase 2 |
+|---|---|---|---|
+| Kerncijfers op de stappen (14 analyses) | 64 | ± 120 | ± 146 (alle verhoudingen) |
+| Kaartjes samenvatting | alleen als de analyse een benchmark schreef | CTR, CPC, CPM bij elke analyse | + kosten per bezoeker, kosten per lead |
+| Overzicht AI analyses | 0 | CTR, CPC, CPM, frequentie, leads per 100 sessies | + kosten per bezoeker, kosten per lead |
+| Social ads, Google Ads: tabel Campagnes | 0 | elke campagne (Meta 141, Google ± 70 in 12 maanden) × 3–4 cijfers | + advertenties, strip |
+| Social organisch: Posts | alleen "vs dit account" | elke post × 3 cijfers | |
+| Website: Landingspagina's | 0 | campagnepagina's (udenhout.nl 67 boven de drempel) | + campagnes |
+| Flexibele tabel, HRM | 0 | – | cellen en kolomkoppen |
+
+### 7.6 Wat er extra gebouwd moet worden (bovenop §9)
+
+1. **`lib/benchmarks/indeling.ts`** zonder server-imports, zodat de browser hem kan laden (al gepland;
+   nu een eis).
+2. **`lib/benchmarks/zoeken.ts`** (terugvalvolgorde §5.3) en **`koppeling.ts`** (statistiek-id →
+   metric-id per bron), allebei getest. De test op teller en noemer staat in §7.3.
+3. **`GET /api/benchmarks`** en **`useBenchmarks()`**.
+4. **`BenchmarkBlok`**, het blok uit `CijferInfo.tsx` los gemaakt, gebruikt in `CijferInfo`, de
+   hoverkaarten van het overzicht en een nieuwe `HoverKaart` om tabelcellen.
+5. **Inpluggen**:
+   - `StatistiekTabel`: de prop `benchmark` uitbreiden met `{ bron, bedrijfVeld, soortVeld }`;
+   - `hoverKaarten.tsx`;
+   - `CampagneSamenvatting` (`BENCHMARK_VOOR` vervalt);
+   - `CampagneStap` en `KerncijferRij`;
+   - later `FlexTabel` en `RapportageSamenvatting`.
+6. **Types, skill en prompt**:
+   - `Kerncijfer.metric?`, `DataMetric.benchmark?`, `MaResultaat.soort?`;
+   - de skill zet die ids in plaats van benchmarkgetallen;
+   - een lijst met ids in de skill (uit `metrics.ts`).
+7. **Catalogus §5.1 uitbreiden**:
+   - `ctr_alle` en `cpc_alle` (Meta, LinkedIn);
+   - `interacties_per_vertoning` (posts);
+   - `weergaven_per_sessie` (GA4);
+   - fase 2: `aandeel_mobiel` (context), `scroll_per_100`, `video_per_100`, `klik_contact_per_100`
+     (telefoon, WhatsApp, e-mail) en eventueel `key_events_per_100`.
+8. **Optioneel**: onder Beheer een pagina **Benchmarks**. Per bedrijf de tabel uit
+   `marketing_analyse_benchmarks` (bedrijf en soort kiezen, per bron de metrics met mediaan, middelste
+   helft, gemiddelde en n), met de datum van de run. Zo kan het team de benchmarks ook los van een
+   analyse inzien.
 
 ---
 
@@ -450,6 +699,10 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
 | 5 | Vaste 12 maanden (dec 2025 – nov 2026) of 12 maanden vóór de start van elke campagne? | Vast, per run; dat is wat de skill eenmalig kan klaarzetten |
 | 6 | After sales en verhuur als eigen soort, of bij actie? | Eigen soort; ze gedragen zich anders (CPM € 2,20 bij after sales tegen € 5,36 bij acties) |
 | 7 | Welke pagina's zijn campagnepagina's op de andere sites (porschecentrumbrabant.nl, pgz.nl, veloo.nl …)? | De skill stelt een lijst voor uit de data; de eigenaar bevestigt hem één keer |
+| 8 | Leest het dashboard de benchmarktabel zelf (hover overal waar bedrijf, soort en metric bekend zijn), of alleen via wat de analyse meeschrijft? (§7.2) | Zelf lezen; anders blijft het bij de resultatenpagina's |
+| 9 | Advertenties en advertentiegroepen vergelijken met de benchmark van campagnes van die soort? | Niet in fase 1; een advertentie is geen campagne |
+| 10 | Een eigen benchmark "kosten per GA4-lead" per soort, voor Online leads en het overzicht? | Later; eerst kijken hoe de rest gebruikt wordt |
+| 11 | Oordeel alleen in de hover, of ook een woordje onder elke tabelcel? | Alleen in de hover (stippellijntje onder de cel); de tabellen blijven rustig |
 
 ---
 
@@ -463,7 +716,8 @@ Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
 | 3 | Route `/api/benchmarks/bijwerken?deel=advertenties\|website\|organisch` (Windsor → benchmarks, niets anders opslaan) | `app/api/benchmarks/bijwerken/route.ts`, `lib/benchmarks/ophalen.ts` | proefrun geeft dezelfde orde van grootte als §3.4 |
 | 4 | Skill `benchmark-cijfers-ophalen` | `.claude/skills/benchmark-cijfers-ophalen/SKILL.md` | eerste echte run, verslag in de chat |
 | 5 | Marketing analyse terug op benchmarks (skill, prompt, semantic layer 24) | skill, `standaardPrompt.ts`, database | één nieuwe versie van een lopende analyse (bijv. Audi A2) met benchmarks |
-| 6 | Dashboard: `BENCHMARK_VOOR` nalopen; optioneel pagina Benchmarks | `components/marketingAnalyse/` | kaartjes tonen hun benchmark |
+| 6a | Dashboard leest de tabel zelf, fase 1 van §7.4: `GET /api/benchmarks`, `zoeken.ts`, `koppeling.ts`, `BenchmarkBlok`; resultatenpagina's (stappen, samenvatting), overzicht AI analyses, tabellen Campagnes (Social ads, Google Ads), Posts, Landingspagina's | `lib/benchmarks/`, `components/marketingAnalyse/`, `components/campagneAnalyse/`, `components/kanalen/StatistiekTabel.tsx` | hover met benchmark op elke plek uit fase 1; test teller/noemer per koppeling |
+| 6b | Fase 2 van §7.4: kosten per sessie, kosten per lead (Meta), strip met filter, flexibele tabel, HRM, nieuwe metrics; optioneel pagina Benchmarks | idem | |
 | 7 | Documentatie: `campagne-analyse-tool.md` §20 bijwerken, `CLAUDE.md` | | |
 
 Tests: de indeling met de campagnenamen uit §3.2 (inclusief valkuilen: "Werkplaatscampagne",
