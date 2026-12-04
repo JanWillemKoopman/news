@@ -660,6 +660,11 @@ steeds **geen historie** op (geen 12 maanden vóór de start, geen andere campag
 4. **In de tekst**: noem de benchmark in de bevindingen ("CTR 2,4%, boven de middelste helft van 32 actiecampagnes van
    Van den Udenhout op Meta: 1,3–2,1%") en laat hem meewegen in `oordeel`. Onder de 5 items: noem de cijfers met het
    aantal, zonder oordeel ("maar 3 vergelijkbare").
+   **Regel Benchmark in de samenvatting** (`samenvatting.onderdelen.benchmark`, Campagne analyse, sinds 4 december
+   2026, verzoek van de eigenaar): onder Doel, boven Grootste knelpunt. Eén zin in begrijpelijke taal die antwoord geeft
+   op "hoe presteert deze campagne op basis van de benchmarkcijfers?": een oordeel (beter, gelijk of slechter dan
+   gewoonlijk) met de één of twee cijfers die het meest zeggen en het aantal vergelijkbare campagnes. Geen benchmark of
+   minder dan 5 vergelijkbare: zeg dat er nog te weinig te vergelijken is.
 5. **Datakwaliteit en bronnen**: valt de campagne zelf in de periode van de benchmark, zeg dan in `datakwaliteit` dat
    hij in de vergelijking zit. Geen benchmark voor een bron, of de laatste run ouder dan 45 dagen: meld het, met de tip
    om "benchmark cijfers ophalen" te draaien. Zet in `bronnen`: "Benchmarks: run van <datum>, periode <van–tot>".
@@ -695,12 +700,14 @@ een campagne (`tabbladenVoor` in `rekenen.ts`, getest). Zonder `groep` geen kopj
   "samenvatting": {
     "kop": "Eén zin met het oordeel",
     "regels": [],
-    // Campagne analyse, sinds 2 december 2026: altijd deze vijf, elk één zin met het cijfer erbij. Laat
+    // Campagne analyse, sinds 2 december 2026: altijd deze regels (sinds 4 december 2026 zes, met `benchmark`), elk
+    // één zin met het cijfer erbij. Laat
     // `regels` dan leeg: het dashboard maakt ze uit de onderdelen (voor de mail). Rapportages houden `regels`.
     "onderdelen": {
       // Begrijpelijke taal (verzoek van de eigenaar, 2 december 2026): geen CTR, sessies, retargeting, Pmax, "boven
-      // de vouw" of andere vakwoorden in de kop en de vijf regels; zeg wat het betekent. Zie de prompt.
+      // de vouw" of andere vakwoorden in de kop en de regels; zeg wat het betekent. Zie de prompt.
       "doel": "14 van de 40 proefritten binnen, terwijl bijna de helft van de tijd om is; in dit tempo worden het er 31, dus 9 te weinig.",
+      "benchmark": "Iets beter dan gewoonlijk: een proefrit kost € 48, bij onze 22 vorige actiecampagnes meestal € 55–80; er klikken wel minder mensen op de advertentie dan gewoonlijk.",
       "knelpunt": "Op de telefoon vraagt bijna niemand een proefrit aan (6 op de 1.000 bezoekers), op de computer drie keer zoveel.",
       "actie": "Zet de knop Proefrit op de telefoon bovenaan de pagina en maak het formulier korter: 4 vragen in plaats van 9.",
       "budget": "€ 1.961 van de € 3.150 uitgegeven, precies op schema; zet € 15 per dag over van Google naar advertenties op Facebook en Instagram voor mensen die al op onze site waren.",
@@ -951,18 +958,18 @@ vanzelf meekomt), laat `doel` weg en geef `funnel: []` mee.
 ## Stap 5 — Wegschrijven
 Schrijf de JSON eerst naar een bestand in je scratchpad en controleer hem (`node -e` met
 `JSON.parse`): `formaat` is 3; elke sectie heeft `stap`, `titel` en (bij een campagne) een
-geldige `tab` uit de stapsleutels hierboven; elke stap hoogstens één keer; hoogstens vijf `regels` en vijf `bevindingen`;
+geldige `tab` uit de stapsleutels hierboven; elke stap hoogstens één keer; hoogstens zes `regels` en vijf `bevindingen`;
 elke actie en aanbeveling heeft een `prioriteit`; staat er een sectie `orders`, dan heeft die
 een tabel per klantgroep met een totaalregel; bij een campagne staan `leadBron`, `leadsDoel`
 en `leadsDoelSoort` in de kerncijfers en is `leadBron` alleen `"syntec"` als het doel Syntec noemt
 en de analyse uitsluitend over Van den Udenhout gaat; staat `leadsGa4` erin, en staan
 `leadsInternet` en `ordersSyntec` er (met hun soort) precies als Van den Udenhout in de briefing
 staat en merk en model gevuld zijn; tellen de regels van elk blok in `uitsplitsing` precies op tot het kerncijfer waar ze bij horen (anders laat je dat blok weg); bij Van den Udenhout staan `mediakosten` en `kanaalkosten` in de
-kerncijfers en is `kosten` hun som; staat `soort` bovenaan en heeft elk kerncijfer met een benchmark een `metric` (geen `benchmark`-getallen); bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle vijf de regels, heeft
+kerncijfers en is `kosten` hun som; staat `soort` bovenaan en heeft elk kerncijfer met een benchmark een `metric` (geen `benchmark`-getallen); bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle zes de regels (met `benchmark`), heeft
 de sectie `campagnepagina` een adviestabel `pagina` (of de reden in `datakwaliteit` waarom de pagina niet te openen
 was), heeft `advertenties` de adviestabellen `doelgroep`, `beeld` en `tekst` en bij een tussentijdse evaluatie `budget` (met
 een totaal dat binnen het resterende budget blijft), heeft elke gebeurtenis een `soort` en een `toelichting`, staan er
-drie tot zes `ideeen` met titel en toelichting, en staat er in de kop en de vijf regels van de samenvatting geen
+drie tot zes `ideeen` met titel en toelichting, en staat er in de kop en de zes regels van de samenvatting geen
 vakterm (CTR, CPC, CPM, sessies, retargeting, Pmax …).
 
 **Opslaan via het script, niet via `execute_sql`** (besluit van de eigenaar, 2 december 2026, om tokens te

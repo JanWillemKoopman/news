@@ -41,6 +41,13 @@ test("leesOnderdelen: alleen als alle vijf er zijn", () => {
   assert.equal(leesOnderdelen(null), null);
 });
 
+test("leesOnderdelen: benchmark is optioneel en blijft staan als hij er is", () => {
+  const vol = { doel: "Op koers", knelpunt: "Mobiel", actie: "Formulier korter", budget: "60% besteed", goed: "Meta CTR 3%" };
+  assert.equal(leesOnderdelen(vol)?.benchmark, undefined);
+  assert.equal(leesOnderdelen({ ...vol, benchmark: "Beter dan de meeste" })?.benchmark, "Beter dan de meeste");
+  assert.equal(leesOnderdelen({ ...vol, benchmark: " " })?.benchmark, undefined);
+});
+
 test("leesAdviezen: cellen per kolom, lege tabel en onbekende soort", () => {
   const a = leesAdviezen([
     { soort: "pagina", titel: "Verbeterpunten", kolommen: ["Onderdeel", "Advies"], rijen: [["Knop", "Boven de vouw", "teveel"], ["Formulier"]] },

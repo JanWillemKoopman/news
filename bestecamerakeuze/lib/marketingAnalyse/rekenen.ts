@@ -605,8 +605,9 @@ function leesAanbevelingen(ruw: unknown): Aanbeveling[] {
  */
 export function leesSamenvatting(ruw: Partial<MaResultaat["samenvatting"]> | null | undefined): MaResultaat["samenvatting"] {
   const onderdelen = leesOnderdelen(ruw?.onderdelen);
-  let regels = lijst(ruw?.regels).filter((x) => typeof x === "string").slice(0, 5);
-  if (regels.length === 0 && onderdelen) regels = SAMENVATTING_ONDERDELEN.map(({ sleutel, naam }) => `${naam}: ${onderdelen[sleutel]}`);
+  let regels = lijst(ruw?.regels).filter((x) => typeof x === "string").slice(0, 6);
+  if (regels.length === 0 && onderdelen)
+    regels = SAMENVATTING_ONDERDELEN.filter(({ sleutel }) => onderdelen[sleutel]).map(({ sleutel, naam }) => `${naam}: ${onderdelen[sleutel]}`);
   return { kop: ruw?.kop ?? "", regels, tekst: ruw?.tekst ?? "", onderdelen };
 }
 
