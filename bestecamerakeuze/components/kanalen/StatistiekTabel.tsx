@@ -13,6 +13,11 @@ import { formatteer } from "@/components/chat/chartTheme";
 import { eenheidVan } from "@/lib/kanalen/eenheid";
 import { groepeer, telOp, waardeVan, type Groep, type Kubus } from "@/lib/kanalen/kubus";
 import { verschilVan } from "@/lib/kanalen/vergelijk";
+import BenchmarkBlok from "@/components/benchmarks/BenchmarkBlok";
+import { useBenchmarks } from "@/components/benchmarks/useBenchmarks";
+import HoverKaart from "@/components/campagneAnalyse/HoverKaart";
+import { groepDimensies, kanaalVraag, onderDrempel, type KanaalPagina } from "@/lib/benchmarks/koppeling";
+import { hoverBenchmark } from "@/lib/benchmarks/zoeken";
 import type { Statistiek } from "@/lib/windsor/velden";
 
 /**
@@ -102,6 +107,12 @@ type Props = {
    * van zijn eigen account in dezelfde periode.
    */
   benchmark?: { dimensie: string; statistiekId: string; waarmee: string };
+  /**
+   * Vanaf 4 december 2026: met de muis op een cijfer de benchmark uit `marketing_analyse_benchmarks` (12 maanden,
+   * hetzelfde bedrijf en dezelfde soort campagne, post of pagina). Alleen voor tabellen waarin één regel één campagne,
+   * post of landingspagina is (`KANAAL_TABEL_DIMENSIE`); een oordeel staat alleen in de hover, nooit in de cel.
+   */
+  benchmarkKanaal?: KanaalPagina;
   uitlegAan: boolean;
   /**
    * Een zoekveld boven de tabel dat op de naam van de regel filtert.
@@ -139,6 +150,7 @@ export default function StatistiekTabel({
   toonBeeld = false,
   toonDatum = false,
   benchmark,
+  benchmarkKanaal,
   uitlegAan,
   zoekbaar = false,
   inklapbaar = false,
@@ -273,6 +285,33 @@ export default function StatistiekTabel({
     if (!dimensie) return null;
     const totalen = benchmarkPerGroep.totalenPerDimensie.get(dimensie);
     return totalen ? waardeVan(statistiek, totalen) : null;
+  }
+
+  const benchmarkTabel = useBenchmarks();
+  const dimensiesPerGroep = useMemo(
+    () => (benchmarkKanaal && benchmarkTabel ? groepDimensies(kubus, zichtbareRijen, groepeerOp, benchmarkKanaal) : null),
+    [benchmarkKanaal, benchmarkTabel, kubus, zichtbareRijen, groepeerOp],
+  );
+
+  /** De hover met de benchmark van één cel, of null als er voor dit cijfer of deze regel geen eerlijke vergelijking is. */
+  function benchmarkHover(groep: Groep, s: Statistiek) {
+    if (!benchmarkKanaal || !benchmarkTabel || !dimensiesPerGroep) return null;
+    const d = dimensiesPerGroep.get(groep.sleutel);
+    if (!d) return null;
+    const vraag = kanaalVraag(benchmarkKanaal, d, s.id, naamVan(groep));
+    if (!vraag) return null;
+    const hb = hoverBenchmark(benchmarkTabel.index, benchmarkTabel.bronnen, vraag);
+    if (!hb.benchmark && !hb.geenTekst) return null;
+    return (
+      <BenchmarkBlok
+        waarde={waardeVan(s, groep.totalen)}
+        eenheid={s.eenheid}
+        benchmark={hb.benchmark}
+        geenTekst={hb.geenTekst}
+        drempelTekst={onderDrempel(vraag.bron, groep.totalen)}
+        metUitleg={false}
+      />
+    );
   }
 
   function klikKolom(id: string) {
@@ -506,12 +545,21 @@ export default function StatistiekTabel({
                         : "—"}
                     </td>
                   )}
-                  {kolommen.map((s) => (
+                  {kolommen.map((s) => {
+                    const hover = benchmarkHover(groep, s);
+                    const tekst = formatteer(waardeVan(s, groep.totalen), eenheidVan(s));
+                    return (
                     <td
                       key={s.id}
                       className="whitespace-nowrap border-b border-line-soft px-4 py-2.5 text-right align-top text-ink"
                     >
-                      {formatteer(waardeVan(s, groep.totalen), eenheidVan(s))}
+                      {hover ? (
+                        <HoverKaart titel={s.label} kaart={hover} className="inline-block">
+                          {tekst}
+                        </HoverKaart>
+                      ) : (
+                        tekst
+                      )}
                       {vorigePerSleutel && (
                         <span className="mt-0.5 block">
                           <Verschilregel
@@ -538,7 +586,8 @@ export default function StatistiekTabel({
                         </span>
                       )}
                     </td>
-                  ))}
+                    );
+                  })}
                 </tr>
               );
             })}

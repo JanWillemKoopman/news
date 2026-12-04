@@ -53,6 +53,7 @@ export default function SocialAdsPaneel({ ingelogd }: { ingelogd: boolean }) {
           bron: "detail",
           groepeerOp: "campagne",
           groepLabel: "Campagne",
+          benchmarkKanaal: "social-ads",
         },
         {
           titel: "Advertenties",

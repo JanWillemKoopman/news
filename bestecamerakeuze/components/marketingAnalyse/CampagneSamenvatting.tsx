@@ -16,7 +16,8 @@ import {
   type Kaart,
   type KaartBron,
 } from "@/components/campagneAnalyse/hoverKaarten";
-import { cijferInfo } from "@/components/marketingAnalyse/CijferInfo";
+import { useBenchmarks } from "@/components/benchmarks/useBenchmarks";
+import { cijferInfo, useBenchmarkAnalyse } from "@/components/marketingAnalyse/CijferInfo";
 import TakenLijst from "@/components/marketingAnalyse/TakenLijst";
 import { ConclusieBlok, GebeurtenisLijst, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
 import { tijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
@@ -100,15 +101,15 @@ const GOED = { kleur: "text-positive", stip: "bg-positive" };
 const AANDACHT = { kleur: "text-negative", stip: "bg-negative" };
 const NEUTRAAL = { kleur: "text-ink", stip: "bg-ink-muted" };
 
-/** Welk kerncijfer uit de stappen bij welk kaartje hoort, voor de benchmark (alleen kerncijfers mét benchmark). */
+/**
+ * Welk kerncijfer uit de stappen bij welk kaartje hoort, voor een benchmark die de analyse zelf meegaf (alleen kerncijfers
+ * mét benchmark). CTR, CPC, CPM en frequentie staan sinds 4 december 2026 per platform in de hover (uit de
+ * benchmarktabel, `hoverKaarten.tsx`): één getal over Meta, Google en LinkedIn samen heeft geen eerlijke vergelijking.
+ * Sessies en vertoningen krijgen geen benchmark (ze hangen af van het budget, plan §7.3).
+ */
 const BENCHMARK_VOOR: Partial<Record<ScoreId, RegExp>> = {
-  ctr: /^ctr\b/i,
-  cpc: /^kosten per klik/i,
-  cpm: /^cpm/i,
   kostenPerLead: /^kosten per lead/i,
   kostenPerBezoeker: /^kosten per (bezoeker|sessie)/i,
-  sessies: /^sessies/i,
-  vertoningen: /^vertoningen/i,
 };
 
 export default function CampagneSamenvatting({
@@ -127,6 +128,8 @@ export default function CampagneSamenvatting({
   const k = analyse.kerncijfers ?? null;
   const o = useMemo(() => overzichtCijfers(campagne, k), [campagne, k]);
   const weken = useMemo(() => weekReeksen(r), [r]);
+  const benchmarkTabel = useBenchmarks();
+  const benchmarkAnalyse = useBenchmarkAnalyse();
   const kaartBron: KaartBron = useMemo(
     () => ({
       c: campagne,
@@ -135,8 +138,9 @@ export default function CampagneSamenvatting({
       u: leesUitsplitsing(k),
       dataTot: tijdVoortgang(campagne.startdatum, campagne.einddatum, dagErvoor(analyse.geanalyseerdOp)),
       analyseDatum: analyseDatumLabel(analyse.geanalyseerdOp),
+      benchmarks: benchmarkTabel && benchmarkAnalyse ? { ...benchmarkTabel, ...benchmarkAnalyse } : null,
     }),
-    [campagne, o, k, analyse.geanalyseerdOp],
+    [campagne, o, k, analyse.geanalyseerdOp, benchmarkTabel, benchmarkAnalyse],
   );
   const terugblik = useMemo(() => terugblikVan(r), [r]);
   const looptijd = looptijdLabel(campagne.startdatum, campagne.einddatum);

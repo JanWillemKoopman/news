@@ -86,3 +86,29 @@ test("soortVanAnalyse: opgegeven soort, HRM is werving, anders uit de naam", () 
   assert.equal(soortVanAnalyse(undefined, "Audi A2 actie"), "actie");
   assert.equal(soortVanAnalyse(undefined, "Onbekende naam"), "actie");
 });
+
+test("platformSleutel", async () => {
+  const { platformSleutel } = await import("./koppeling");
+  assert.equal(platformSleutel("Meta Ads"), "Meta");
+  assert.equal(platformSleutel("Google Ads"), "Google");
+  assert.equal(platformSleutel("LinkedIn"), "LinkedIn");
+  assert.equal(platformSleutel("Bing"), null);
+});
+
+test("analyseContext: één bedrijf, anders geen", async () => {
+  const { analyseContext } = await import("./koppeling");
+  assert.deepEqual(analyseContext(["Porsche Centrum Brabant"], "Taycan actie"), { bedrijf: "Porsche Centrum Brabant", soort: "actie" });
+  assert.deepEqual(analyseContext(["Audi Sport"], "x", "branding"), { bedrijf: "Van den Udenhout", soort: "branding" });
+  assert.equal(analyseContext(["PGZ", "VELOO"], "x").bedrijf, null);
+});
+
+test("groepDimensies: één account per campagne, Meta-platforms samen, gemengd = geen benchmark", async () => {
+  const { groepDimensies } = await import("./koppeling");
+  const kubus = {
+    dimensies: ["account", "platform", "campagne"],
+    labels: { account: ["Van den Udenhout", "VELOO"], platform: ["facebook", "instagram"], campagne: ["A", "B"] },
+  };
+  const g = groepDimensies(kubus, [[0, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1]], "campagne", "social-ads");
+  assert.deepEqual(g.get("A"), { campagne: "A", account: "Van den Udenhout", platform: "facebook" });
+  assert.equal(g.get("B"), null);
+});

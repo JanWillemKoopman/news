@@ -618,6 +618,7 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
   const r = (ruw ?? {}) as Partial<MaResultaat>;
   return {
     formaat: r.formaat === 4 ? 4 : r.formaat === 3 ? 3 : r.formaat === 2 ? 2 : 1,
+    ...(typeof r.soort === "string" && r.soort.trim() ? { soort: r.soort.trim().toLowerCase() } : {}),
     ...(r.formaat === 4 ? { maandrapport: leesMaandrapport(r.maandrapport) } : {}),
     samenvatting: leesSamenvatting(r.samenvatting),
     doel: r.doel,

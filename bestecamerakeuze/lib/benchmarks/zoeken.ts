@@ -10,7 +10,7 @@
  */
 import type { KerncijferBenchmark } from "@/lib/marketingAnalyse/types";
 import { samenvoegingVan, type Bron, type Soort } from "./indeling";
-import { OORDEEL_MIN_AANTAL, type BenchmarkRegel } from "./rekenen";
+import { groepTekst, OORDEEL_MIN_AANTAL, type BenchmarkRegel } from "./rekenen";
 
 export interface BenchmarkVraag {
   bedrijf: string;
@@ -76,4 +76,22 @@ export function alsKerncijferBenchmark(r: BenchmarkRegel): KerncijferBenchmark {
 export function zoekKerncijferBenchmark(index: BenchmarkIndex, v: BenchmarkVraag): KerncijferBenchmark | null {
   const r = zoekBenchmark(index, v);
   return r ? alsKerncijferBenchmark(r) : null;
+}
+
+/** Wat de hover toont voor één vraag: de benchmark, of een zin waarom er geen is. */
+export interface HoverBenchmark {
+  benchmark: KerncijferBenchmark | null;
+  geenTekst: string | null;
+}
+
+/**
+ * De benchmark voor een hover. `bronnenMetData` zijn de bronnen waarvoor de tabel regels heeft: is een bron nog nooit
+ * opgehaald, dan zegt de hover niets (geen "geen vergelijkbare", want dat zou niet waar zijn).
+ */
+export function hoverBenchmark(index: BenchmarkIndex, bronnenMetData: Set<string>, v: BenchmarkVraag): HoverBenchmark {
+  const r = zoekBenchmark(index, v);
+  if (r) return { benchmark: alsKerncijferBenchmark(r), geenTekst: null };
+  if (!bronnenMetData.has(v.bron)) return { benchmark: null, geenTekst: null };
+  const wat = groepTekst(v.bron, v.bedrijf, v.soort, "", OORDEEL_MIN_AANTAL).replace(/^\d+ /, "");
+  return { benchmark: null, geenTekst: `Geen vergelijkbare ${wat} in de afgelopen 12 maanden.` };
 }

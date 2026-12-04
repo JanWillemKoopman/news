@@ -820,6 +820,11 @@ export interface MaResultaat {
    * 4: het Maandrapport: alleen `maandrapport`, geen stappen, samenvatting of oordelen.
    */
   formaat: 1 | 2 | 3 | 4;
+  /**
+   * Vanaf 4 december 2026: de soort campagne voor de benchmarks (actie, werving, branding, always-on, after-sales,
+   * verhuur, overig; `lib/benchmarks/indeling.ts`). Ontbreekt hij, dan leidt het dashboard hem af uit de naam.
+   */
+  soort?: string;
   samenvatting: {
     /** Eén zin: het oordeel. */
     kop: string;

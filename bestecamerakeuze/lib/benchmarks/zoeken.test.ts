@@ -45,3 +45,13 @@ test("alsKerncijferBenchmark: velden voor de hover", () => {
   assert.equal(b.gemiddelde, 2.1);
   assert.equal(alsKerncijferBenchmark(regel("PGZ", "", 7, { hoger_is_beter: false })).hogerIsBeter, false);
 });
+
+test("hoverBenchmark: zin bij nul items, niets als de bron nooit is opgehaald", async () => {
+  const { hoverBenchmark } = await import("./zoeken");
+  const v = { bedrijf: "PGZ", bron: "meta_ads" as const, soort: "actie" as const, metric: "ctr_link" };
+  assert.deepEqual(hoverBenchmark(maakIndex([]), new Set(), v), { benchmark: null, geenTekst: null });
+  assert.equal(
+    hoverBenchmark(maakIndex([]), new Set(["meta_ads"]), v).geenTekst,
+    "Geen vergelijkbare actiecampagnes van PGZ op Meta in de afgelopen 12 maanden.",
+  );
+});

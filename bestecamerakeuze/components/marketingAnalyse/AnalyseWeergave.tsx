@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Briefing, BriefingZijbalk } from "@/components/marketingAnalyse/Briefing";
+import { BenchmarkAnalyseProvider } from "@/components/marketingAnalyse/CijferInfo";
+import { analyseContext } from "@/lib/benchmarks/koppeling";
 import CampagneStap from "@/components/marketingAnalyse/CampagneStap";
 import CampagneSamenvatting from "@/components/marketingAnalyse/CampagneSamenvatting";
 import RapportageSamenvatting from "@/components/marketingAnalyse/RapportageSamenvatting";
@@ -165,6 +167,11 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onBewerk,
   const volgende: Buur = tabIndex >= 0 && tabIndex < tabs.length - 1 ? tabs[tabIndex + 1] : { sleutel: VERANTWOORDING, naam: "Dataverantwoording" };
   const b = analyse?.briefing;
   const rapportage = (b?.formulier ?? opzet?.formulier) === "rapportage";
+  // Bedrijf en soort voor de benchmarks uit de tabel (4 december 2026); alleen bij één bedrijf.
+  const benchmarkAnalyse = useMemo(
+    () => analyseContext(campagne.bedrijven, campagne.naam, analyse?.resultaat?.soort ?? null, opzet?.naam),
+    [campagne.bedrijven, campagne.naam, analyse?.resultaat?.soort, opzet?.naam],
+  );
   // Wanneer een − of + in de Dataverantwoording ingaat: de eerstvolgende ronde van de planning.
   const volgendeAnalyse = volgendeWeergave(
     {
@@ -395,6 +402,7 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onBewerk,
               aanpassingen={aantalAanpassingen(campagne.dataCorrectie, analyse.briefing.dataCorrectie)}
             />
           </div>
+          <BenchmarkAnalyseProvider value={benchmarkAnalyse}>
           <div className="flex min-w-0 flex-col gap-5">
             {actief === SAMENVATTING &&
               (rapportage ? (
@@ -441,6 +449,7 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onBewerk,
 
             </div>
           </div>
+          </BenchmarkAnalyseProvider>
         </div>
         </div>
       )}

@@ -54,6 +54,7 @@ export default function GoogleAdsPaneel({ ingelogd }: { ingelogd: boolean }) {
           bron: "detail",
           groepeerOp: "campagne",
           groepLabel: "Campagne",
+          benchmarkKanaal: "google-ads",
         },
         {
           titel: "Advertentiegroepen",

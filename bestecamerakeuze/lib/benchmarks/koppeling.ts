@@ -152,3 +152,67 @@ export function soortVanAnalyse(opgegeven: string | null | undefined, campagneNa
   const uitNaam = soortVanCampagne(campagneNaam);
   return uitNaam === "overig" ? "actie" : uitNaam;
 }
+
+/** Een platformnaam uit de analyse ("Meta", "Google Ads", "LinkedIn Ads", "Facebook") als sleutel van `SCORE_METRIC`. */
+export function platformSleutel(naam: string): "Meta" | "Google" | "LinkedIn" | null {
+  const n = naam.toLowerCase();
+  if (/meta|facebook|instagram/.test(n)) return "Meta";
+  if (/google/.test(n)) return "Google";
+  if (/linkedin/.test(n)) return "LinkedIn";
+  return null;
+}
+
+/**
+ * Bedrijf en soort van een campagne in Marketing analyse, voor de benchmarks. Alleen bij precies één bedrijf: een
+ * analyse over meerdere bedrijven (een rapportage) vergelijkt niet met één bedrijf, tenzij een kerncijfer zelf zegt
+ * welk bedrijf het is.
+ */
+export function analyseContext(
+  bedrijven: readonly string[] | null | undefined,
+  campagneNaam: string,
+  soort?: string | null,
+  opzetNaam?: string | null,
+): { bedrijf: string | null; soort: Soort } {
+  const b = bedrijven && bedrijven.length === 1 ? bedrijfVanAccount(bedrijven[0]) : null;
+  return { bedrijf: b, soort: soortVanAnalyse(soort, campagneNaam, opzetNaam) };
+}
+
+/** Welke dimensies van een Kanalen-regel de benchmarkvraag bepalen, per pagina. */
+export const KANAAL_DIMENSIES: Record<KanaalPagina, string[]> = {
+  "social-ads": ["account", "platform", "campagne", "campagne_doel"],
+  "google-ads": ["account", "campagne", "campagne_doel", "campagne_type"],
+  organisch: ["bron", "account", "post_type"],
+  website: ["website", "landingspagina"],
+};
+
+/**
+ * Per groep in een Kanalen-tabel de dimensies die bij de benchmark horen, uit de rijen van die groep. Hebben de rijen
+ * van één groep verschillende waarden (een campagnenaam in twee accounts), dan is de groep `null`: geen eerlijke
+ * vergelijking. Meta-platforms (facebook, instagram, audience network) tellen als één.
+ */
+export function groepDimensies(
+  kubus: { dimensies: string[]; labels: Record<string, string[]> },
+  rijen: number[][],
+  groepeerOp: string,
+  pagina: KanaalPagina,
+): Map<string, Record<string, string> | null> {
+  const groepKolom = kubus.dimensies.indexOf(groepeerOp);
+  const uit = new Map<string, Record<string, string> | null>();
+  if (groepKolom === -1) return uit;
+  const dims = KANAAL_DIMENSIES[pagina].filter((d) => kubus.dimensies.includes(d));
+  const kolom = dims.map((d) => kubus.dimensies.indexOf(d));
+  const norm = (d: string, w: string) =>
+    d === "platform" && pagina === "social-ads" ? (/linkedin/i.test(w) ? "linkedin" : /google/i.test(w) ? "google" : "facebook") : w;
+  for (const rij of rijen) {
+    const sleutel = kubus.labels[groepeerOp]?.[rij[groepKolom]] ?? "—";
+    if (uit.has(sleutel) && uit.get(sleutel) === null) continue;
+    const d: Record<string, string> = { [groepeerOp]: sleutel };
+    dims.forEach((naam, i) => {
+      d[naam] = norm(naam, kubus.labels[naam]?.[rij[kolom[i]]] ?? "");
+    });
+    const eerder = uit.get(sleutel);
+    if (!eerder) uit.set(sleutel, d);
+    else if (dims.some((naam) => eerder[naam] !== d[naam])) uit.set(sleutel, null);
+  }
+  return uit;
+}
