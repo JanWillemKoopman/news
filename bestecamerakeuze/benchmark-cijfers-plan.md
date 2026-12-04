@@ -387,26 +387,34 @@ rekenen met alle klikken), `interacties_per_vertoning` (Social organisch deelt o
   verantwoording: de eigenaar vroeg om gemiddelde én mediaan. Het gemiddelde wordt niet gebruikt voor
   het oordeel, omdat één grote campagne het scheeftrekt.
 - **min en max** voor de schaal van de balk.
-- **Minstens 5 items**, anders geen benchmark op dat niveau (zelfde regel als `leesBenchmark`).
+- **Elke groep wordt bewaard, ook met minder dan 5 items** (besluit 4 december 2026: in de hover
+  staan altijd benchmarkcijfers, met het aantal erbij). Het **oordeel** Beter/Gemiddeld/Slechter komt
+  pas vanaf 5 items; daaronder staan de cijfers er wel, met "maar 3 campagnes" erbij en zonder oordeel.
+  `leesBenchmark` gooit een benchmark onder de 5 dus niet meer weg, maar zet `oordeel` uit.
 - Uitschieters blijven erin (kwartielen zijn er ongevoelig voor).
 
 ### 5.3 Terugvalvolgorde
+
+**Besloten 4 december 2026: elk bedrijf staat op zichzelf. Alleen Porsche Centrum Brabant en Porsche
+Centrum Maastricht mogen bij te weinig data worden samengevoegd.** Van den Udenhout zit altijd alleen.
+Er is geen stap "alle bedrijven" en geen ander cluster.
 
 Van specifiek naar algemeen; de eerste met ≥ 5 items wint:
 
 1. bedrijf × bron × soort × subtype (bijv. VDU × Google × actie × Demand Gen)
 2. bedrijf × bron × soort (VDU × Meta × actie)
-3. cluster × bron × soort × subtype
-4. cluster × bron × soort
-5. alle bedrijven × bron × soort (× subtype)
-6. geen benchmark → de analyse zegt in `datakwaliteit` waarom
+3. alleen Porsche Centrum Brabant en Maastricht: **Porsche Brabant en Maastricht samen** × bron × soort
+   × subtype, dan zonder subtype
+4. geen niveau met ≥ 5 items → het meest specifieke niveau met minstens 1 item, met de cijfers en het
+   aantal, zonder oordeel (§5.2)
+5. helemaal geen items → de hover zegt dat er in 12 maanden geen vergelijkbare campagnes, posts of
+   pagina's waren; de analyse zegt het in `datakwaliteit`
 
-Voorstel clusters (keuze eigenaar): **Porsche en Bentley** (Porsche Centrum Brabant, Porsche Centrum
-Maastricht, PGZ, Bentley Maastricht) · **Van den Udenhout** (incl. Audi Sport) · **VELOO en Instra**.
 Een benchmark wordt nooit over soorten heen gemengd (werving en actie nooit samen).
 
-De tekst in `groep` zegt altijd op welk niveau het is: *"6 actiecampagnes van Porsche en Bentley op
-Meta"*, zodat de lezer ziet dat het niet het eigen bedrijf is.
+De tekst in `groep` noemt **altijd het aantal en wat er geteld is** (campagnes, posts of pagina's) en
+op welk niveau: *"18 actiecampagnes van Van den Udenhout op Meta"*, *"7 actiepagina's van Porsche
+Brabant en Maastricht samen"*, *"maar 3 vacatureposts van Bentley Maastricht op Instagram"*.
 
 ---
 
@@ -499,7 +507,10 @@ Zo werkt het:
   `HoverKaart`. `data-tip` is niet genoeg: dat is alleen tekst. Het blok toont:
   - het oordeel (Beter, Gemiddeld of Slechter);
   - de balk met de middelste helft en de mediaan;
-  - de groep in woorden ("32 actiecampagnes van Van den Udenhout op Meta");
+  - de groep in woorden, **altijd met het aantal en wat er geteld is** ("32 actiecampagnes van Van den
+    Udenhout op Meta", "67 actiepagina's van udenhout.nl", "maar 3 posts": besluit 4 december 2026);
+  - **altijd cijfers**: ook onder de 5 items (dan zonder oordeel), en bij 0 items de zin dat er niets
+    vergelijkbaars was. Een hover op een cijfer met een benchmark-metric laat het blok dus nooit weg;
   - de periode en datum van de run.
 - **De analyse schrijft geen benchmarkgetallen meer in het resultaat.** Ze zet alleen:
   - bij een kerncijfer een `metric` (id uit de catalogus);
@@ -693,10 +704,10 @@ een verhouding (CTR per week) kan later. Dat is geen hover en valt buiten deze v
 
 | # | Vraag | Advies |
 |---|---|---|
-| 1 | Clusters als tussenstap in de terugval (Porsche en Bentley / VDU / VELOO en Instra)? | Ja; anders hebben Bentley, PCM en VELOO bijna nooit een eigen benchmark |
+| 1 | Clusters als tussenstap in de terugval? | **Besloten 4 dec 2026**: elk bedrijf alleen; alleen Porsche Brabant en Maastricht mogen samen bij te weinig data (§5.3) |
 | 2 | Ophalen via een route in het dashboard (A) of in de chat (B)? (§4.1) | A |
 | 3 | Mag de skill de route zelf aanroepen? Daarvoor zet de eigenaar het geheim (`CRON_SECRET`) één keer als beveiligde sleutel op de omgeving; anders een knop "Benchmarks bijwerken" onder Beheer | Ja |
-| 4 | Hoe vaak de skill draaien? | Begin van elke maand; de analyse waarschuwt na 45 dagen |
+| 4 | Hoe vaak de skill draaien? | **Besloten 4 dec 2026**: handmatig, als de eigenaar de skill in de chat start; de analyse waarschuwt na 45 dagen |
 | 5 | Vaste 12 maanden (dec 2025 – nov 2026) of 12 maanden vóór de start van elke campagne? | Vast, per run; dat is wat de skill eenmalig kan klaarzetten |
 | 6 | After sales en verhuur als eigen soort, of bij actie? | Eigen soort; ze gedragen zich anders (CPM € 2,20 bij after sales tegen € 5,36 bij acties) |
 | 7 | Welke pagina's zijn campagnepagina's op de andere sites (porschecentrumbrabant.nl, pgz.nl, veloo.nl …)? | De skill stelt een lijst voor uit de data; de eigenaar bevestigt hem één keer |
