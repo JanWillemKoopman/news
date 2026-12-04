@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aiTaken, datumInVeld, datumKortMetDag, deadlineStand, leesGetypteDatum, sorteerTaken, type MaTaak } from "@/lib/marketingAnalyse/taken";
+import { adviesTaken, aiTaken, datumInVeld, datumKortMetDag, deadlineStand, leesGetypteDatum, sorteerTaken, type MaTaak } from "@/lib/marketingAnalyse/taken";
 import type { MaResultaat } from "@/lib/marketingAnalyse/types";
 
 const r = {
@@ -73,4 +73,61 @@ test("sorteerTaken: AI-taken van de nieuwste versie bovenaan, de rest op volgord
     t("nieuw1", "ai", 2, 0, "2026-12-02T10:00:00Z"),
   ];
   assert.deepEqual(sorteerTaken(lijst, 2).map((x) => x.id), ["nieuw1", "nieuw2", "oud", "eigen1"]);
+});
+
+test("adviesTaken: alleen regels met een handeling, kolommen op naam", () => {
+  const pagina = adviesTaken({
+    soort: "pagina",
+    titel: "Paginabeoordeling",
+    kolommen: ["Prioriteit", "Onderdeel", "Apparaat", "Wat we zien", "Verbetering", "Waarom", "Verwacht effect"],
+    rijen: [
+      ["hoog", "Formulier", "mobiel", "Formulier ver onderaan", "Kort formulier onder de kop", "Alle bezoekers mobiel", "Meer aanmeldingen"],
+      ["laag", "Kop", "beide", "Prima", "—", "", ""],
+    ],
+  });
+  assert.deepEqual(pagina.map((t) => [t.taak, t.prioriteit, t.rij]), [["Kort formulier onder de kop", "hoog", 0]]);
+  assert.equal(pagina[0].toelichting, "Formulier, mobiel: Formulier ver onderaan. Alle bezoekers mobiel. Verwacht effect: Meer aanmeldingen.");
+
+  const budget = adviesTaken({
+    soort: "budget",
+    titel: "Budgetadvies",
+    kolommen: ["Platform", "Campagne", "Nu per dag", "Voorstel per dag", "Verschil", "Reden"],
+    rijen: [
+      ["Meta Ads", "Interesses", "€ 11", "€ 14", "+ € 3", "Bracht beide aanmeldingen"],
+      ["Google Ads", "Zoeken", "€ 5", "€ 5", "€ 0", "Loopt goed"],
+    ],
+  });
+  assert.deepEqual(budget.map((t) => t.taak), ["Dagbudget Interesses (Meta Ads) van € 11 naar € 14"]);
+
+  const tekst = adviesTaken({
+    soort: "tekst",
+    titel: "Tekstadvies",
+    kolommen: ["Platform", "Campagne", "Advertentie", "Onderdeel", "Huidige tekst", "Advies", "Voorstel", "Reden"],
+    rijen: [
+      ["Meta Ads", "Meeloop", "alle advertenties", "kop", "Ontdek!", "Toevoegen", "Loop een dag mee", "Kop noemt de dag niet"],
+      ["Meta Ads", "Meeloop", "Van bank naar brug", "primaire tekst", "Weer een dag…", "Laten staan", "", "Werkt"],
+    ],
+  });
+  assert.deepEqual(tekst.map((t) => [t.taak, t.rij]), [["Toevoegen kop bij alle advertenties: “Loop een dag mee”", 0]]);
+});
+
+test("aiTaken: aanbevelingen uit de adviestabellen na de acties van hun stap", () => {
+  const res = {
+    formaat: 1,
+    aanbevelingen: [],
+    secties: [
+      {
+        titel: "Advertenties",
+        acties: [{ titel: "Pauzeer set B" }],
+        adviezen: [{ soort: "beeld", titel: "Beeldadvies", kolommen: ["Advertentie", "Advies", "Reden"], rijen: [["Video 1", "Vervangen", "Lage CTR"], ["Video 2", "Laten staan", ""]] }],
+      },
+    ],
+  } as unknown as MaResultaat;
+  assert.deepEqual(
+    aiTaken(res, { rapportage: false }).map((t) => [t.sleutel, t.taak, t.herkomst]),
+    [
+      ["stap-0-0", "Pauzeer set B", "Advertenties"],
+      ["advies-0-0-0", "Vervangen: Video 1", "Advertenties · Beeldadvies"],
+    ],
+  );
 });

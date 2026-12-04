@@ -64,28 +64,39 @@ async function vulAan(client: Client, campagne: string): Promise<void> {
   );
   const versie = v.rows[0];
   if (!versie) return;
-  const al = await client.query<{ n: number }>(
-    `select count(*)::int as n from dataloket.marketing_analyse_taken where campagne_id = $1 and ai_versie = $2`,
+  const al = await client.query<{ ai_sleutel: string }>(
+    `select ai_sleutel from dataloket.marketing_analyse_taken where campagne_id = $1 and ai_versie = $2`,
     [campagne, versie.versie],
   );
-  if ((al.rows[0]?.n ?? 0) === 0) {
-    const resultaat = normaliseerResultaat(versie.resultaat);
-    const taken = aiTaken(resultaat, { rapportage: versie.briefing?.formulier === "rapportage" });
+  const bestaand = new Set(al.rows.map((r) => r.ai_sleutel));
+  const resultaat = normaliseerResultaat(versie.resultaat);
+  const taken = aiTaken(resultaat, { rapportage: versie.briefing?.formulier === "rapportage" });
+  // Ontbreken er taken (een nieuwe versie, of de adviestabellen die er sinds 4 december 2026 bij horen), dan komen
+  // die erbij; de rest blijft zoals hij is (ook weggehaalde taken komen niet terug). Daarna staat de volgorde weer goed.
+  const nieuw = taken.filter((t) => !bestaand.has(`v${versie.versie}:${t.sleutel}`));
+  if (nieuw.length > 0) {
     // Wat in het oude blok "Verbeteren en aanpassen" al was afgevinkt, is gedaan: dat komt er als weggehaald in.
     const klaar = new Set(
-      (
-        await client.query<{ actie: string }>(`select actie from dataloket.marketing_analyse_acties_klaar where versie_id = $1`, [versie.id])
-      ).rows.map((r) => r.actie),
+      bestaand.size > 0
+        ? []
+        : (
+            await client.query<{ actie: string }>(`select actie from dataloket.marketing_analyse_acties_klaar where versie_id = $1`, [versie.id])
+          ).rows.map((r) => r.actie),
     );
     await client.query("begin");
     try {
       for (const [i, t] of taken.entries()) {
+        const sleutel = `v${versie.versie}:${t.sleutel}`;
+        if (bestaand.has(sleutel)) {
+          await client.query(`update dataloket.marketing_analyse_taken set volgorde = $3 where campagne_id = $1 and ai_sleutel = $2`, [campagne, sleutel, i]);
+          continue;
+        }
         await client.query(
           `insert into dataloket.marketing_analyse_taken
              (campagne_id, taak, bron, ai_sleutel, ai_versie, herkomst, toelichting, volgorde, verwijderd_op)
            values ($1, $2, 'ai', $3, $4, $5, $6, $7, $8)
            on conflict (campagne_id, ai_sleutel) where ai_sleutel is not null do nothing`,
-          [campagne, t.taak.slice(0, MAX_TAAK), `v${versie.versie}:${t.sleutel}`, versie.versie, t.herkomst, t.toelichting || null, i, klaar.has(t.sleutel) ? new Date() : null],
+          [campagne, t.taak.slice(0, MAX_TAAK), sleutel, versie.versie, t.herkomst, (t.toelichting || "").slice(0, MAX_TAAK * 2) || null, i, klaar.has(t.sleutel) ? new Date() : null],
         );
       }
       await client.query("commit");
