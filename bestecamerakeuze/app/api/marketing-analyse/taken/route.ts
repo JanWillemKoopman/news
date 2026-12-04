@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  *
  * GET    ?campagne=…                                   → de taken; zet eerst de AI-taken van de nieuwste versie erin
  * POST   ?campagne=… { taak?, wie?, deadline?, toelichting? } → een eigen taak erbij (onderaan; met toelichting = idee uit Meer mogelijk)
- * PATCH  ?campagne=… { id, taak?, wie?, deadline?, klaar?, terugzetten? } → wijzigen, afvinken (migratie 0067), of een weggehaalde taak terugzetten
+ * PATCH  ?campagne=… { id, taak?, toelichting?, wie?, deadline?, klaar?, terugzetten? } → wijzigen, afvinken (migratie 0067), of een weggehaalde taak terugzetten
  * DELETE ?campagne=…&id=…                              → weghalen (een AI-taak komt dan niet terug)
  *
  * Iedere ingelogde collega mag alles: het is een gedeelde takenlijst. Schrijft via de dienstverbinding.
@@ -64,28 +64,39 @@ async function vulAan(client: Client, campagne: string): Promise<void> {
   );
   const versie = v.rows[0];
   if (!versie) return;
-  const al = await client.query<{ n: number }>(
-    `select count(*)::int as n from dataloket.marketing_analyse_taken where campagne_id = $1 and ai_versie = $2`,
+  const al = await client.query<{ ai_sleutel: string }>(
+    `select ai_sleutel from dataloket.marketing_analyse_taken where campagne_id = $1 and ai_versie = $2`,
     [campagne, versie.versie],
   );
-  if ((al.rows[0]?.n ?? 0) === 0) {
-    const resultaat = normaliseerResultaat(versie.resultaat);
-    const taken = aiTaken(resultaat, { rapportage: versie.briefing?.formulier === "rapportage" });
+  const bestaand = new Set(al.rows.map((r) => r.ai_sleutel));
+  const resultaat = normaliseerResultaat(versie.resultaat);
+  const taken = aiTaken(resultaat, { rapportage: versie.briefing?.formulier === "rapportage" });
+  // Ontbreken er taken (een nieuwe versie, of de adviestabellen die er sinds 4 december 2026 bij horen), dan komen
+  // die erbij; de rest blijft zoals hij is (ook weggehaalde taken komen niet terug). Daarna staat de volgorde weer goed.
+  const nieuw = taken.filter((t) => !bestaand.has(`v${versie.versie}:${t.sleutel}`));
+  if (nieuw.length > 0) {
     // Wat in het oude blok "Verbeteren en aanpassen" al was afgevinkt, is gedaan: dat komt er als weggehaald in.
     const klaar = new Set(
-      (
-        await client.query<{ actie: string }>(`select actie from dataloket.marketing_analyse_acties_klaar where versie_id = $1`, [versie.id])
-      ).rows.map((r) => r.actie),
+      bestaand.size > 0
+        ? []
+        : (
+            await client.query<{ actie: string }>(`select actie from dataloket.marketing_analyse_acties_klaar where versie_id = $1`, [versie.id])
+          ).rows.map((r) => r.actie),
     );
     await client.query("begin");
     try {
       for (const [i, t] of taken.entries()) {
+        const sleutel = `v${versie.versie}:${t.sleutel}`;
+        if (bestaand.has(sleutel)) {
+          await client.query(`update dataloket.marketing_analyse_taken set volgorde = $3 where campagne_id = $1 and ai_sleutel = $2`, [campagne, sleutel, i]);
+          continue;
+        }
         await client.query(
           `insert into dataloket.marketing_analyse_taken
              (campagne_id, taak, bron, ai_sleutel, ai_versie, herkomst, toelichting, volgorde, verwijderd_op)
            values ($1, $2, 'ai', $3, $4, $5, $6, $7, $8)
            on conflict (campagne_id, ai_sleutel) where ai_sleutel is not null do nothing`,
-          [campagne, t.taak.slice(0, MAX_TAAK), `v${versie.versie}:${t.sleutel}`, versie.versie, t.herkomst, t.toelichting || null, i, klaar.has(t.sleutel) ? new Date() : null],
+          [campagne, t.taak.slice(0, MAX_TAAK), sleutel, versie.versie, t.herkomst, (t.toelichting || "").slice(0, MAX_TAAK * 2) || null, i, klaar.has(t.sleutel) ? new Date() : null],
         );
       }
       await client.query("commit");
@@ -134,7 +145,11 @@ type Velden = { taak?: string; wie?: string; deadline?: string | null; toelichti
 /** De velden uit een verzoek, gecontroleerd. `undefined` = niet meegestuurd. */
 function velden(body: Record<string, unknown> | null): Velden | string {
   const uit: Velden = {};
-  if (typeof body?.toelichting === "string" && body.toelichting.trim()) uit.toelichting = body.toelichting.trim().slice(0, MAX_TAAK * 2);
+  // Een lege toelichting is toegestaan: bij PATCH haalt die de toelichting weg, bij POST blijft hij leeg.
+  if (body?.toelichting !== undefined) {
+    if (typeof body.toelichting !== "string") return "toelichting moet tekst zijn.";
+    uit.toelichting = body.toelichting.trim().slice(0, MAX_TAAK * 2);
+  }
   if (body?.taak !== undefined) {
     if (typeof body.taak !== "string") return "taak moet tekst zijn.";
     uit.taak = body.taak.trim().slice(0, MAX_TAAK);
@@ -191,7 +206,7 @@ export async function POST(request: Request) {
                (select coalesce(max(volgorde), 0) + 1 from dataloket.marketing_analyse_taken where campagne_id = $1),
                $5, $6, $7)`,
       // Een idee uit "Meer mogelijk" houdt zijn toelichting en krijgt als herkomst "Meer mogelijk".
-      [campagne, v.taak ?? "", v.wie ?? "", v.deadline ?? null, gebruiker, v.toelichting ?? null, v.toelichting ? "Meer mogelijk" : null],
+      [campagne, v.taak ?? "", v.wie ?? "", v.deadline ?? null, gebruiker, v.toelichting || null, v.toelichting ? "Meer mogelijk" : null],
     );
   });
 }
@@ -215,6 +230,7 @@ export async function PATCH(request: Request) {
       `update dataloket.marketing_analyse_taken
           set taak = coalesce($3, taak),
               wie = coalesce($4, wie),
+              toelichting = case when $9::boolean then nullif($10::text, '') else toelichting end,
               deadline = case when $5::boolean then $6::date else deadline end,
               klaar_op = case when $8::boolean is null then klaar_op when $8 then coalesce(klaar_op, now()) else null end,
               klaar_door = case when $8::boolean is null then klaar_door when $8 then coalesce(klaar_door, $7) else null end,
@@ -222,7 +238,7 @@ export async function PATCH(request: Request) {
               gewijzigd_door = $7,
               gewijzigd_op = now()
         where id = $1 and campagne_id = $2 and verwijderd_op is null`,
-      [id, campagne, v.taak ?? null, v.wie ?? null, v.deadline !== undefined, v.deadline ?? null, gebruiker, v.klaar ?? null],
+      [id, campagne, v.taak ?? null, v.wie ?? null, v.deadline !== undefined, v.deadline ?? null, gebruiker, v.klaar ?? null, v.toelichting !== undefined, v.toelichting ?? null],
     );
     if (res.rowCount === 0) return fout("Deze taak bestaat niet (meer).", 404);
   });

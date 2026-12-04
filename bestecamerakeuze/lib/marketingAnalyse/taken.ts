@@ -12,10 +12,10 @@
 
 import { tabbladenVoor } from "@/lib/marketingAnalyse/rekenen";
 import { verbeterKolommen } from "@/lib/marketingAnalyse/terugblik";
-import type { MaResultaat, Prioriteit } from "@/lib/marketingAnalyse/types";
+import type { AdviesTabel, MaResultaat, Prioriteit } from "@/lib/marketingAnalyse/types";
 
 export interface AiTaak {
-  /** Vast per versie: `geheel-<plek>` (gelijk aan het oude vinkje) of `stap-<sectie>-<plek>`. */
+  /** Vast per versie: `geheel-<plek>` (gelijk aan het oude vinkje), `stap-<sectie>-<plek>` of `advies-<sectie>-<tabel>-<rij>`. */
   sleutel: string;
   taak: string;
   toelichting: string;
@@ -42,7 +42,7 @@ export interface MaTaak {
   klaar: boolean;
 }
 
-const MAX_TAKEN = 40;
+const MAX_TAKEN = 80;
 
 /** Vergelijkingssleutel voor dubbelingen: alleen letters en cijfers, zonder hoofdletters, accenten en spaties. */
 export function taakSleutel(tekst: string): string {
@@ -61,12 +61,17 @@ export function taakSleutel(tekst: string): string {
 export function aiTaken(r: Pick<MaResultaat, "formaat" | "secties" | "aanbevelingen">, opties: { rapportage: boolean }): AiTaak[] {
   const taken: AiTaak[] = [];
   const gezien = new Set<string>();
+  const woordenVan: Set<string>[] = [];
   const voegToe = (t: AiTaak) => {
     const titel = t.taak.trim();
     if (!titel) return;
     const k = taakSleutel(titel);
     if (gezien.has(k)) return;
+    // Een aanbeveling uit een adviestabel is vaak de bron van een actie die er al staat, in andere woorden: dan geen
+    // tweede taak (geen dubbele taken, op verzoek van de eigenaar).
+    if (t.sleutel.startsWith("advies-") && lijktOpEerdere(woorden(titel), woordenVan)) return;
     gezien.add(k);
+    woordenVan.push(woorden(`${titel} ${t.toelichting}`));
     taken.push({ ...t, taak: titel, toelichting: t.toelichting.trim() });
   };
 
@@ -91,8 +96,117 @@ export function aiTaken(r: Pick<MaResultaat, "formaat" | "secties" | "aanbevelin
         }),
       );
     }
+    // Daarna de aanbevelingen uit de adviestabellen van dezelfde stap (4 december 2026, op verzoek).
+    for (const s of tab.secties) {
+      const plek = plekVan.get(s);
+      if (plek === undefined) continue;
+      (s.adviezen ?? []).forEach((tabel, ti) =>
+        adviesTaken(tabel).forEach((a, ri) =>
+          voegToe({ sleutel: `advies-${plek}-${ti}-${a.rij ?? ri}`, taak: a.taak, toelichting: a.toelichting, herkomst: `${tab.naam} · ${tabel.titel}`, prioriteit: a.prioriteit }),
+        ),
+      );
+    }
   }
   return taken.slice(0, MAX_TAKEN);
+}
+
+const STOPWOORDEN = new Set(
+  "alle alleen andere bij daar daarna dan dat de deze die dit door een eerste elke en er geen het hier hun in is je jouw kan maak maken meer met na naar niet nog nu of om onder ook op over per tot uit van voor wat we wel worden zet zijn zo zodat".split(" "),
+);
+
+/** De inhoudswoorden van een tekst: kleine letters, zonder accenten, stopwoorden en meervoud op -en/-s. */
+export function woorden(tekst: string): Set<string> {
+  const uit = new Set<string>();
+  for (const w of tekst.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/)) {
+    if (!w || STOPWOORDEN.has(w) || (w.length < 3 && !/^\d+$/.test(w))) continue;
+    uit.add(w.length > 5 ? w.replace(/(en|s)$/, "") : w);
+  }
+  return uit;
+}
+
+/**
+ * Een aanbeveling lijkt op een eerdere taak als minstens de helft van zijn woorden (en minstens twee) in die taak staat;
+ * een woord telt ook als het deel is van een samengesteld woord ("knop" in "offerteknop").
+ */
+function lijktOpEerdere(nieuw: Set<string>, eerdere: readonly Set<string>[]): boolean {
+  if (nieuw.size === 0) return false;
+  return eerdere.some((e) => {
+    let raak = 0;
+    for (const w of nieuw) if (e.has(w) || (w.length >= 4 && [...e].some((x) => x.length >= 4 && (x.includes(w) || w.includes(x))))) raak++;
+    return raak >= 2 && raak / nieuw.size >= 0.5;
+  });
+}
+
+const leeg = (w: string) => !w || /^[—–-]+$/.test(w) || /^n\.?v\.?t\.?$/i.test(w);
+/** "Laten staan", "Laten zoals het is", "Geen wijziging": geen taak. */
+const geenActie = (w: string) => leeg(w) || /^(laten|laat\b|geen\b|behouden|houden)/i.test(w);
+const zin = (w: string) => (w && !/[.!?]$/.test(w) ? `${w}.` : w);
+const PRIORITEITEN: readonly string[] = ["hoog", "middel", "laag"];
+
+/**
+ * De regels van een adviestabel die een handeling vragen, als taak. De kolommen worden op naam gelezen (zie de
+ * skill `marketing-analyse`): paginabeoordeling (Verbetering), budgetadvies (een voorstel dat afwijkt van nu),
+ * doelgroepadvies (Concreet), beeld- en tekstadvies (Advies, zonder "Laten staan"). `rij` is de plek in de tabel.
+ */
+export function adviesTaken(tabel: AdviesTabel): { taak: string; toelichting: string; prioriteit: Prioriteit | null; rij: number }[] {
+  const kol = (tabel.kolommen ?? []).map((k) => String(k).trim().toLowerCase());
+  const uit: { taak: string; toelichting: string; prioriteit: Prioriteit | null; rij: number }[] = [];
+  (tabel.rijen ?? []).forEach((rij, i) => {
+    const v = (...namen: string[]) => {
+      for (const n of namen) {
+        const k = kol.indexOf(n);
+        if (k >= 0 && rij[k] !== null && rij[k] !== undefined) return String(rij[k]).trim();
+      }
+      return "";
+    };
+    const voeg = (taak: string, delen: string[], prioriteit: Prioriteit | null = null) => {
+      if (!taak.trim()) return;
+      uit.push({ taak: taak.trim(), toelichting: delen.filter((d) => !leeg(d)).map(zin).join(" "), prioriteit, rij: i });
+    };
+    const waar = [v("platform"), v("campagne")].filter((d) => !leeg(d)).join(", ");
+    switch (tabel.soort) {
+      case "pagina": {
+        const taak = v("verbetering", "advies");
+        if (geenActie(taak)) return;
+        const p = v("prioriteit").toLowerCase();
+        const onderdeel = [v("onderdeel"), v("apparaat")].filter((d) => !leeg(d)).join(", ");
+        voeg(taak, [onderdeel && v("wat we zien") ? `${onderdeel}: ${v("wat we zien")}` : v("wat we zien"), v("waarom"), v("verwacht effect") && `Verwacht effect: ${v("verwacht effect")}`], PRIORITEITEN.includes(p) ? (p as Prioriteit) : null);
+        return;
+      }
+      case "budget": {
+        const nu = v("nu per dag");
+        const voorstel = v("voorstel per dag");
+        const verschil = v("verschil");
+        if (leeg(voorstel) || nu === voorstel || /^[+±]?\s*€?\s*0([,.]0+)?$/.test(verschil.replace(/\s/g, " ").trim())) return;
+        voeg(`Dagbudget ${v("campagne") || "campagne"}${v("platform") ? ` (${v("platform")})` : ""} van ${nu || "—"} naar ${voorstel}`, [v("reden")]);
+        return;
+      }
+      case "doelgroep": {
+        const advies = v("advies");
+        const concreet = v("concreet");
+        if (geenActie(advies) || leeg(concreet)) return;
+        voeg(concreet, [`${advies}${v("kenmerk") ? ` (${v("kenmerk")})` : ""}${waar ? `, ${waar}` : ""}`, v("wie we nu bereiken") && `Nu: ${v("wie we nu bereiken")}`, v("reden")]);
+        return;
+      }
+      case "beeld": {
+        const advies = v("advies");
+        if (geenActie(advies)) return;
+        voeg(`${advies}: ${v("advertentie") || v("beeld") || "advertentie"}`, [waar, v("reden"), v("briefing nieuw beeld") && `Briefing nieuw beeld: ${v("briefing nieuw beeld")}`]);
+        return;
+      }
+      case "tekst": {
+        const advies = v("advies");
+        if (geenActie(advies)) return;
+        const voorstel = v("voorstel");
+        const wat = [v("onderdeel"), v("advertentie")].filter((d) => !leeg(d)).join(" bij ");
+        voeg(`${advies} ${wat || "tekst"}${leeg(voorstel) ? "" : `: “${voorstel}”`}`, [waar, v("huidige tekst") && `Nu: “${v("huidige tekst")}”`, v("reden")]);
+        return;
+      }
+      default:
+        return;
+    }
+  });
+  return uit;
 }
 
 /**
