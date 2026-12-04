@@ -28,15 +28,18 @@ test("rapportblokken: de nieuwste analyse van de opzet, en zonder analyse geen l
     { id: "s1", opzetId: "seo", laatsteAnalyse: { geanalyseerdOp: "2026-11-30T23:30:00Z" } },
   ];
   const blokken = Object.fromEntries(rapportBlokken(regels, opzetten).map((b) => [b.sleutel, b]));
-  assert.deepEqual(Object.keys(blokken), ["kwartaal", "maand", "hrm", "email", "seo-geo"]);
+  assert.deepEqual(Object.keys(blokken), ["kpi-2027", "always-on", "hrm", "email", "seo-geo"]);
   assert.equal(blokken.hrm.campagneId, "h2");
+  assert.equal(blokken.hrm.href, "/?tab=marketing-analyse&analyse=h2");
   assert.equal(blokken.hrm.label, "Resultaten t/m oktober 2026");
   // E-mail staat op "binnenkort": geen link, ook al is er een analyse.
   assert.equal(blokken.email.campagneId, null);
   assert.equal(blokken.email.label, null);
-  // De PGZ-kwartaalrapportage hoort niet bij het blok Kwartaal analyse.
-  assert.equal(blokken.kwartaal.campagneId, null);
-  assert.equal(blokken.maand.campagneId, null);
+  // KPI's 2027 linkt altijd naar het tabblad, los van de analyses.
+  assert.equal(blokken["kpi-2027"].href, "/?tab=kpi-2027");
+  assert.equal(blokken["kpi-2027"].campagneId, null);
+  // Always-on heeft nog geen analyse: geen link.
+  assert.equal(blokken["always-on"].href, null);
   // 30 nov 23:30 UTC is 1 december in Nederland: de vorige maand is dan november.
   assert.equal(blokken["seo-geo"].label, "Resultaten november 2026");
 });

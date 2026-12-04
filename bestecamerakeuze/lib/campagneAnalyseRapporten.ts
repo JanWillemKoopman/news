@@ -1,6 +1,7 @@
 /**
  * De vijf blokken "maatwerk rapportages" boven de tabel op Campagne analyse (1 december 2026, op verzoek):
- * Kwartaal analyse, Maand analyse, HRM, E-mail en SEO/GEO. Een blok toont geen cijfers, alleen de titel,
+ * KPI's 2027, Always-on, HRM, E-mail en SEO/GEO. (Op verzoek, 4 december 2026: "Kwartaal analyse" werd
+ * "KPI's 2027", een vaste link naar `/?tab=kpi-2027`, en "Maand analyse" werd "Always-on".) Een blok toont geen cijfers, alleen de titel,
  * over welke periode de laatste analyse ging ("Resultaten Q3-2026") en een link naar die analyse.
  *
  * Een blok hoort bij een opzet (soort analyse in Marketing analyse), op naam. Bestaat er (nog) geen
@@ -28,14 +29,24 @@ export interface RapportBlok {
   hoortBij: (opzetNaam: string) => boolean;
   /** Altijd "Binnenkort beschikbaar" en geen link, ook als er al een analyse is. */
   binnenkort?: boolean;
+  /** Een vaste link naar een pagina in het dashboard, los van de analyses (bv. KPI's 2027). */
+  vasteLink?: { href: string; label: string };
 }
 
 const schoon = (naam: string) => naam.trim().toLocaleLowerCase("nl");
 const precies = (...namen: string[]) => (naam: string) => namen.some((n) => schoon(n) === schoon(naam));
 
 export const RAPPORT_BLOKKEN: readonly RapportBlok[] = [
-  { sleutel: "kwartaal", titel: "Kwartaal analyse", icoon: "kwartaal", periode: "kwartaal", hoortBij: precies("VDU kwartaalrapportage") },
-  { sleutel: "maand", titel: "Maand analyse", icoon: "maand", periode: "maand", hoortBij: precies("VDU maandrapportage") },
+  {
+    sleutel: "kpi-2027",
+    titel: "KPI's 2027",
+    icoon: "kwartaal",
+    periode: "kwartaal",
+    hoortBij: () => false,
+    vasteLink: { href: "/?tab=kpi-2027", label: "Targets per kanaal" },
+  },
+  // Always-on: nog geen opzet; een opzet met "always-on" (of "always on") in de naam telt.
+  { sleutel: "always-on", titel: "Always-on", icoon: "maand", periode: "maand", hoortBij: (naam) => /\balways[- ]?on\b/i.test(naam) },
   { sleutel: "hrm", titel: "HRM", icoon: "hrm", periode: "tot-en-met-maand", hoortBij: precies("HRM campagne") },
   { sleutel: "email", titel: "E-mail", icoon: "email", periode: "maand", hoortBij: precies("E-mail VDU"), binnenkort: true },
   // E-mail: op verzoek (1 december 2026) nog "Binnenkort beschikbaar" en geen link naar E-mail VDU. Haal
@@ -89,6 +100,8 @@ interface Regel {
 export interface RapportBlokStand extends RapportBlok {
   /** De analyse (campagne-id) waar het blok naartoe gaat; null als er nog geen analyse is. */
   campagneId: string | null;
+  /** Waar het blok naartoe linkt; null = geen link ("Binnenkort beschikbaar"). */
+  href: string | null;
   /** "Resultaten Q3-2026"; null zonder analyse. */
   label: string | null;
 }
@@ -96,15 +109,21 @@ export interface RapportBlokStand extends RapportBlok {
 /** Per blok de meest recent geanalyseerde campagne van zijn opzet(ten), met het periodelabel. */
 export function rapportBlokken(regels: readonly Regel[], opzetten: readonly Opzet[]): RapportBlokStand[] {
   return RAPPORT_BLOKKEN.map((blok) => {
-    if (blok.binnenkort) return { ...blok, campagneId: null, label: null };
+    if (blok.vasteLink) return { ...blok, campagneId: null, href: blok.vasteLink.href, label: blok.vasteLink.label };
+    if (blok.binnenkort) return { ...blok, campagneId: null, href: null, label: null };
     const ids = new Set(opzetten.filter((o) => blok.hoortBij(o.naam)).map((o) => o.id));
     let beste: { id: string; op: string } | null = null;
     for (const r of regels) {
       if (!ids.has(r.opzetId) || !r.laatsteAnalyse) continue;
       if (!beste || r.laatsteAnalyse.geanalyseerdOp > beste.op) beste = { id: r.id, op: r.laatsteAnalyse.geanalyseerdOp };
     }
-    if (!beste) return { ...blok, campagneId: null, label: null };
+    if (!beste) return { ...blok, campagneId: null, href: null, label: null };
     const dag = vandaagNL(new Date(beste.op));
-    return { ...blok, campagneId: beste.id, label: periodeLabel(blok.periode, dag) };
+    return {
+      ...blok,
+      campagneId: beste.id,
+      href: `/?tab=marketing-analyse&analyse=${encodeURIComponent(beste.id)}`,
+      label: periodeLabel(blok.periode, dag),
+    };
   });
 }

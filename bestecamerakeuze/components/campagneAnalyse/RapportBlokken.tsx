@@ -28,11 +28,11 @@ export default function RapportBlokken({
             <Illustratie soort={b.icoon} />
             <Overloop />
             <span className="relative text-base font-semibold leading-snug text-ink">{b.titel}</span>
-            {b.campagneId ? (
+            {b.href ? (
               <>
                 <span className="relative mt-1 text-sm text-ink-muted">{b.label}</span>
                 <span className="relative mt-auto inline-flex items-center gap-1.5 pt-4 text-meta font-medium text-ink-faint">
-                  Naar analyse
+                  {b.vasteLink ? "Bekijk KPI's" : "Naar analyse"}
                   <IconArrowRight className="h-3.5 w-3.5 transition-transform duration-[var(--duur-snel)] ease-merk group-hover:translate-x-0.5" />
                 </span>
               </>
@@ -44,14 +44,14 @@ export default function RapportBlokken({
         );
         const vorm =
           "group relative flex min-h-[156px] flex-col overflow-hidden rounded-card border border-line bg-card px-5 py-4 shadow-subtle";
-        if (!b.campagneId) {
+        if (!b.href) {
           return (
             <div key={b.sleutel} className={vorm}>
               {inhoud}
             </div>
           );
         }
-        const href = `/?tab=marketing-analyse&analyse=${encodeURIComponent(b.campagneId)}`;
+        const href = b.href;
         return (
           <a
             key={b.sleutel}

@@ -10,6 +10,7 @@ import NieuweCampagneKnop from "@/components/NieuweCampagneKnop";
 import NieuwBerichtZijbalk from "@/components/kennisacties/NieuwBerichtZijbalk";
 import WeekwinnaarPopup from "@/components/scores/WeekwinnaarPopup";
 import CampagneWeergaveSwitch, { isCampagneWeergave } from "@/components/campagneAnalyse/CampagneWeergaveSwitch";
+import Kpi2027Switch, { isKpi2027View } from "@/components/kpi/Kpi2027Switch";
 import { IconMenu, IconPlus } from "@/components/icons";
 import { ActieveWeergaveProvider } from "@/lib/kanalen/actieveWeergave";
 import { wisUrlStand } from "@/lib/kanalen/urlstand";
@@ -130,23 +131,19 @@ const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
   },
   "kpi-2027": {
     title: "KPI's Google Analytics",
-    subtitle:
-      "De targets voor 2027 per KPI en per website: wat 2026 naar verwachting doet, plus 5% (per KPI aan te passen).",
+    subtitle: "",
   },
   "kpi-2027-syntec": {
     title: "KPI's Syntec",
-    subtitle:
-      "De targets voor 2027 per websitebron in Syntec: wat 2026 naar verwachting doet, plus 5% (per KPI aan te passen).",
+    subtitle: "",
   },
   "kpi-2027-social": {
     title: "KPI's social media",
-    subtitle:
-      "De targets voor 2027 per merk en kanaal: volgers en impressies van 2026 plus de groei die het team per KPI vastlegde.",
+    subtitle: "",
   },
   "kpi-2027-crm": {
     title: "KPI's CRM",
-    subtitle:
-      "De targets voor 2027 uit de Selligent-database: contacten, auto's en opt-ins (unieke e-mailadressen en kentekens), de stand van 2026 plus 10%.",
+    subtitle: "",
   },
   "social-ads": {
     title: "Social ads",
@@ -460,6 +457,8 @@ export default function AppShell({
             toonGameInfo={GAME_INFO_VIEWS.includes(actief)}
           />
         )}
+        {/* KPI's 2027: vier knoppen onder de titel om tussen de pagina's te wisselen (4 december 2026). */}
+        {isKpi2027View(actief) && <Kpi2027Switch actief={actief} onKies={navigeer} />}
 
         <div className="mt-6" role="tabpanel" hidden={actief !== "scores"}>
           {scores}

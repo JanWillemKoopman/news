@@ -17,7 +17,7 @@ export default function PageHeader({ title, subtitle, meta, toonGameInfo }: Prop
         <h1 className="titel-theme text-ink">
           {title}
         </h1>
-        <p className="mt-1.5 text-meta text-ink-muted">{subtitle}</p>
+        {subtitle && <p className="mt-1.5 text-meta text-ink-muted">{subtitle}</p>}
       </div>
 
       {(meta || toonGameInfo) && (
