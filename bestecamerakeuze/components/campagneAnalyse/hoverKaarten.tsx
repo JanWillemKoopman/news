@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import BenchmarkBlok, { BenchmarkRegels } from "@/components/benchmarks/BenchmarkBlok";
+import type { Soort } from "@/lib/benchmarks/indeling";
+import { parseMetric, platformSleutel, SCORE_METRIC } from "@/lib/benchmarks/koppeling";
+import { hoverBenchmark, type BenchmarkIndex } from "@/lib/benchmarks/zoeken";
 import { leadEventsVerdeling, vertoningenVerdeling, type TijdVoortgang } from "@/lib/campagneAnalyseOverzicht";
 import { datumKort, formatWaarde, type OverzichtCijfers } from "@/lib/marketingAnalyse/rekenen";
 import { DOEL_STATUS_NAAM, type MaKerncijfers, type MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
@@ -32,7 +36,63 @@ export type KaartBron = {
   dataTot: TijdVoortgang | null;
   /** De dag van de analyse, "27 nov 2026". */
   analyseDatum: string | null;
+  /** Vanaf 4 december 2026: de benchmarktabel met bedrijf en soort van de campagne, voor "Benchmark per platform". */
+  benchmarks?: KaartBenchmarks | null;
 };
+
+export type KaartBenchmarks = {
+  index: BenchmarkIndex;
+  bronnen: Set<string>;
+  bedrijf: string | null;
+  soort: Soort;
+};
+
+/** Eén platformcijfer (kolom "CTR Meta Ads") tegen de benchmark van dat platform. */
+export function kaartBenchmarkPlatform(
+  b: KaartBron,
+  id: keyof typeof SCORE_METRIC,
+  naam: string,
+  waarde: number,
+  eenheid: "euro" | "procent" | "aantal",
+): Kaart | null {
+  const t = b.benchmarks;
+  const sleutel = platformSleutel(naam);
+  const m = sleutel ? parseMetric(SCORE_METRIC[id][sleutel]) : null;
+  if (!t || !t.bedrijf || !m) return null;
+  const hb = hoverBenchmark(t.index, t.bronnen, { bedrijf: t.bedrijf, bron: m.bron, soort: t.soort, metric: m.metric });
+  if (!hb.benchmark && !hb.geenTekst) return null;
+  return {
+    titel: `${id === "ctr" ? "CTR" : id === "cpc" ? "Kosten per klik" : id === "cpm" ? "CPM" : "Frequentie"} ${naam}`,
+    inhoud: <BenchmarkBlok waarde={waarde} eenheid={eenheid} benchmark={hb.benchmark} geenTekst={hb.geenTekst} />,
+  };
+}
+
+/**
+ * Per platform het cijfer tegen de benchmark van dat platform (plan §7.4: één getal over Meta, Google en LinkedIn samen
+ * heeft geen eerlijke vergelijking, dus per platform). Null als er niets te tonen is.
+ */
+function benchmarkSectie(
+  b: KaartBron,
+  id: keyof typeof SCORE_METRIC,
+  rijen: { naam: string; waarde: number | null }[],
+  eenheid: "euro" | "procent" | "aantal",
+): ReactNode | null {
+  const t = b.benchmarks;
+  if (!t || !t.bedrijf) return null;
+  const regels = rijen.flatMap((r) => {
+    const sleutel = platformSleutel(r.naam);
+    const m = sleutel ? parseMetric(SCORE_METRIC[id][sleutel]) : null;
+    if (!m || r.waarde === null) return [];
+    const hb = hoverBenchmark(t.index, t.bronnen, { bedrijf: t.bedrijf!, bron: m.bron, soort: t.soort, metric: m.metric });
+    return [{ label: r.naam, waarde: r.waarde, eenheid, benchmark: hb.benchmark, geenTekst: hb.geenTekst }];
+  });
+  if (!regels.some((r) => r.benchmark || r.geenTekst)) return null;
+  return (
+    <Sectie key="benchmark" titel="Benchmark per platform">
+      <BenchmarkRegels regels={regels} />
+    </Sectie>
+  );
+}
 
 export type Kaart = { titel: string; inhoud: ReactNode };
 
@@ -192,6 +252,7 @@ export function kaartCtr(b: KaartBron): Kaart | null {
             ]}
           />
         </Sectie>
+        {benchmarkSectie(b, "ctr", u.ctr.map((p) => ({ naam: p.naam, waarde: p.ctr })), "procent")}
         <Voet b={b} extra="Alle klikken ÷ alle vertoningen, gewogen; Meta telt linkklikken." />
       </>
     ),
@@ -340,6 +401,7 @@ export function kaartFrequentie(b: KaartBron): Kaart | null {
         <Sectie>
           <Lijst regels={[{ label: "Gewogen gemiddelde", waarde: keer(f.gemiddeld) }]} />
         </Sectie>
+        {benchmarkSectie(b, "frequentie", f.perPlatform.map((p) => ({ naam: p.naam, waarde: p.frequentie })), "aantal")}
         <Voet
           b={b}
           extra={`Vertoningen ÷ unieke mensen over de hele periode. Wie op twee platforms een advertentie zag, telt twee keer als persoon, dus het echte gemiddelde ligt iets hoger.${
@@ -407,6 +469,8 @@ export function kaartKostenPerKlik(b: KaartBron): Kaart | null {
         />
       </Sectie>,
     );
+    const bm = benchmarkSectie(b, "cpc", platforms.map((p) => ({ naam: p.naam, waarde: kostenPer(p.kosten, p.klikken) })), "euro");
+    if (bm) secties.push(bm);
   }
 
   const cpm = k?.vertoningenAds ? kostenPer(o.mediakosten, k.vertoningenAds / 1000) : null;
@@ -728,6 +792,15 @@ export function kaartCpm(b: KaartBron): Kaart | null {
     inhoud: (
       <>
         <Lijst regels={regels} />
+        {benchmarkSectie(
+          b,
+          "cpm",
+          p.map((x) => {
+            const per = kostenPer(x.kosten, x.vertoningen);
+            return { naam: x.naam, waarde: per === null ? null : per * 1000 };
+          }),
+          "euro",
+        )}
         <Voet b={b} extra="Mediakosten per 1.000 vertoningen van de advertenties." />
       </>
     ),

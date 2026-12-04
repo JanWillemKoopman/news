@@ -618,6 +618,7 @@ export function normaliseerResultaat(ruw: unknown): MaResultaat {
   const r = (ruw ?? {}) as Partial<MaResultaat>;
   return {
     formaat: r.formaat === 4 ? 4 : r.formaat === 3 ? 3 : r.formaat === 2 ? 2 : 1,
+    ...(typeof r.soort === "string" && r.soort.trim() ? { soort: r.soort.trim().toLowerCase() } : {}),
     ...(r.formaat === 4 ? { maandrapport: leesMaandrapport(r.maandrapport) } : {}),
     samenvatting: leesSamenvatting(r.samenvatting),
     doel: r.doel,
@@ -1020,7 +1021,10 @@ export function voortgangVanAnalyse(a: {
 // Benchmark: een kerncijfer tegen soortgelijke campagnes of posts (plan §20)
 // ---------------------------------------------------------------------------
 
-/** Onder dit aantal vergelijkbare items zegt een verdeling te weinig: dan geen benchmark. */
+/**
+ * Onder dit aantal vergelijkbare items zegt een verdeling te weinig voor een oordeel. Sinds 4 december 2026 (besluit
+ * van de eigenaar) wordt de benchmark dan wel getoond, met het aantal, maar zonder oordeel.
+ */
 export const BENCHMARK_MIN_AANTAL = 5;
 
 function getal(x: unknown): number | null {
@@ -1040,9 +1044,11 @@ export function leesBenchmark(ruw: unknown): KerncijferBenchmark | null {
   const aantal = getal(b.aantal);
   const groep = typeof b.groep === "string" ? b.groep.trim() : "";
   if (mediaan === null || p25 === null || p75 === null || aantal === null || !groep) return null;
-  if (aantal < BENCHMARK_MIN_AANTAL || p25 > mediaan || mediaan > p75) return null;
+  if (aantal < 1 || p25 > mediaan || mediaan > p75) return null;
   const min = getal(b.min);
   const max = getal(b.max);
+  const gemiddelde = getal(b.gemiddelde);
+  const periode = typeof b.periode === "string" && b.periode.trim() ? b.periode.trim() : null;
   return {
     groep,
     aantal: Math.round(aantal),
@@ -1052,6 +1058,9 @@ export function leesBenchmark(ruw: unknown): KerncijferBenchmark | null {
     ...(min !== null && min <= p25 ? { min } : {}),
     ...(max !== null && max >= p75 ? { max } : {}),
     hogerIsBeter: b.hogerIsBeter !== false,
+    ...(b.zonderOordeel === true ? { zonderOordeel: true } : {}),
+    ...(gemiddelde !== null ? { gemiddelde } : {}),
+    ...(periode ? { periode } : {}),
   };
 }
 
@@ -1060,6 +1069,7 @@ export type BenchmarkOordeel = "beter" | "gemiddeld" | "slechter";
 /** Boven het derde kwart is beter, onder het eerste kwart slechter (omgekeerd als lager beter is). */
 export function benchmarkOordeel(waarde: number | string | null | undefined, b: KerncijferBenchmark): BenchmarkOordeel | null {
   if (typeof waarde !== "number" || !Number.isFinite(waarde)) return null;
+  if (b.zonderOordeel || b.aantal < BENCHMARK_MIN_AANTAL) return null;
   const hoger = b.hogerIsBeter !== false;
   if (waarde > b.p75) return hoger ? "beter" : "slechter";
   if (waarde < b.p25) return hoger ? "slechter" : "beter";

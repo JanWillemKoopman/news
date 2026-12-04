@@ -37,6 +37,7 @@ export default function OrganischPaneel({ ingelogd }: { ingelogd: boolean }) {
           bron: "detail",
           groepeerOp: "post_id",
           groepLabel: "Post",
+          benchmarkKanaal: "organisch",
           labelVeld: "tekst",
           toonBeeld: true,
           toonDatum: true,

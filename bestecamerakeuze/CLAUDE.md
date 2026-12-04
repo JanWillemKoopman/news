@@ -481,6 +481,26 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   of achter), voor de rest uit het kerncijfer met benchmark in de stappen (`BENCHMARK_VOOR`), met daaronder de bestaande verdeling per
   kanaal. Een kaartje zonder iets te vertellen krijgt geen hover. Meer benchmarks komen er alleen als de analyse ze meelevert
   (`kerncijfer.benchmark` in de skill).
+- **Benchmarks in de hovers (4 december 2026, op verzoek; plan `benchmark-cijfers-plan.md`)**: zo veel mogelijk cijfers
+  in het dashboard tonen in hun hover een vergelijking met soortgelijke campagnes, posts of pagina's van hetzelfde bedrijf
+  in de afgelopen 12 maanden. Besluiten van de eigenaar:
+  - **Bron is één tabel**, `dataloket.marketing_analyse_benchmarks` (migratie 0068), die alleen de skill
+    `benchmark-cijfers-ophalen` vult, met de hand in een chat (geen cron, geen knop). Er staat geen ruwe data in.
+    Het dashboard leest hem via `GET /api/benchmarks` (`components/benchmarks/useBenchmarks.ts`, één keer per sessie).
+  - **Altijd de cijfers met het aantal** ("32 actiecampagnes van Van den Udenhout op Meta"), ook bij 1 vergelijkbare;
+    een **oordeel** (Goed, Gemiddeld, Aandachtspunt) pas vanaf 5 en **alleen in de hover**, nooit in een tabelcel.
+    Eén component: `BenchmarkBlok` (en `BenchmarkRegels` per platform) in `components/benchmarks/BenchmarkBlok.tsx`.
+  - **Alleen bij precies dezelfde teller en noemer** (`lib/benchmarks/koppeling.ts`, getest): Meta-CTR op Kanalen
+    (alle klikken) is `ctr_alle`, in de analyse (linkklikken) `ctr_link`. Een cijfer over meerdere platforms krijgt de
+    benchmark per platform; een groep met gemengde accounts of bedrijven krijgt er geen.
+  - **Terugval** (`lib/benchmarks/zoeken.ts`): bedrijf × subtype → bedrijf → (alleen Porsche) Porsche Brabant en
+    Maastricht × subtype → Porsche samen; het eerste niveau met ≥ 5 wint, anders het meest specifieke met ≥ 1. Van den
+    Udenhout zit altijd alleen. Geen benchmark terwijl de bron wel is opgehaald: de hover zegt waarom.
+  - **Waar**: kaartjes en flexibele tabel op de resultatenpagina's (`useBenchmarkVoor` in `CijferInfo.tsx`, via
+    `kerncijfer.metric`), de hovers op AI analyses (CTR, kosten per klik, CPM, frequentie per platform), en de tabellen
+    Campagnes op Social ads en Google Ads, Posts op Social organisch en Landingspagina's op Website
+    (`benchmarkKanaal` op `TabelConfig`). Advertenties en advertentiegroepen krijgen (nog) geen benchmark, kosten per
+    GA4-lead komt later.
 - **Hover bij scorekaartjes, tweede ronde (30 november 2026, op verzoek)**: de toelichting staat niet meer op het kaartje (alleen label, cijfer, verschil en oordeel) maar in de hover ("Wat telt mee"), en de hover staat nu op **alle** kerncijferkaartjes van de resultaatpagina's, ook in `KerncijferRij` (rapportages en oudere analyses). Daarbij komt een **uitsplitsing** (staafjes met aandeel, bijvoorbeeld sessies per kanaal) en een **weekverloop**, uit `lib/marketingAnalyse/cijferUitsplitsing.ts` (getest): eerst `kerncijfer.uitsplitsing` van de analyse zelf, anders een dataset-metric van dezelfde stap met dezelfde naam, gesplitst per kanaal, platform, bedrijf of campagne (nooit per week), of een grafiek met dezelfde naam verdeeld over zijn reeksen. De stap geeft zijn data door via `StapBronProvider` (`CijferInfo.tsx`). Zonder passende data blijft het bij toelichting, oordeel en vergelijking. Wil je een bepaalde verdeling zeker tonen, laat de analyse hem meegeven in `uitsplitsing`; de skill kan dat per kerncijfer vragen.
 - **De resultatenpagina van een rapportage** (HRM campagne, E-mail VDU; 1 december 2026, op verzoek: "precies dit redesign"):
   dezelfde opmaak als de resultatenpagina van een Campagne analyse. De kop (kruimelpad, versiekeuze, Briefing, Volgers, bewerken,

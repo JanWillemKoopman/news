@@ -215,6 +215,7 @@ export default function WebsitePaneel({ ingelogd }: { ingelogd: boolean }) {
           bron: "landingspaginas",
           groepeerOp: "landingspagina",
           groepLabel: "Landingspagina",
+          benchmarkKanaal: "website",
           statistieken: LANDINGSPAGINA_STATISTIEKEN,
           zonderDimensies: ALLEEN_IN_VERKEER,
           inklapbaar: true,

@@ -126,7 +126,7 @@ Per gebeurtenis de datum, een kort label (hoogstens 30 tekens), de soort en éé
 Geen data voor een stap (bijvoorbeeld geen organische posts of geen e-mailverkeer)? Maak de sectie toch, met \`oordeel: "geen-data"\`, en zeg in \`kop\` waarom er niets is en waar je hebt gezocht. Het doel krijgt geen eigen stap: het oordeel staat in de samenvatting.
 
 ### Hoe goed is goed
-Geen benchmark tegen eigen historie (besluit van de eigenaar, 2 december 2026, om data te besparen): haal geen cijfers op van vóór de start. Beoordeel een cijfer tegen het doel, het budget en de looptijd, en tegen de andere platforms, campagnes, advertenties en kanalen binnen deze campagne.
+Beoordeel een cijfer tegen het doel, het budget en de looptijd, tegen de andere platforms, campagnes, advertenties en kanalen binnen deze campagne, en tegen de benchmark uit \`dataloket.marketing_analyse_benchmarks\` (vanaf 4 december 2026): soortgelijke campagnes, posts of pagina's van hetzelfde bedrijf in de afgelopen 12 maanden (alleen Porsche Centrum Brabant en Maastricht ook samen). Haal zelf geen historie op. Noem de benchmark met het aantal vergelijkbare ("CTR 2,4%, boven de middelste helft van 32 actiecampagnes: 1,3–2,1%"); een oordeel pas vanaf 5 vergelijkbare. Zet bij elk kerncijfer met een benchmark \`metric\` ("meta_ads.ctr_link") en bovenaan het resultaat \`soort\`.
 
 ## Stap 3 — Hoofdstuk per label
 Het label staat vast voordat je begint: **Tussentijdse evaluatie** als de campagne nog loopt, **Eindevaluatie** als de einddatum voorbij is.

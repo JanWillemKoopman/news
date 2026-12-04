@@ -1,5 +1,7 @@
 "use client";
 
+import { useBenchmarks } from "@/components/benchmarks/useBenchmarks";
+import { analyseContext } from "@/lib/benchmarks/koppeling";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import FilterBar from "@/components/FilterBar";
@@ -36,6 +38,7 @@ import {
   kaartUitgaven,
   kaartAlleLeadEvents,
   kaartBriefing,
+  kaartBenchmarkPlatform,
   kaartCpm,
   kaartKostenPerBezoeker,
   kaartPlatform,
@@ -811,7 +814,7 @@ function ctrPlatform(naam: Platform): Rij {
       const p = zoekPlatform(kaartBron.u.ctr, naam);
       if (geanalyseerd && p === null) return <Cel><NietIngezet /></Cel>;
       return (
-        <Cel>
+        <Cel kaart={geanalyseerd && p && p.ctr !== null ? kaartBenchmarkPlatform(kaartBron, "ctr", naam, p.ctr, "procent") : null}>
           {geanalyseerd && p && p.ctr !== null ? <Groot>{formatWaarde(p.ctr, "procent")}</Groot> : <Leeg />}
           <Meta>
             {!geanalyseerd
@@ -1569,6 +1572,7 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
     [vanBedrijfMerk, onlineFilter, vandaag],
   );
 
+  const benchmarkTabel = useBenchmarks();
   const kolommen: Kolom[] = useMemo(
     () =>
       zichtbaar.map((c) => {
@@ -1589,10 +1593,13 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
             // De analyse heeft cijfers tot en met de dag vóór haar eigen dag, net als de rest van het dashboard.
             dataTot: op ? tijdVoortgang(c.startdatum, c.einddatum, dagErvoor(op)) : null,
             analyseDatum: analyseDatumLabel(op),
+            benchmarks: benchmarkTabel
+              ? { ...benchmarkTabel, ...analyseContext(c.bedrijven, c.naam, null, opzetten.find((x) => x.id === c.opzetId)?.naam) }
+              : null,
           },
         };
       }),
-    [zichtbaar, vandaag],
+    [zichtbaar, vandaag, benchmarkTabel, opzetten],
   );
 
   // De resultaten van de zichtbare campagnes alvast ophalen, één voor één als de browser niets te doen

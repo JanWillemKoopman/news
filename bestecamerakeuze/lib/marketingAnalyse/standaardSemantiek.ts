@@ -36,6 +36,8 @@ import type { SemantiekInhoud } from "./types";
  * Instra heeft alleen Facebook, Andere interessante events in GA4). Deze tekst is gelijk aan versie 19.
  * Versie 23 (2 december 2026, migratie 0066): \`generate_lead_meeloopdagen\` telt als lead bij een campagne over
  * aanmeldingen voor meeloopdagen (voorstel uit de analyse Meeloopdagen december, overgenomen door de eigenaar).
+ * Versie 24 (4 december 2026, migratie 0069, plan benchmark-cijfers-plan.md §6): nieuw blok Benchmarks (tabel,
+ * bedrijven, soorten, keuze van het niveau); de campagnepagina's in GA4 voor alle websites, uit de tabel.
  */
 export const STANDAARD_SEMANTIEK: SemantiekInhoud = {
   bedrijven: [
@@ -220,8 +222,9 @@ Punten die zijn afgeleid en nog niet door de eigenaar bevestigd; gebruik ze, maa
 - **Een voorraadpagina (/auto/<merk>/<model>/…) is nooit de campagnepagina van een actiecampagne** (Campagne analyse; besluit 11-2026). Het zijn detailpagina's van voorraadauto's, vooral via Gaspedaal. Tel sessies die daar begonnen niet mee, ook niet als het model in het pad staat.
 
 ## Benchmark: welke pagina's zijn campagnepagina's
-- Voor de vergelijking met eigen historie (benchmark per blok) tellen als campagnepagina's van Van den Udenhout: alle pagina's onder **/acties/** op udenhout.nl met minstens **200 sessies** in hun eigen looptijd, **behalve** acties voor after sales en service (onderhoud, APK, werkplaats, banden, winter- of zomercheck). Neem de pagina van de campagne zelf niet op in de groep.
-- Vergelijk per pagina over de eigen looptijd (eerste tot laatste dag met sessies), dus in verhoudingen (per sessie, per klik), niet in totalen. Noem in de benchmark de groep en het aantal pagina's; onder vijf pagina's geen benchmark.
+- De benchmarks van de website staan klaar in \`dataloket.marketing_analyse_benchmarks\` (bron \`ga4\`, zie het blok Benchmarks); haal zelf geen historie op (besluit 04-12-2026).
+- Als campagnepagina tellen, op elke website van de bedrijven: pagina's onder **/acties/** of **/actie/**, en paden met /aanbieding, /promotie, /actie- of /deals/, met minstens **200 sessies** in de periode. Pagina's met service, onderhoud, werkplaats, APK, banden of schade in het pad zijn soort after-sales, met verhuur of /rent verhuur; vacature-, werken-bij- en meeloopdagpagina's zijn werving (\`soortVanPagina\` in \`lib/benchmarks/indeling.ts\`). De eigenaar bevestigt de lijst per website bij de eerste GA4-run.
+- Per pagina zijn het verhoudingen (per sessie, per 100 sessies), nooit totalen. De pagina van de campagne zelf zit erin als hij in de periode viel; dat staat dan in de datakwaliteit.
 
 ## Tellen in Windsor (gecontroleerd november 2026)
 - **Welke filters GA4 zelf toepast** (gecontroleerd 26 november 2026): Windsor stuurt alleen gelijk aan en niet gelijk aan (eq, neq, ook op \`is_conversion_event\`) door naar GA4, en alleen zolang er geen ander soort filter in de opvraging staat. Bevat, in en een of-filter (ook op \`hostname\` en \`landing_page_plus_query_string\`) past Windsor achteraf toe: dan haalt hij dat veld als verborgen dimensie op en krijg je een rij per waarde. Tel die rijen op; voor sessies per \`hostname\`, per URL of per landingspagina klopt dat (oktober 2026: 2.457 opgeteld tegen 2.456 in één keer).
@@ -530,6 +533,27 @@ Alle klantgroepen per ordertype, met het aantal orders Nieuw / Gebruikt van 1 ja
 - **Campagne analyse** (besluit van de eigenaar, 2 december 2026; daarvóór telden ze niet mee): de kosten van een campagne zijn de mediakosten plus deze extra kanaalkosten, en samen staan ze tegen het budget. Kerncijfers: \`kosten\` = totaal, \`mediakosten\` = Google Ads + Meta Ads + LinkedIn Ads, \`kanaalkosten\` = deze kosten (0 als er geen waren). Kosten per klik en per 1.000 vertoningen rekenen alleen met de mediakosten; kosten per sessie en per lead met het totaal.
 - Andere bedrijven (Porsche, PGZ, Bentley, VELOO …): geen extra kanaalkosten, want de tabel gaat over udenhout.nl. Laat \`kanaalkosten\` dan weg.
 - **Rapportage**: alleen als de prompt erom vraagt, en dan apart genoemd naast de mediakosten.`,
+    benchmarks: `**Geldt voor:** de opzet Campagne analyse en HRM campagne (alleen de werving-benchmarks); niet de maand- en kwartaalrapporten (besluit 04-12-2026).
+
+## Waar ze staan
+- Tabel \`dataloket.marketing_analyse_benchmarks\`: één regel per bedrijf × bron × soort × subtype × metric, met \`aantal\`, \`mediaan\`, \`p25\`, \`p75\`, \`min\`, \`max\`, \`gemiddelde\`, \`groep_tekst\` en de periode. De runs staan in \`dataloket.marketing_analyse_benchmark_runs\`.
+- De eigenaar vult de tabel in een chat met de skill \`benchmark-cijfers-ophalen\`: 12 volle maanden, alle bedrijven, per bron. Er staat geen ruwe data in, alleen de verdeling.
+- Een Campagne analyse haalt **geen historie** op: lees de tabel één keer.
+
+## Bedrijven
+- Elk bedrijf staat op zichzelf. Van den Udenhout zit altijd alleen (Audi Sport en Instra horen erbij).
+- Alleen Porsche Centrum Brabant en Porsche Centrum Maastricht worden ook samen berekend: \`bedrijf\` = 'Porsche Brabant en Maastricht'. Er is geen stap "alle bedrijven".
+
+## Soort campagne
+- actie, werving, branding, always-on, after-sales, verhuur, overig (\`soortVanCampagne\` in \`lib/benchmarks/indeling.ts\`, op de campagnenaam). **Werving wint altijd** (een werkplaatsvacature is werving, de werkplaatscampagne van Porsche after sales); daarna verhuur, after sales, branding, actie, always-on. Een HRM campagne is altijd werving.
+- Organische posts: werving, actie of overig, op de tekst van de post (minder zeker dan bij advertenties).
+- Subtype: Google Ads het campagnetype (Search, Pmax, Demand Gen, Display); posts het posttype (Reel, Carrousel, Video, Afbeelding). \`subtype\` = '' is de hele soort.
+
+## Welke benchmark
+- Kies per bron × metric het eerste niveau met **minstens 5** items: bedrijf × subtype, dan bedrijf, dan (alleen bij Porsche) Porsche Brabant en Maastricht × subtype, dan Porsche samen. Heeft geen niveau er 5, neem dan het meest specifieke met minstens 1: noem de cijfers met het aantal, **zonder oordeel**.
+- Alleen vergelijken bij precies dezelfde teller en noemer: CTR van Meta op linkklikken is \`meta_ads.ctr_link\`, op alle klikken \`meta_ads.ctr_alle\`. Eén CTR over alle platforms samen heeft geen benchmark. Frequentie krijgt nooit een oordeel.
+- Oordeel: beter dan p75 (of lager dan p25 waar lager beter is) = goed; binnen p25–p75 = gemiddeld; anders aandachtspunt.
+- Zet bij het kerncijfer \`metric\` ("meta_ads.ctr_link"), bij het resultaat \`soort\`, en in \`bronnen\` de datum en periode van de run. Een run ouder dan 45 dagen, of geen benchmark voor een bron: meld het in de datakwaliteit.`,
     werving: `**Geldt voor:** alleen de opzet HRM campagne.
 
 ## Wat telt als wervingscampagne

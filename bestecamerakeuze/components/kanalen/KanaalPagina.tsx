@@ -1,5 +1,6 @@
 "use client";
 
+import type { KanaalPagina as BenchmarkKanaal } from "@/lib/benchmarks/koppeling";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Drawer from "@/components/Drawer";
 import KanalenFilterBalk, { type FilterDimensie } from "@/components/kanalen/KanalenFilterBalk";
@@ -83,6 +84,8 @@ export interface TabelConfig {
   toonDatum?: boolean;
   /** Vergelijk één statistiek met het gemiddelde van de groep waar de regel bij hoort. */
   benchmark?: { dimensie: string; statistiekId: string; waarmee: string };
+  /** Benchmark uit de benchmarktabel bij hover op een cijfer (zie `StatistiekTabel`). */
+  benchmarkKanaal?: BenchmarkKanaal;
   /**
    * Zet een sectiekop bóven deze tabel.
    *
@@ -408,6 +411,7 @@ export default function KanaalPagina({
                 toonBeeld={tabel.toonBeeld}
                 toonDatum={tabel.toonDatum}
                 benchmark={tabel.benchmark}
+                benchmarkKanaal={tabel.benchmarkKanaal}
                 uitlegAan={uitlegAan}
                 zoekbaar={tabel.zoekbaar}
                 inklapbaar={tabel.inklapbaar}

@@ -625,12 +625,46 @@ select id, versie, inhoud from dataloket.marketing_analyse_semantiek order by ve
   semantic layer zegt; altijd apart van de mediakosten.
 - Reken verhoudingen uit totalen. Bereik niet optellen over dagen of platforms.
 
-### Geen benchmarks (sinds 2 december 2026)
-Besluit van de eigenaar, 2 december 2026, om tokens en Windsor-opvragingen te besparen: **haal geen historie
-op** (geen 12 maanden vóór de start, geen andere campagnes, posts of campagnepagina's ter vergelijking) en zet
-geen veld `benchmark` op de kerncijfers. Vergelijk binnen de campagne zelf (platforms, campagnes, advertenties,
-kanalen, apparaten, eerste tegen laatste weken) en tegen doel, budget en looptijd. Het blok over benchmarkpagina's
-in de semantic layer (GA4) geldt daarom niet meer. Oudere analyses met een `benchmark` blijven gewoon zichtbaar.
+### Benchmarks uit de tabel (sinds 4 december 2026)
+Plan: `bestecamerakeuze/benchmark-cijfers-plan.md` §5–§7. De benchmarks staan klaar in
+`dataloket.marketing_analyse_benchmarks` (de skill `benchmark-cijfers-ophalen` vult die tabel). Haal daarom nog
+steeds **geen historie** op (geen 12 maanden vóór de start, geen andere campagnes, posts of pagina's): lees de tabel.
+
+1. **Soort** van de campagne: actie, werving, branding, always-on, after-sales, verhuur of overig, met dezelfde regels
+   als `bestecamerakeuze/lib/benchmarks/indeling.ts` (werving wint altijd; een HRM campagne is altijd werving). Zet hem
+   bovenaan het resultaat: `"soort": "actie"`.
+2. **Eén keer lezen**, na het ophalen van de campagnedata (een paar kB):
+   ```sql
+   select bron, metric, label, subtype, bedrijf, aantal, mediaan, p25, p75, groep_tekst, periode_van, periode_tot
+   from dataloket.marketing_analyse_benchmarks
+   where soort = '<soort>' and bedrijf in ('<bedrijf>'<, 'Porsche Brabant en Maastricht' alleen bij PCB of PCM>)
+   order by bron, metric, bedrijf, subtype;
+   select bron, max(uitgevoerd_op) from dataloket.marketing_analyse_benchmark_runs group by bron;
+   ```
+   Kies per bron × metric het meest specifieke niveau met minstens 5 items (bedrijf × subtype, dan bedrijf, dan bij
+   Porsche beide samen); heeft geen niveau er 5, dan het meest specifieke met minstens 1 (cijfers zonder oordeel). Van
+   den Udenhout zit altijd alleen; er is geen stap "alle bedrijven".
+3. **`metric` op de kerncijfers**: zet bij elk kerncijfer dat precies een metric uit `lib/benchmarks/metrics.ts` is
+   `"metric": "<bron>.<metric>"`. Het dashboard zoekt de benchmark dan zelf op en toont hem in de hover; zet **geen**
+   `benchmark`-getallen in het resultaat. Alleen bij precies dezelfde teller en noemer:
+   - Advertenties: `meta_ads.ctr_link` (CTR Meta op linkklikken), `meta_ads.cpc_link`, `meta_ads.cpm`,
+     `meta_ads.frequentie` (geen oordeel), `meta_ads.lpv_per_linkklik`, `meta_ads.kosten_per_lead` (≥ 5 leads),
+     `google_ads.ctr`, `google_ads.cpc`, `google_ads.cpm`, `google_ads.kosten_per_conversie` (alleen Search),
+     `linkedin_ads.ctr`, `linkedin_ads.cpc`, `linkedin_ads.cpm`. Eén CTR over alle platforms samen krijgt geen metric.
+   - Campagnepagina: `ga4.betrokken_pct`, `ga4.tijd_per_sessie`, `ga4.weergaven_per_sessie`, `ga4.leads_per_100`
+     (autolead-events per 100 sessies), `ga4.sollicitaties_per_100` (werving).
+   - Organisch: `facebook.vertoningen_per_post`, `instagram.interacties_per_vertoning`,
+     `linkedin_organisch.interacties_per_post` enzovoort (per kanaal).
+   Een kerncijfer van één bedrijf binnen een analyse over meerdere bedrijven krijgt ook `"bedrijf"`; een Google-cijfer
+   van één campagnetype ook `"subtype"` (Search, Pmax, Demand Gen, Display).
+4. **In de tekst**: noem de benchmark in de bevindingen ("CTR 2,4%, boven de middelste helft van 32 actiecampagnes van
+   Van den Udenhout op Meta: 1,3–2,1%") en laat hem meewegen in `oordeel`. Onder de 5 items: noem de cijfers met het
+   aantal, zonder oordeel ("maar 3 vergelijkbare").
+5. **Datakwaliteit en bronnen**: valt de campagne zelf in de periode van de benchmark, zeg dan in `datakwaliteit` dat
+   hij in de vergelijking zit. Geen benchmark voor een bron, of de laatste run ouder dan 45 dagen: meld het, met de tip
+   om "benchmark cijfers ophalen" te draaien. Zet in `bronnen`: "Benchmarks: run van <datum>, periode <van–tot>".
+6. **Rapportages**: HRM campagne mag de werving-benchmarks gebruiken (CTR, kosten per klik, sollicitaties per 100
+   sessies); de maand- en kwartaalrapporten blijven zonder benchmarks (besluit van de eigenaar).
 
 ## Stap 4 — Het resultaat (`MaResultaat`, `formaat: 3`)
 De pagina opent op de samenvatting (conclusie, voortgang, wat nu te doen) en heeft links een
@@ -806,7 +840,7 @@ kolommen staan in de prompt; houd je daar letterlijk aan. Een advies dat niet va
 eindevaluatie) laat je weg; de les staat dan in de bevindingen.
 
 **Kerncijfers met een toelichting**: geef elk kerncijfer een `toelichting` of een `vergelijking`
-(geen `benchmark`, zie "Geen benchmarks"), zodat geen tegel alleen een kaal getal is. Vergelijk je met het doel, zet dan `"label":
+(en waar een benchmark bestaat een `metric`, zie "Benchmarks uit de tabel"), zodat geen tegel alleen een kaal getal is. Vergelijk je met het doel, zet dan `"label":
 "Doel"` in de vergelijking: het dashboard toont dan "Doel gehaald" of "Nog x tot het doel".
 
 **Kerncijfers** (`MaKerncijfers`, voor het overzicht; null als onbekend):
@@ -924,7 +958,7 @@ en `leadsDoelSoort` in de kerncijfers en is `leadBron` alleen `"syntec"` als het
 en de analyse uitsluitend over Van den Udenhout gaat; staat `leadsGa4` erin, en staan
 `leadsInternet` en `ordersSyntec` er (met hun soort) precies als Van den Udenhout in de briefing
 staat en merk en model gevuld zijn; tellen de regels van elk blok in `uitsplitsing` precies op tot het kerncijfer waar ze bij horen (anders laat je dat blok weg); bij Van den Udenhout staan `mediakosten` en `kanaalkosten` in de
-kerncijfers en is `kosten` hun som; er staat geen `benchmark` in; bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle vijf de regels, heeft
+kerncijfers en is `kosten` hun som; staat `soort` bovenaan en heeft elk kerncijfer met een benchmark een `metric` (geen `benchmark`-getallen); bij een Campagne analyse (sinds 2 december 2026) heeft `samenvatting.onderdelen` alle vijf de regels, heeft
 de sectie `campagnepagina` een adviestabel `pagina` (of de reden in `datakwaliteit` waarom de pagina niet te openen
 was), heeft `advertenties` de adviestabellen `doelgroep`, `beeld` en `tekst` en bij een tussentijdse evaluatie `budget` (met
 een totaal dat binnen het resterende budget blijft), heeft elke gebeurtenis een `soort` en een `toelichting`, staan er

@@ -574,7 +574,9 @@ test("leesBenchmark: alleen bruikbare verdelingen", async () => {
   const { leesBenchmark } = await import("./rekenen");
   const goed = { groep: "18 posts van dezelfde accounts", aantal: 18, mediaan: 900, p25: 600, p75: 1400, min: 200, max: 3300 };
   assert.deepEqual(leesBenchmark(goed), { ...goed, hogerIsBeter: true });
-  assert.equal(leesBenchmark({ ...goed, aantal: 4 }), null, "te weinig items");
+  assert.equal(leesBenchmark({ ...goed, aantal: 4 })?.aantal, 4, "sinds december 2026: ook onder de 5, met het aantal");
+  assert.equal(leesBenchmark({ ...goed, aantal: 0 }), null, "zonder items geen benchmark");
+  assert.equal(leesBenchmark({ ...goed, zonderOordeel: true, periode: "dec 2025 – nov 2026" })?.periode, "dec 2025 – nov 2026");
   assert.equal(leesBenchmark({ ...goed, p25: 1000 }), null, "kwartielen lopen niet op");
   assert.equal(leesBenchmark({ ...goed, groep: "" }), null, "zonder groep");
   assert.equal(leesBenchmark("x"), null);
@@ -592,6 +594,8 @@ test("benchmarkOordeel: kwartielen, en omgekeerd bij kosten", async () => {
   assert.equal(benchmarkOordeel(3.5, { ...b, hogerIsBeter: false }), "slechter");
   assert.equal(benchmarkOordeel(1, { ...b, hogerIsBeter: false }), "beter");
   assert.equal(benchmarkOordeel("n.v.t.", b), null);
+  assert.equal(benchmarkOordeel(3.5, { ...b, aantal: 4 }), null, "onder de 5 items geen oordeel");
+  assert.equal(benchmarkOordeel(3.5, { ...b, zonderOordeel: true }), null, "frequentie: geen oordeel");
 });
 
 test("benchmarkSchaal: rechts is altijd beter", async () => {
@@ -610,12 +614,12 @@ test("normaliseerResultaat: een onbruikbare benchmark valt weg, de rest blijft",
   const r = normaliseerResultaat({
     formaat: 2,
     secties: [{ stap: 1, titel: "Organisch", kerncijfers: [
-      { label: "Vertoningen per post", waarde: 1100, eenheid: "aantal", benchmark: { groep: "posts", aantal: 3, mediaan: 1, p25: 0, p75: 2 } },
+      { label: "Vertoningen per post", waarde: 1100, eenheid: "aantal", benchmark: { groep: "posts", aantal: 3, mediaan: 1, p25: 2, p75: 0 } },
       { label: "Engagement", waarde: 2.1, eenheid: "procent", benchmark: { groep: "posts", aantal: 20, mediaan: 1.4, p25: 0.9, p75: 2 } },
     ] }],
   });
   const k = r.secties[0].kerncijfers ?? [];
-  assert.equal(k[0].benchmark, undefined);
+  assert.equal(k[0].benchmark, undefined, "kwartielen lopen niet op");
   assert.equal(k[0].waarde, 1100);
   assert.equal(k[1].benchmark?.aantal, 20);
 });

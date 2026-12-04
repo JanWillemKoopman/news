@@ -2,13 +2,12 @@
 
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import HoverKaart from "@/components/campagneAnalyse/HoverKaart";
-import {
-  benchmarkOordeel,
-  benchmarkSchaal,
-  formatWaarde,
-  vergelijkingVerschil,
-  type BenchmarkOordeel,
-} from "@/lib/marketingAnalyse/rekenen";
+import BenchmarkBlok, { OORDEEL } from "@/components/benchmarks/BenchmarkBlok";
+import { useBenchmarks } from "@/components/benchmarks/useBenchmarks";
+import { metricUitLabel, parseMetric } from "@/lib/benchmarks/koppeling";
+import type { Soort } from "@/lib/benchmarks/indeling";
+import { hoverBenchmark, type HoverBenchmark } from "@/lib/benchmarks/zoeken";
+import { benchmarkOordeel, formatWaarde, vergelijkingVerschil } from "@/lib/marketingAnalyse/rekenen";
 import { uitsplitsingenVan, verloopVan, type StapBron, type Uitsplitsing, type Verloop } from "@/lib/marketingAnalyse/cijferUitsplitsing";
 import type { Kerncijfer } from "@/lib/marketingAnalyse/types";
 
@@ -63,47 +62,52 @@ function VerloopBlok({ v }: { v: Verloop }) {
 }
 
 /**
+ * Bij welk bedrijf en welke soort campagne de kerncijfers van deze pagina horen, voor de benchmarks uit de tabel
+ * (4 december 2026). Een kerncijfer met eigen `bedrijf` of `soort` gaat voor.
+ */
+export interface BenchmarkAnalyse {
+  bedrijf: string | null;
+  soort: Soort;
+}
+const BenchmarkAnalyseContext = createContext<BenchmarkAnalyse | null>(null);
+export const BenchmarkAnalyseProvider = BenchmarkAnalyseContext.Provider;
+export function useBenchmarkAnalyse(): BenchmarkAnalyse | null {
+  return useContext(BenchmarkAnalyseContext);
+}
+
+/**
+ * De benchmark van een kerncijfer: eerst uit de benchmarktabel (via `metric`, of bij oudere analyses het label), anders
+ * wat de analyse zelf meegaf. `geenTekst` als er in de tabel niets vergelijkbaars is.
+ */
+export function useBenchmarkVoor(c: Kerncijfer): HoverBenchmark {
+  const tabel = useBenchmarks();
+  const analyse = useContext(BenchmarkAnalyseContext);
+  const eigen: HoverBenchmark = { benchmark: c.benchmark ?? null, geenTekst: null };
+  if (!tabel || typeof c.waarde !== "number") return eigen;
+  const m = parseMetric(c.metric) ?? metricUitLabel(c.label);
+  const bedrijf = c.bedrijf ?? analyse?.bedrijf ?? null;
+  const soort = (c.soort as Soort | undefined) ?? analyse?.soort;
+  if (!m || !bedrijf || !soort) return eigen;
+  const hb = hoverBenchmark(tabel.index, tabel.bronnen, { bedrijf, bron: m.bron, soort, subtype: c.subtype ?? "", metric: m.metric });
+  if (hb.benchmark) return hb;
+  return c.benchmark ? eigen : hb;
+}
+
+/**
  * De verdiepende informatie bij een scorekaartje (30 november 2026, op verzoek): met de muis erover staat er of het cijfer
  * goed is of niet, waarmee het vergeleken is, waar het op de schaal van soortgelijke campagnes staat en hoe het zich
- * verhoudt tot de periode ervoor of het doel. Alleen waar de analyse daar iets over zegt; een kaartje zonder benchmark,
- * vergelijking of toelichting krijgt geen hover.
+ * verhoudt tot de periode ervoor of het doel. Sinds 4 december 2026 staat de benchmark er altijd, met het aantal
+ * vergelijkbare; een oordeel pas vanaf 5 (`BenchmarkBlok`). Een kaartje zonder iets te vertellen krijgt geen hover.
  */
 
-const OORDEEL: Record<BenchmarkOordeel, { kop: string; tekst: string; kleur: string; stip: string; uitleg: string }> = {
-  beter: {
-    kop: "Goed",
-    tekst: "Beter dan de meeste vergelijkbare campagnes",
-    kleur: "text-positive",
-    stip: "bg-positive",
-    uitleg: "Dit cijfer zit in de beste kwart van de vergelijking. Hier hoef je niets aan te doen; onderzoek eerder wat er werkt, zodat je het kunt herhalen.",
-  },
-  gemiddeld: {
-    kop: "Gemiddeld",
-    tekst: "Zoals de meeste vergelijkbare campagnes",
-    kleur: "text-ink",
-    stip: "bg-ink-muted",
-    uitleg: "Dit cijfer zit in de middelste helft van de vergelijking: gebruikelijk, geen probleem en geen uitblinker.",
-  },
-  slechter: {
-    kop: "Aandachtspunt",
-    tekst: "Slechter dan de meeste vergelijkbare campagnes",
-    kleur: "text-negative",
-    stip: "bg-negative",
-    uitleg: "Dit cijfer zit in de zwakste kwart van de vergelijking. Hier valt winst te halen; kijk bij Verbeteren en aanpassen wat de analyse adviseert.",
-  },
-};
-
 /** De volledige uitleg bij één kerncijfer; null als er niets te vertellen valt. */
-export function cijferInfo(c: Kerncijfer, bron: StapBron | null = null): ReactNode | null {
+export function cijferInfo(c: Kerncijfer, bron: StapBron | null = null, geenTekst: string | null = null): ReactNode | null {
   const b = c.benchmark;
   const verdelingen = uitsplitsingenVan(c, bron);
   const verloop = verloopVan(c, bron);
-  const oordeel = b ? benchmarkOordeel(c.waarde, b) : null;
   const verschil = c.vergelijking ? vergelijkingVerschil(c.waarde, c.vergelijking, c.eenheid) : null;
-  if (!oordeel && !c.vergelijking && !c.toelichting && verdelingen.length === 0 && !verloop) return null;
-
-  const schaal = b && typeof c.waarde === "number" ? benchmarkSchaal(c.waarde, b) : null;
-  const stijl = oordeel ? OORDEEL[oordeel] : null;
+  const metBenchmark = !!b || !!geenTekst;
+  if (!metBenchmark && !c.vergelijking && !c.toelichting && verdelingen.length === 0 && !verloop) return null;
 
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -113,44 +117,13 @@ export function cijferInfo(c: Kerncijfer, bron: StapBron | null = null): ReactNo
           <p className="mt-1 leading-snug text-ink-muted">{c.toelichting}</p>
         </div>
       )}
-      {stijl && b && (
-        <div>
-          <p className={`flex items-center gap-2 font-sans-w7 font-bold ${stijl.kleur}`}>
-            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${stijl.stip}`} />
-            {stijl.kop}
-          </p>
-          <p className="mt-1 leading-snug text-ink">{stijl.tekst}.</p>
-          {schaal && (
-            <div className="mt-3">
-              <div className="relative h-2 rounded-pill bg-surface" aria-hidden="true">
-                <div className="absolute inset-y-0 rounded-pill bg-ink/15" style={{ left: `${schaal.bandVan}%`, width: `${schaal.bandTot - schaal.bandVan}%` }} />
-                <div className="absolute -bottom-0.5 -top-0.5 w-px bg-ink/45" style={{ left: `${schaal.mediaan}%` }} />
-                <div className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card ${stijl.stip}`} style={{ left: `${schaal.waarde}%` }} />
-              </div>
-              <div className="mt-1.5 flex justify-between text-meta text-ink-faint">
-                <span>{b.hogerIsBeter === false ? "duurder" : "lager"}</span>
-                <span>{b.hogerIsBeter === false ? "goedkoper" : "hoger"}</span>
-              </div>
-            </div>
-          )}
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-meta">
-            <dt className="text-ink-muted">Dit cijfer</dt>
-            <dd className="text-right font-semibold tabular-nums text-ink">{formatWaarde(c.waarde, c.eenheid)}</dd>
-            <dt className="text-ink-muted">Mediaan</dt>
-            <dd className="text-right tabular-nums text-ink">{formatWaarde(b.mediaan, c.eenheid)}</dd>
-            <dt className="text-ink-muted">Middelste helft</dt>
-            <dd className="text-right tabular-nums text-ink">
-              {formatWaarde(b.p25, c.eenheid)} – {formatWaarde(b.p75, c.eenheid)}
-            </dd>
-          </dl>
-          <p className="mt-2 text-meta leading-snug text-ink-muted">{stijl.uitleg}</p>
-          <p className="mt-1 text-meta leading-snug text-ink-faint">
-            Vergeleken met {b.groep} ({b.aantal} vergelijkbare){b.hogerIsBeter === false ? "; bij dit cijfer is lager beter" : ""}.
-          </p>
+      {metBenchmark && (
+        <div className={c.toelichting ? "border-t border-line-soft pt-3" : ""}>
+          <BenchmarkBlok waarde={c.waarde} eenheid={c.eenheid} benchmark={b ?? null} geenTekst={geenTekst} />
         </div>
       )}
       {c.vergelijking && (
-        <div className={stijl || c.toelichting ? "border-t border-line-soft pt-3" : ""}>
+        <div className={metBenchmark || c.toelichting ? "border-t border-line-soft pt-3" : ""}>
           <p className="font-sans-w7 font-bold text-ink">Tegenover {c.vergelijking.label.toLowerCase()}</p>
           <p className="mt-1 leading-snug text-ink-muted">
             {formatWaarde(c.waarde, c.eenheid)} nu, {formatWaarde(c.vergelijking.waarde, c.eenheid)} {c.vergelijking.label.toLowerCase()}
@@ -181,7 +154,8 @@ export function cijferInfo(c: Kerncijfer, bron: StapBron | null = null): ReactNo
 
 /** Het kleine oordeel onder een kaartje: een stip en één woord, de rest staat in de hover. */
 export function OordeelRegel({ cijfer }: { cijfer: Kerncijfer }) {
-  const o = cijfer.benchmark ? benchmarkOordeel(cijfer.waarde, cijfer.benchmark) : null;
+  const { benchmark } = useBenchmarkVoor(cijfer);
+  const o = benchmark ? benchmarkOordeel(cijfer.waarde, benchmark) : null;
   if (!o) return null;
   const s = OORDEEL[o];
   return (
@@ -195,7 +169,8 @@ export function OordeelRegel({ cijfer }: { cijfer: Kerncijfer }) {
 /** Een kaartje met de hover erbij als er iets te vertellen is. */
 export function MetInfo({ cijfer, children, className = "", style }: { cijfer: Kerncijfer; children: ReactNode; className?: string; style?: CSSProperties }) {
   const bron = useContext(StapBronContext);
-  const info = cijferInfo(cijfer, bron);
+  const hb = useBenchmarkVoor(cijfer);
+  const info = cijferInfo(hb.benchmark ? { ...cijfer, benchmark: hb.benchmark } : cijfer, bron, hb.geenTekst);
   if (!info) return <div className={className} style={style}>{children}</div>;
   return (
     <HoverKaart titel={cijfer.label} kaart={info} className={className} style={style}>
