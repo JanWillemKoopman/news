@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  *
  * GET    ?campagne=…                                   → de taken; zet eerst de AI-taken van de nieuwste versie erin
  * POST   ?campagne=… { taak?, wie?, deadline?, toelichting? } → een eigen taak erbij (onderaan; met toelichting = idee uit Meer mogelijk)
- * PATCH  ?campagne=… { id, taak?, wie?, deadline?, klaar?, terugzetten? } → wijzigen, afvinken (migratie 0067), of een weggehaalde taak terugzetten
+ * PATCH  ?campagne=… { id, taak?, toelichting?, wie?, deadline?, klaar?, terugzetten? } → wijzigen, afvinken (migratie 0067), of een weggehaalde taak terugzetten
  * DELETE ?campagne=…&id=…                              → weghalen (een AI-taak komt dan niet terug)
  *
  * Iedere ingelogde collega mag alles: het is een gedeelde takenlijst. Schrijft via de dienstverbinding.
@@ -134,7 +134,11 @@ type Velden = { taak?: string; wie?: string; deadline?: string | null; toelichti
 /** De velden uit een verzoek, gecontroleerd. `undefined` = niet meegestuurd. */
 function velden(body: Record<string, unknown> | null): Velden | string {
   const uit: Velden = {};
-  if (typeof body?.toelichting === "string" && body.toelichting.trim()) uit.toelichting = body.toelichting.trim().slice(0, MAX_TAAK * 2);
+  // Een lege toelichting is toegestaan: bij PATCH haalt die de toelichting weg, bij POST blijft hij leeg.
+  if (body?.toelichting !== undefined) {
+    if (typeof body.toelichting !== "string") return "toelichting moet tekst zijn.";
+    uit.toelichting = body.toelichting.trim().slice(0, MAX_TAAK * 2);
+  }
   if (body?.taak !== undefined) {
     if (typeof body.taak !== "string") return "taak moet tekst zijn.";
     uit.taak = body.taak.trim().slice(0, MAX_TAAK);
@@ -191,7 +195,7 @@ export async function POST(request: Request) {
                (select coalesce(max(volgorde), 0) + 1 from dataloket.marketing_analyse_taken where campagne_id = $1),
                $5, $6, $7)`,
       // Een idee uit "Meer mogelijk" houdt zijn toelichting en krijgt als herkomst "Meer mogelijk".
-      [campagne, v.taak ?? "", v.wie ?? "", v.deadline ?? null, gebruiker, v.toelichting ?? null, v.toelichting ? "Meer mogelijk" : null],
+      [campagne, v.taak ?? "", v.wie ?? "", v.deadline ?? null, gebruiker, v.toelichting || null, v.toelichting ? "Meer mogelijk" : null],
     );
   });
 }
@@ -215,6 +219,7 @@ export async function PATCH(request: Request) {
       `update dataloket.marketing_analyse_taken
           set taak = coalesce($3, taak),
               wie = coalesce($4, wie),
+              toelichting = case when $9::boolean then nullif($10::text, '') else toelichting end,
               deadline = case when $5::boolean then $6::date else deadline end,
               klaar_op = case when $8::boolean is null then klaar_op when $8 then coalesce(klaar_op, now()) else null end,
               klaar_door = case when $8::boolean is null then klaar_door when $8 then coalesce(klaar_door, $7) else null end,
@@ -222,7 +227,7 @@ export async function PATCH(request: Request) {
               gewijzigd_door = $7,
               gewijzigd_op = now()
         where id = $1 and campagne_id = $2 and verwijderd_op is null`,
-      [id, campagne, v.taak ?? null, v.wie ?? null, v.deadline !== undefined, v.deadline ?? null, gebruiker, v.klaar ?? null],
+      [id, campagne, v.taak ?? null, v.wie ?? null, v.deadline !== undefined, v.deadline ?? null, gebruiker, v.klaar ?? null, v.toelichting !== undefined, v.toelichting ?? null],
     );
     if (res.rowCount === 0) return fout("Deze taak bestaat niet (meer).", 404);
   });

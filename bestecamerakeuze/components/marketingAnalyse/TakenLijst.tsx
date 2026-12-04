@@ -16,6 +16,8 @@ import type { MaIdee } from "@/lib/marketingAnalyse/types";
  * `/api/marketing-analyse/taken` (migratie 0065). Opslaan gebeurt bij het verlaten van een veld.
  */
 
+type Wijziging = { taak?: string; toelichting?: string; wie?: string; deadline?: string | null; klaar?: boolean };
+
 type Antwoord = { taken?: MaTaak[]; nieuwsteVersie?: number | null; fout?: string };
 
 function useTaken(campagneId: string) {
@@ -72,9 +74,14 @@ function useTaken(campagneId: string) {
     nieuwste,
     fout,
     voegToe: (velden: { taak?: string; toelichting?: string } = {}) => stuur("POST", velden),
-    wijzig: (id: string, velden: { taak?: string; wie?: string; deadline?: string | null; klaar?: boolean }) => {
+    wijzig: (id: string, velden: Wijziging) => {
       // Meteen in beeld; de server geeft daarna de lijst terug.
-      setTaken((lijst) => lijst?.map((t) => (t.id === id ? { ...t, ...velden } : t)) ?? lijst);
+      setTaken(
+        (lijst) =>
+          lijst?.map((t) =>
+            t.id === id ? { ...t, ...velden, toelichting: velden.toelichting !== undefined ? velden.toelichting || null : t.toelichting } : t,
+          ) ?? lijst,
+      );
       return stuur("PATCH", { id, ...velden });
     },
     haalWeg: (id: string) => {
@@ -85,8 +92,25 @@ function useTaken(campagneId: string) {
   };
 }
 
-/** Een tekstveld dat meegroeit met de tekst en opslaat bij het verlaten. */
-function TaakVeld({ waarde, onOpslaan, autoFocus, label, klaar }: { waarde: string; onOpslaan: (w: string) => void; autoFocus: boolean; label: string; klaar: boolean }) {
+/**
+ * Een tekstveld dat meegroeit met de tekst en opslaat bij het verlaten. `subregel` is de toelichting onder de taak
+ * (2 december 2026, op verzoek net als de titel aan te passen): kleiner en gedempt, en leeg alleen zichtbaar bij hover of focus.
+ */
+function TaakVeld({
+  waarde,
+  onOpslaan,
+  autoFocus = false,
+  label,
+  klaar,
+  subregel = false,
+}: {
+  waarde: string;
+  onOpslaan: (w: string) => void;
+  autoFocus?: boolean;
+  label: string;
+  klaar: boolean;
+  subregel?: boolean;
+}) {
   const [tekst, setTekst] = useState(waarde);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => setTekst(waarde), [waarde]);
@@ -105,7 +129,7 @@ function TaakVeld({ waarde, onOpslaan, autoFocus, label, klaar }: { waarde: stri
       rows={1}
       value={tekst}
       aria-label={label}
-      placeholder="Beschrijf de taak"
+      placeholder={subregel ? "Toelichting toevoegen" : "Beschrijf de taak"}
       onChange={(e) => setTekst(e.target.value)}
       onBlur={() => tekst.trim() !== waarde && onOpslaan(tekst.trim())}
       onKeyDown={(e) => {
@@ -114,7 +138,11 @@ function TaakVeld({ waarde, onOpslaan, autoFocus, label, klaar }: { waarde: stri
           e.currentTarget.blur();
         }
       }}
-      className={`block w-full resize-none overflow-hidden rounded-control border border-transparent bg-transparent px-2 py-1.5 text-sm font-medium leading-snug transition-colors ${klaar ? "text-ink-faint line-through" : "text-ink"} duration-[var(--duur-snel)] ease-merk placeholder:font-normal placeholder:text-ink-faint/80 hover:border-line focus:border-primary focus:bg-card focus:outline-none`}
+      className={`block w-full resize-none overflow-hidden rounded-control border border-transparent bg-transparent px-2 transition-colors ${
+        subregel
+          ? `py-0.5 text-meta leading-snug ${klaar ? "text-ink-muted opacity-60" : "text-ink-muted"} ${tekst ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`
+          : `py-1.5 text-sm font-medium leading-snug ${klaar ? "text-ink-faint line-through" : "text-ink"}`
+      } duration-[var(--duur-snel)] ease-merk placeholder:font-normal placeholder:text-ink-faint/80 hover:border-line focus:border-primary focus:bg-card focus:outline-none`}
     />
   );
 }
@@ -257,7 +285,7 @@ function Regel({
   t: MaTaak;
   nr: number;
   focus: boolean;
-  onWijzig: (velden: { taak?: string; wie?: string; deadline?: string | null; klaar?: boolean }) => void;
+  onWijzig: (velden: Wijziging) => void;
   onWeg: () => void;
 }) {
   return (
@@ -268,16 +296,24 @@ function Regel({
       <td className="w-8 py-3 pl-1 pr-1 text-right text-meta tabular-nums text-ink-faint">{nr}</td>
       <td className="py-2 pl-1 pr-3">
         <TaakVeld waarde={t.taak} onOpslaan={(taak) => onWijzig({ taak })} autoFocus={focus} label={`Taak ${nr}`} klaar={t.klaar} />
-        {(t.herkomst || t.toelichting) && (
-          <p className={`mt-0.5 px-2 text-meta leading-snug text-ink-muted ${t.klaar ? "opacity-60" : ""}`}>
-            {t.herkomst && (
-              <span className="mr-1.5 inline-flex items-center rounded-control bg-surface px-1.5 py-px text-[11px] font-medium text-ink-muted">
-                {t.herkomst}
-              </span>
-            )}
-            {t.toelichting}
-          </p>
-        )}
+        <div className="mt-0.5 flex items-start">
+          {t.herkomst && (
+            <span
+              className={`ml-2 mt-[3px] inline-flex shrink-0 items-center rounded-control bg-surface px-1.5 py-px text-[11px] font-medium text-ink-muted ${t.klaar ? "opacity-60" : ""}`}
+            >
+              {t.herkomst}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <TaakVeld
+              waarde={t.toelichting ?? ""}
+              onOpslaan={(toelichting) => onWijzig({ toelichting })}
+              label={`Toelichting, taak ${nr}`}
+              klaar={t.klaar}
+              subregel
+            />
+          </div>
+        </div>
       </td>
       <td className="w-[180px] py-2 pr-3">
         <WieVeld waarde={t.wie} onOpslaan={(wie) => onWijzig({ wie })} label={`Wie, taak ${nr}`} />
