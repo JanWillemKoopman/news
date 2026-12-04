@@ -326,7 +326,10 @@ export type Eenheid = "aantal" | "euro" | "procent" | "seconden" | "tekst";
 export interface KerncijferBenchmark {
   /** Waarmee vergeleken is, in gewone taal: "18 organische posts van dezelfde accounts, afgelopen 12 maanden". */
   groep: string;
-  /** Hoeveel campagnes of posts in de vergelijking zitten; onder de 5 wordt hij niet getoond. */
+  /**
+   * Hoeveel campagnes, posts of pagina's in de vergelijking zitten. Vanaf 4 december 2026 wordt hij altijd getoond
+   * (met dit aantal); een oordeel (beter, gemiddeld, slechter) pas vanaf 5.
+   */
   aantal: number;
   mediaan: number;
   /** Eerste en derde kwartiel: de middelste helft van de vergelijkingsgroep. */
@@ -337,6 +340,12 @@ export interface KerncijferBenchmark {
   max?: number;
   /** False bij kosten (kosten per klik, per sessie, per lead): dan is lager beter. Standaard true. */
   hogerIsBeter?: boolean;
+  /** Geen oordeel, alleen de verdeling (bijv. frequentie: hoger is niet beter of slechter). */
+  zonderOordeel?: boolean;
+  /** Ongewogen gemiddelde over de items (uit de benchmarktabel). */
+  gemiddelde?: number;
+  /** Over welke periode de benchmark gaat, bijv. "dec 2025 – nov 2026". */
+  periode?: string;
 }
 
 export interface Kerncijfer {
@@ -352,6 +361,15 @@ export interface Kerncijfer {
    */
   vergelijking?: { label: string; waarde: number | null; hogerIsBeter?: boolean };
   benchmark?: KerncijferBenchmark;
+  /**
+   * Vanaf 4 december 2026: welke benchmark bij dit cijfer hoort, als "bron.metric" (bijv. "meta_ads.ctr_link", zie
+   * `lib/benchmarks/metrics.ts`). Het dashboard zoekt hem dan zelf op in `marketing_analyse_benchmarks`, met het
+   * bedrijf en de soort van de analyse; `bedrijf`, `soort` en `subtype` gaan daar voor als ze er staan.
+   */
+  metric?: string;
+  bedrijf?: string;
+  soort?: string;
+  subtype?: string;
   /**
    * Vanaf 30 november 2026: waaruit dit cijfer bestaat, voor de hover op het kaartje (bijvoorbeeld de sessies per
    * kanaal bij "Sessies"). Ontbreekt hij, dan zoekt het dashboard zelf een uitsplitsing in de data en grafieken van de
