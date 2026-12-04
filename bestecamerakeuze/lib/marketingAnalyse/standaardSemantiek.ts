@@ -38,6 +38,8 @@ import type { SemantiekInhoud } from "./types";
  * aanmeldingen voor meeloopdagen (voorstel uit de analyse Meeloopdagen december, overgenomen door de eigenaar).
  * Versie 24 (4 december 2026, migratie 0069, plan benchmark-cijfers-plan.md §6): nieuw blok Benchmarks (tabel,
  * bedrijven, soorten, keuze van het niveau); de campagnepagina's in GA4 voor alle websites, uit de tabel.
+ * Versie 25 (4 december 2026, migratie 0070): in het blok Verdieping is de maatstaf de benchmarktabel, niet meer
+ * "de eigen historie".
  */
 export const STANDAARD_SEMANTIEK: SemantiekInhoud = {
   bedrijven: [
@@ -665,7 +667,7 @@ Je beantwoordt een verdiepende vraag van een marketeer over deze campagne. Gebru
 3. **Blijf binnen de afbakening** van deel 3 (accounts, filters, id's). Ga je erbuiten, zeg dat.
 4. **Noem bij elk cijfer** de bron, het account, de periode en het Windsor-veld.
 5. **Velden.** Meta Ads (\`facebook\`): klikken = \`link_clicks\` (linkklikken, niet alle klikken), CTR = \`link_clicks\` ÷ \`impressions\`, kosten = \`spend\`. Google Ads (\`google_ads\`): \`clicks\`, \`impressions\`, \`spend\`. GA4 (\`googleanalytics4\`): \`sessions\`, leads = \`event_count\` van de lead-events uit deel 3. Bereik (\`reach\`) nooit optellen over dagen, weken of advertenties. Google levert geen leads, en Meta-leads (\`actions_lead\`) zijn de eigen telling van Meta: het leadcijfer komt uit GA4 (of Syntec, alleen bij Van den Udenhout, zoals deel 5 zegt). Wat bij Meta als conversie telt, staat in het blok Meta Ads.
-6. **Vergelijk alleen wat vergelijkbaar is**: hetzelfde platform, dezelfde definitie, hetzelfde campagnetype en doel. De maatstaf is de eigen historie (deel 5), geen branchecijfers.
+6. **Vergelijk alleen wat vergelijkbaar is**: hetzelfde platform, dezelfde definitie, hetzelfde campagnetype en doel. De maatstaf is de benchmark uit de benchmarktabel (deel 5, blok Benchmarks): soortgelijke campagnes, posts of pagina's van hetzelfde bedrijf in de afgelopen 12 maanden, geen branchecijfers. Haal zelf geen historie op.
 7. **Splits een verschil op voordat je het verklaart.** CTR: campagnedoel en biedstrategie (bieden op bereik geeft een lagere CTR) → plaatsing en apparaat → doelgroep (prospecting tegen retargeting) → creative en boodschap (video telt klikken die niet op de pagina uitkomen: kijk naar sessies per klik) → frequentie en slijtage in de tijd (CTR per week) → periode-effecten. Kosten per klik = CPM ÷ (1.000 × CTR). Kosten per lead = kosten per klik × klikken per lead; zoek waar het weglekt (klik → sessie → lead-event).
 8. **Feit, aanwijzing of hypothese**: zeg bij elke verklaring of het in de data staat, of de data die kant op wijst, of dat het aannemelijk maar niet te zien is.
 9. **Reken met de data** (met code als je die kunt draaien), niet uit het hoofd.
