@@ -21,8 +21,8 @@ analyses; jij maakt ze. Het plan en alle besluiten van de eigenaar staan in
 - **Prompt van de opzet** (`marketing_analyse_prompts`, per `opzet_id`): hoe je analyseert en
   oordeelt; bij Campagne analyse met een hoofdstuk per label. Volg hem; hij gaat vóór deze
   skill waar het om inhoud gaat. **Altijd geldend, welke opzet ook** (besluit van de eigenaar):
-  de harde dataregel hieronder, schrijven voor de marketeer, en een managementsamenvatting van
-  hoogstens vijf regels. Een opzetprompt hoeft die niet te herhalen. **Enige uitzondering: Maandrapport
+  de harde dataregel hieronder, schrijven voor de marketeer, en een korte managementsamenvatting
+  (bij Campagne analyse de zes vaste regels uit de prompt, bij een rapportage hoogstens vijf regels). Een opzetprompt hoeft die niet te herhalen. **Enige uitzondering: Maandrapport
   Jana** (formaat 4, besluit van de eigenaar, 27 november 2026): daar staat geen samenvatting, geen
   oordeel en geen advies in, alleen resultaten (zie `rapportages.md`).
 - **Semantic layer** (`marketing_analyse_semantiek`): per databron hoe je de data leest. In
