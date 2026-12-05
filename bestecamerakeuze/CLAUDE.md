@@ -463,8 +463,11 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     levert er nu zo veel mogelijk (tot 80, was 8), met `soort` en `toelichting`; in de stapgrafieken staat per punt het
     eerste label met "+n" (`kortGebeurtenisLabel`).
   - **Adviestabellen per stap** (`sectie.adviezen`, `AdviesTabel`): de paginabeoordeling als CRO-specialist bij
-    Campagnepagina (Claude opent de pagina met Playwright op mobiel en desktop), en budget-, beeld- (met briefing voor een
-    nieuw beeld) en tekstadvies bij Advertenties. `CampagneStap` toont ze onder de flexibele tabel als vaste tabel, elk
+    Campagnepagina (Claude opent de pagina met Playwright op mobiel en desktop), en budget-, doelgroep-, beeld- en tekstadvies
+    bij Advertenties. **Doelgroep, beeld en tekst zijn sinds 5 december 2026 hoogover** (besluit van de eigenaar, om
+    tokens te besparen): een indicatie in hoogstens drie of vier regels (beeld: de twee beste en de twee zwakste
+    advertenties), zonder beelden te openen en zonder briefing voor een nieuw beeld; verder onderzoek doet het team
+    zelf. De tabellen zijn generiek, dus minder regels en andere kolommen vragen geen codewijziging. `CampagneStap` toont ze onder de flexibele tabel als vaste tabel, elk
     onder een eigen kop, in de volgorde pagina, budget, beeld, tekst. Ze staan bewust niet in `tabellen`: die toont de
     stap niet zodra er `data` is.
 - **De stappen van een Campagne analyse** (30 november 2026, op verzoek; rapportages houden `StapPagina`) hebben dezelfde opmaak

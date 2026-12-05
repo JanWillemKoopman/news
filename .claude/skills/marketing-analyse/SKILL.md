@@ -338,49 +338,22 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
   `get_fields` controleren.
   - Ads: campagne, advertentiegroep/set, advertentie, bestemmings-URL, url_tags, uitgaven,
     vertoningen, bereik, klikken, (link)klikken, platformleads/conversies.
-  - **Beeldadvies** (Campagne analyse, altijd; de prompt zegt wat erin hoort): per advertentie met
-    beeld of video het id en de naam van de advertentie, de advertentietekst, het soort creative
-    (afbeelding of video) en de miniatuur (Meta en LinkedIn: o.a. `ad_id`, `ad_name`, `thumbnail_url`
-    of de beeld-URL, de body/titel; Google Demand Gen, Pmax, Display en YouTube: de assets per
-    advertentie of asset-groep met hun prestatielabel waar Windsor dat levert). **Houd het klein, de
-    ronde draait voor veel campagnes tegelijk** (besluit van de eigenaar, 30 november 2026):
-    - Cijfers in **drie opvragingen per platform, zonder `date` als dimensie**: totalen per advertentie
-      over de hele periode, en dezelfde velden over de eerste twee en over de laatste twee weken
-      (uitgaven, vertoningen, klikken, (link)klikken, frequentie of bereik, leads/conversies). Geen
-      cijfers per week of per dag per advertentie.
-    - Alleen advertenties met minstens € 50 uitgaven in de periode krijgen een regel; tel de rest op
-      tot één regel "Overige advertenties".
-    - "Online sinds": de eerste dag met vertoningen, **hoogstens 6 maanden terug** (ligt hij verder
-      terug, schrijf dan "meer dan 6 maanden"). Vraag het zo op dat er per advertentie één regel
-      terugkomt (bijvoorbeeld per maand of met een `min` op de datum), niet alle dagen.
-    - **Beelden openen alleen bij het advies Vervangen**, hoogstens vijf per campagne, en pas als
-      laatste stap vóór het schrijven van het resultaat (een geopend beeld blijft in het gesprek en
-      wordt bij elke volgende stap opnieuw meegestuurd). Gebruik de kleinste miniatuur die er is.
-      Bij Laten staan en Nieuw beeld toevoegen: beschrijf het beeld uit naam en tekst van de
-      advertentie, met "(volgens advertentienaam)".
-    Welke veldnamen bestaan, controleer je met `get_fields`. De sessies per creative komen uit GA4 (`session_manual_ad_content` / `utm_content` of de
-    campagne, als dat te koppelen is; anders "niet te koppelen"). Zet de tabel **Beeldadvies** in de
-    sectie `advertenties` als adviestabel (`adviezen`, `"soort": "beeld"`, zie Stap 4; **niet** in `tabellen`, want
-    die toont de stap niet zodra er `data` is), met een totaalaantal per advies in de bevinding. De kolom
-    "Briefing nieuw beeld" is alleen gevuld bij Vervangen en Nieuw beeld toevoegen.
-  - **Tekstadvies** (Campagne analyse, altijd, sinds 2 december 2026): haal in dezelfde opvraging als het
-    beeldadvies de teksten mee van de advertenties met minstens € 50 uitgaven: Meta en LinkedIn de primaire tekst
-    (body), de kop (title) en de knop (call to action); Google Search de koppen en beschrijvingen van de
-    responsieve advertenties met het prestatielabel per asset, waar Windsor dat levert (controleer de veldnamen
-    met `get_fields`). Geen extra opvraging per dag. Hoogstens tien regels in de adviestabel `"soort": "tekst"`.
-  - **Doelgroepadvies** (Campagne analyse, altijd, sinds 2 december 2026, verzoek van de eigenaar): wie bereiken
-    de advertenties, en is dat de juiste doelgroep? Houd het klein: **per uitsplitsing één opvraging per platform
-    over de hele periode, zonder `date` als dimensie**, op campagne- of advertentiesetniveau (niet per advertentie):
-    Meta `age` × `gender`, `region` en `publisher_platform` × `platform_position`; Google Ads leeftijd en geslacht
-    (age range / gender), de locaties (gebruikerslocatie of regio), `device` en bij Search de zoektermen (search
-    term, top 25 op uitgaven en alles met een lead); LinkedIn functie, senioriteit en bedrijfsgrootte waar
-    Windsor ze levert. Velden: uitgaven, vertoningen, klikken, (link)klikken, leads/conversies. De
-    targetinginstellingen (leeftijdsbereik, locatie en straal, eigen doelgroepen, lookalikes, interesses,
-    uitsluitingen) alleen als Windsor ze als veld levert; controleer met `get_fields`. Sessies en leads per groep
-    alleen als GA4 ze kan koppelen (`device_category`, `region`); anders kosten per klik en CTR. De doelgroep zelf
-    leid je af uit de briefing (merk, model, aanbod, doel) en het verzorgingsgebied van de vestiging(en). Zet het
-    in de adviestabel `"soort": "doelgroep"` van de sectie `advertenties` (kolommen in de prompt), met de
-    conclusie "juiste doelgroep: ja / deels / nee" als bevinding.
+  - **Beeld-, tekst- en doelgroepadvies: hoogover** (Campagne analyse, altijd; besluit van de eigenaar,
+    5 december 2026: een indicatie waar het goed gaat en waar niet, verder onderzoek doet het team zelf; de prompt
+    zegt wat erin hoort). **Houd het klein, de ronde draait voor veel campagnes tegelijk:**
+    - **Beeld en tekst: één opvraging per platform, zonder `date` als dimensie**: totalen per advertentie over de
+      hele periode (id en naam van de advertentie, de primaire tekst of kop, uitgaven, vertoningen, klikken,
+      (link)klikken, frequentie, leads/conversies). Geen opvragingen over de eerste en laatste twee weken, geen
+      "online sinds", geen prestatielabels per asset en **geen miniaturen of beelden openen**. Alleen advertenties
+      met minstens € 50 tellen mee. De sessies per advertentie uit GA4 (`session_manual_ad_content`) alleen als dat
+      zonder extra werk te koppelen is; anders oordeel je op CTR en kosten per klik.
+    - **Doelgroep: per platform één opvraging, zonder `date`**, op campagneniveau: Meta `age` × `gender`, Google
+      Ads `device`, LinkedIn functie (alleen bij LinkedIn-uitgaven). Geen zoektermen, regio's, plaatsingen of
+      targetinginstellingen.
+    - Zet ze in de sectie `advertenties` als adviestabellen (`adviezen`, zie Stap 4; **niet** in `tabellen`, want die
+      toont de stap niet zodra er `data` is): `"soort": "doelgroep"` hoogstens drie regels, `"soort": "beeld"`
+      hoogstens vier regels (de twee beste en de twee zwakste), `"soort": "tekst"` hoogstens drie regels; de
+      kolommen staan in de prompt. De conclusie "juiste doelgroep: ja / deels / nee" is een bevinding.
   - **Budgetadvies** (Campagne analyse, tussentijdse evaluatie, sinds 2 december 2026): de uitgaven per campagne
     over de laatste 7 volle dagen (één opvraging per platform, zonder `date` als dimensie), gedeeld door 7 = "Nu per
     dag". Resterend budget = totaalbudget − `kerncijfers.kosten` − de extra kanaalkosten die je tot de einddatum nog
@@ -388,8 +361,7 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
     voorstel telt op tot het resterende budget gedeeld door de resterende dagen (afgerond op hele euro's). Zet het in
     de adviestabel `"soort": "budget"` met een totaalregel, en de som in één zin in de `uitleg`.
   - **Gebeurtenissen** (Campagne analyse, altijd, sinds 2 december 2026): haal ze uit de data die je toch al hebt;
-    geen aparte opvraging per dag per advertentie. Eerste en laatste dag met vertoningen per campagne (en per
-    advertentie met minstens € 50, uit het beeldadvies: "Online sinds"); een week waarin de uitgaven per dag van
+    geen aparte opvraging per dag per advertentie. Eerste en laatste dag met vertoningen per campagne; een week waarin de uitgaven per dag van
     een campagne meer dan 30% veranderen (uit de kosten per week per campagne); de publicatiedatum van elke
     organische post die de campagne promoot; elke piek in sessies uit e-mail (een mailing); de eerste dag met
     video-events (`video_start` of zoals de semantic layer het noemt) op de campagnepagina of met
