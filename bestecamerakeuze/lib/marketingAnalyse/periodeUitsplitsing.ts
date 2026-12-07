@@ -95,6 +95,7 @@ const groepVan = (d: string) => (/bedrijf|cluster|organisatie/i.test(d) ? "organ
 const TIJD = /week|datum|dag|maand|periode|jaar|^tijd/i;
 
 function uitDataset(c: Kerncijfer & { waarde: number }, ds: DataSet, eigenStap: boolean, maand: number | null): Splitsing[] {
+  ds = metNamenInPlaatsVanIds(ds);
   const pc = periodeVan(c.label) ?? (maand !== null ? { soort: "maand" as const, maand } : null);
   const woorden = telwoorden(c.label);
   const optelbaar = optelbaarCijfer(c);
@@ -141,6 +142,41 @@ function uitDataset(c: Kerncijfer & { waarde: number }, ds: DataSet, eigenStap: 
     if (uit.length > 0) break;
   }
   return uit;
+}
+
+/** Een kolom met alleen een nummer ("Ad-id", "campaign_id"): voor de lezer zegt dat niets. */
+const isIdDimensie = (d: { id: string; label: string }) => /(^|[\s_-])id$/i.test(d.label.trim()) || /(^|[\s_-])id$/i.test(d.id.trim());
+
+/**
+ * Dezelfde dataset, maar met een naam in plaats van een nummer (7 december 2026, op verzoek: "ad-id zegt ons helemaal
+ * niks"). Een id-kolom krijgt per rij de andere kolommen als label, de meest specifieke eerst ("Agenda vol ·
+ * Interesses"), en de naam van die meest specifieke kolom ("Advertentie"). Het id blijft alleen staan als twee rijen
+ * anders hetzelfde label zouden krijgen, of als er geen andere kolom is.
+ */
+export function metNamenInPlaatsVanIds(ds: DataSet): DataSet {
+  const ids = ds.dimensies.filter(isIdDimensie);
+  if (ids.length === 0) return ds;
+  const namen = ds.dimensies
+    .filter((d) => !isIdDimensie(d) && !TIJD.test(d.label) && !TIJD.test(d.id) && d.label.trim())
+    .map((d, plek) => ({ d, plek, groepen: new Set(ds.rijen.map((r) => r.d[d.id] ?? "")).size }))
+    // Bij gelijke aantallen de kolom die later staat: die is meestal de fijnere (Advertentie na Advertentieset).
+    .sort((a, b) => b.groepen - a.groepen || b.plek - a.plek)
+    .map((x) => x.d);
+  if (namen.length === 0) return ds;
+  const naamVan = (r: DataSet["rijen"][number]) => namen.map((d) => (r.d[d.id] ?? "").trim()).filter(Boolean).join(" · ");
+  const dimensies = ds.dimensies.map((d) => (isIdDimensie(d) ? { ...d, label: namen[0].label } : d));
+  const rijen = ds.rijen.map((r) => {
+    const d = { ...r.d };
+    for (const idDim of ids) {
+      const id = r.d[idDim.id] ?? "";
+      const naam = naamVan(r);
+      if (!naam) continue;
+      const botst = ds.rijen.some((o) => (o.d[idDim.id] ?? "") !== id && naamVan(o) === naam);
+      d[idDim.id] = botst && id ? `${naam} (${id})` : naam;
+    }
+    return { ...r, d };
+  });
+  return { ...ds, dimensies, rijen };
 }
 
 const MAAND_X = /^(\d{4})-(\d{2})$/;
