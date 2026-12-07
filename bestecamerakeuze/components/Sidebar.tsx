@@ -41,6 +41,7 @@ export type DashboardView =
   | "leads"
   | "leads-syntec"
   | "selligent"
+  | "selligent-mail"
   | "koppeltabel"
   | "budget-beheer"
   | "landingspagina"

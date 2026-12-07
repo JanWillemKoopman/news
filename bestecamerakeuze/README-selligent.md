@@ -335,3 +335,17 @@ cijfers op deze pagina kunt, en wat nog niet. Wat de doorrekening liet zien (13 
   `CUSTOMER_ID`'s, op verzoek van marketing; rijen zonder `CUSTOMER_ID` tellen dus niet
   mee als contact. Staat de kolom niet in de export, dan valt hij terug op `ID`. Het
   scherm zegt welke kolom is geteld.
+
+## Tools → Selligent mail (`autoline/dashboard.csv`)
+
+Sinds 7 december 2026 leest het dashboard een tweede bestand uit dezelfde container:
+`output/autoline/dashboard.csv`, met per mail per verzenddag de verzendingen, opens en kliks. Het werkt
+precies zoals hierboven, met dezelfde sleutel:
+
+- Staat `SELLIGENT_AZURE_CONNECTION_STRING` al in Vercel, dan hoeft er niets bij.
+- Werk je met SAS-URL's, maak dan voor dit bestand een eigen SAS-URL (alleen Read) en zet die in
+  `SELLIGENT_MAIL_BLOB_URL`. De SAS-URL van de klantenexport geldt alleen voor dat ene bestand.
+- Optioneel `SELLIGENT_MAIL_BLOB_PAD` als het bestand ooit verhuist (standaard `autoline/dashboard.csv`).
+
+Code: `lib/selligentMail/` (inlezen, rekenregels, cache), `app/api/selligent-mail/route.ts` en
+`components/selligentMail/`.

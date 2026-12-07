@@ -56,6 +56,30 @@ export interface BlobKop {
   etag: string | null;
 }
 
+/**
+ * Welk bestand een verzoek leest. Standaard de klantenexport (`users_customers_dashboard.csv`);
+ * Tools → Selligent mail leest met dezelfde sleutel een tweede bestand uit dezelfde container
+ * (`lib/selligentMail/bron.ts`).
+ *
+ * `sasVariabele` is de omgevingsvariabele met een SAS-URL voor dít bestand. Een SAS-token geldt
+ * voor één pad, dus de SAS-URL van de klantenexport kan het mailbestand niet lezen; daarom heeft
+ * elk bestand zijn eigen variabele, en valt het terug op de connection string als die er niet is.
+ */
+export interface BlobBron {
+  sasVariabele: string;
+  container: string;
+  blob: string;
+}
+
+/** De klantenexport, met de variabelen die er altijd al voor golden. */
+export function klantenBron(): BlobBron {
+  return {
+    sasVariabele: "SELLIGENT_BLOB_URL",
+    container: process.env.SELLIGENT_BLOB_CONTAINER || STANDAARD_CONTAINER,
+    blob: process.env.SELLIGENT_BLOB_PAD || STANDAARD_BLOB,
+  };
+}
+
 interface Doelwit {
   url: string;
   /** Kopteksten die het verzoek moet meesturen; leeg bij een SAS-URL. */
@@ -167,12 +191,12 @@ export function tekstOmTeOndertekenen(
 }
 
 /** Waar we het verzoek naartoe sturen, en met welke kopteksten. */
-function doelwit(verb: "GET" | "HEAD"): Doelwit {
-  const sas = process.env.SELLIGENT_BLOB_URL;
+function doelwit(verb: "GET" | "HEAD", bron: BlobBron = klantenBron()): Doelwit {
+  const sas = process.env[bron.sasVariabele];
   if (sas) {
     // Bij een SAS-URL staat het pad al in de URL; eruit halen zodat een foutmelding ook
     // dan zegt waar hij heeft gekeken — zonder het token zelf te tonen.
-    let account = "(uit SELLIGENT_BLOB_URL)";
+    let account = `(uit ${bron.sasVariabele})`;
     let pad = sas;
     try {
       const url = new URL(sas);
@@ -180,7 +204,7 @@ function doelwit(verb: "GET" | "HEAD"): Doelwit {
       pad = url.pathname;
     } catch {
       throw new Error(
-        "SELLIGENT_BLOB_URL is geen geldige URL. Hij hoort te beginnen met https:// en " +
+        `${bron.sasVariabele} is geen geldige URL. Hij hoort te beginnen met https:// en ` +
           "het SAS-token als querystring te hebben.",
       );
     }
@@ -191,9 +215,7 @@ function doelwit(verb: "GET" | "HEAD"): Doelwit {
   if (!verbinding) throw new SelligentNietGeconfigureerd();
 
   const { account, sleutel, suffix, protocol } = leesConnectionString(verbinding);
-  const container = process.env.SELLIGENT_BLOB_CONTAINER || STANDAARD_CONTAINER;
-  const blob = process.env.SELLIGENT_BLOB_PAD || STANDAARD_BLOB;
-  const pad = `/${container}/${blob}`;
+  const pad = `/${bron.container}/${bron.blob}`;
 
   const headers: Record<string, string> = {
     "x-ms-date": new Date().toUTCString(),
@@ -312,8 +334,8 @@ async function verzoek(
  * Dit is wat de cache goedkoop houdt: een HEAD kost één verzoek en een paar honderd
  * bytes, en vertelt via de ETag of de 36 MB eronder nog hetzelfde zijn.
  */
-export async function haalBlobKop(signaal?: AbortSignal): Promise<BlobKop> {
-  const { url, headers, account, pad } = doelwit("HEAD");
+export async function haalBlobKop(signaal?: AbortSignal, bron?: BlobBron): Promise<BlobKop> {
+  const { url, headers, account, pad } = doelwit("HEAD", bron);
   const res = await verzoek(
     url,
     { method: "HEAD", headers, cache: "no-store", signal: signaal },
@@ -337,8 +359,8 @@ export async function haalBlobKop(signaal?: AbortSignal): Promise<BlobKop> {
  * pas gaan tellen als het bestand richting een paar honderd megabyte groeit — dan is dit
  * de plek om het te veranderen.
  */
-export async function haalBlobTekst(signaal?: AbortSignal): Promise<string> {
-  const { url, headers, account, pad } = doelwit("GET");
+export async function haalBlobTekst(signaal?: AbortSignal, bron?: BlobBron): Promise<string> {
+  const { url, headers, account, pad } = doelwit("GET", bron);
   const res = await verzoek(url, { headers, cache: "no-store", signal: signaal }, account, pad);
   const tekst = await res.text();
   // Azure levert de export met een UTF-8 BOM; die hoort niet in de eerste kolomnaam.
