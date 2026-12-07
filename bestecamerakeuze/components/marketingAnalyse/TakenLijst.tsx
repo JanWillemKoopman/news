@@ -416,9 +416,11 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
     if (nieuw) setFocusId(nieuw.id);
   }
 
-  const gesorteerd = taken ? sorteerTaken(taken, nieuwste) : [];
-  const voorgesteld = gesorteerd.filter((t) => t.bron === "ai" && t.aiVersie === nieuwste);
-  const overig = gesorteerd.filter((t) => !(t.bron === "ai" && t.aiVersie === nieuwste));
+  const gesorteerd = taken ? sorteerTaken(taken) : [];
+  // Op verwachte impact (7 december 2026, op verzoek): eerst alles met een impactplek, ook eigen en aangepaste taken;
+  // wat er na de ordening bij kwam staat daaronder, in de volgorde waarin het erbij kwam.
+  const voorgesteld = gesorteerd.filter((t) => t.impactRang !== null);
+  const overig = gesorteerd.filter((t) => t.impactRang === null);
   const metDeadline = gesorteerd.filter((t) => t.deadline).length;
   const metWie = gesorteerd.filter((t) => t.wie).length;
   const aantalKlaar = gesorteerd.filter((t) => t.klaar).length;
@@ -435,7 +437,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
         titel="Takenlijst"
         uitleg={
           taken && taken.length > 0
-            ? `${taken.length} ${taken.length === 1 ? "taak" : "taken"}, ${aantalKlaar} voltooid, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Bovenaan wat de analyse voorstelt; vul aan, pas aan of haal weg. Wat je hier invult, ziet het hele team.`
+            ? `${taken.length} ${taken.length === 1 ? "taak" : "taken"}, ${aantalKlaar} voltooid, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Op volgorde van verwachte impact, de grootste bovenaan; vul aan, pas aan of haal weg. Wat je hier invult, ziet het hele team.`
             : "Vul aan wat er moet gebeuren. Wat je hier invult, ziet het hele team."
         }
       />
@@ -474,13 +476,13 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
             ) : (
               <>
                 {voorgesteld.length > 0 && overig.length > 0 && (
-                  <GroepKop titel="Voorgesteld door de analyse" uitleg={nieuwste ? `uit analyse v${nieuwste}` : ""} />
+                  <GroepKop titel="Op verwachte impact" uitleg={nieuwste ? `geordend na analyse v${nieuwste}` : ""} />
                 )}
                 {voorgesteld.map((t, i) => (
                   <Regel key={t.id} t={t} nr={i + 1} focus={focusId === t.id} onWijzig={(v) => wijzig(t.id, v)} onWeg={() => { setWeg(t); haalWeg(t.id); }} />
                 ))}
                 {voorgesteld.length > 0 && overig.length > 0 && (
-                  <GroepKop titel="Toegevoegd en aangepast" uitleg="door het team, of uit een eerdere analyse" />
+                  <GroepKop titel="Later toegevoegd" uitleg="komt bij de volgende analyse op zijn plek" />
                 )}
                 {overig.map((t, i) => (
                   <Regel

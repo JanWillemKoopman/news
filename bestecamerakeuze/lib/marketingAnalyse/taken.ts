@@ -40,6 +40,11 @@ export interface MaTaak {
   aangemaaktOp: string;
   /** Afgevinkt als voltooid (migratie 0067); de tekst staat dan doorgestreept. */
   klaar: boolean;
+  /**
+   * Plek op volgorde van verwachte impact (0 = meeste impact, migratie 0072). Gezet door de ordening na een nieuwe
+   * versie (`takenOrdenen.ts`); null bij een taak die er later bij kwam: die staat onderaan.
+   */
+  impactRang: number | null;
 }
 
 const MAX_TAKEN = 80;
@@ -67,9 +72,11 @@ export function aiTaken(r: Pick<MaResultaat, "formaat" | "secties" | "aanbevelin
     if (!titel) return;
     const k = taakSleutel(titel);
     if (gezien.has(k)) return;
-    // Een aanbeveling uit een adviestabel is vaak de bron van een actie die er al staat, in andere woorden: dan geen
-    // tweede taak (geen dubbele taken, op verzoek van de eigenaar).
-    if (t.sleutel.startsWith("advies-") && lijktOpEerdere(woorden(titel), woordenVan)) return;
+    // Een stapactie of adviesregel is vaak dezelfde handeling als een taak die er al staat, in andere woorden
+    // ("Dagbudget Meta op € 20 vastzetten" naast "Dagbudget Meta op € 20 en verdeling 15/5"): dan geen tweede taak
+    // (geen dubbele taken, eis van de eigenaar). Ook stapacties sinds 7 december 2026; de ordening met Claude
+    // (`takenOrdenen.ts`) vangt daarna wat in andere woorden staat.
+    if (!t.sleutel.startsWith("geheel-") && lijktOpEerdere(woorden(titel), woordenVan)) return;
     gezien.add(k);
     woordenVan.push(woorden(`${titel} ${t.toelichting}`));
     taken.push({ ...t, taak: titel, toelichting: t.toelichting.trim() });
@@ -107,7 +114,23 @@ export function aiTaken(r: Pick<MaResultaat, "formaat" | "secties" | "aanbevelin
       );
     }
   }
-  return taken.slice(0, MAX_TAKEN);
+  return sorteerOpImpact(taken).slice(0, MAX_TAKEN);
+}
+
+const PRIO_GEWICHT: Record<string, number> = { hoog: 0, middel: 1, laag: 3 };
+
+/**
+ * De terugvalvolgorde op verwachte impact, als de ordening met Claude niet lukt: eerst op prioriteit (hoog, middel,
+ * zonder, laag), waarbij Nu direct een trede zwaarder telt en Volgende keer een halve trede lichter. Gelijke taken
+ * houden hun plek (samenvatting, dan funnelvolgorde).
+ */
+export function sorteerOpImpact<T extends Pick<AiTaak, "herkomst" | "prioriteit">>(taken: readonly T[]): T[] {
+  const gewicht = (t: T) =>
+    (t.prioriteit ? (PRIO_GEWICHT[t.prioriteit] ?? 2) : 2) + (t.herkomst === "Nu direct" ? -1 : t.herkomst === "Volgende keer" ? 0.5 : 0);
+  return taken
+    .map((t, i) => ({ t, i, g: gewicht(t) }))
+    .sort((a, b) => a.g - b.g || a.i - b.i)
+    .map((x) => x.t);
 }
 
 const STOPWOORDEN = new Set(
@@ -210,20 +233,26 @@ export function adviesTaken(tabel: AdviesTabel): { taak: string; toelichting: st
 }
 
 /**
- * De volgorde in de tabel: bovenaan de AI-taken van de nieuwste versie in hun eigen volgorde (wat de analyse nu
- * voorstelt), daarna de rest (eigen taken en aangepaste AI-taken van eerdere versies) in de volgorde waarin ze
- * erbij kwamen.
+ * De volgorde in de tabel (sinds 7 december 2026, op verzoek): op verwachte impact. Bovenaan de taken met een
+ * impactplek (`impactRang`, gezet door de ordening na een nieuwe versie), daarna wat er later bij kwam in de volgorde
+ * waarin het erbij kwam. Een taak die je afvinkt blijft op zijn plek staan.
  */
-export function sorteerTaken(taken: readonly MaTaak[], nieuwsteVersie: number | null): MaTaak[] {
-  const nieuw = (t: MaTaak) => t.bron === "ai" && nieuwsteVersie !== null && t.aiVersie === nieuwsteVersie;
+export function sorteerTaken(taken: readonly MaTaak[]): MaTaak[] {
   return [...taken].sort((a, b) => {
-    const na = nieuw(a) ? 0 : 1;
-    const nb = nieuw(b) ? 0 : 1;
-    if (na !== nb) return na - nb;
-    if (na === 0 && a.volgorde !== b.volgorde) return a.volgorde - b.volgorde;
+    const ra = a.impactRang ?? Number.POSITIVE_INFINITY;
+    const rb = b.impactRang ?? Number.POSITIVE_INFINITY;
+    if (ra !== rb) return ra - rb;
     if (a.aangemaaktOp !== b.aangemaaktOp) return a.aangemaaktOp < b.aangemaaktOp ? -1 : 1;
     return a.volgorde - b.volgorde;
   });
+}
+
+/** De deadline van een taak die de AI erbij zet: precies 7 dagen na het toevoegen ("JJJJ-MM-DD"). */
+export const AI_DEADLINE_DAGEN = 7;
+export function aiDeadline(toegevoegdOp: string): string {
+  const d = new Date(`${toegevoegdOp.slice(0, 10)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + AI_DEADLINE_DAGEN);
+  return d.toISOString().slice(0, 10);
 }
 
 const MAANDEN = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];

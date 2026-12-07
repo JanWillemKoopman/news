@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adviesTaken, aiTaken, datumInVeld, datumKortMetDag, deadlineStand, leesGetypteDatum, sorteerTaken, type MaTaak } from "@/lib/marketingAnalyse/taken";
+import { adviesTaken, aiDeadline, aiTaken, datumInVeld, datumKortMetDag, deadlineStand, leesGetypteDatum, sorteerTaken, type MaTaak } from "@/lib/marketingAnalyse/taken";
 import type { MaResultaat } from "@/lib/marketingAnalyse/types";
 
 const r = {
@@ -22,17 +22,49 @@ const r = {
   ],
 } as unknown as MaResultaat;
 
-test("aiTaken: eerst Nu direct, dan Volgende keer, dan de stappen in funnelvolgorde, zonder dubbelingen", () => {
+test("aiTaken: zonder dubbelingen, gesorteerd op verwachte impact (prioriteit, Nu direct zwaarder)", () => {
   const t = aiTaken(r, { rapportage: false });
   assert.deepEqual(
     t.map((x) => [x.sleutel, x.taak, x.herkomst]),
     [
       ["geheel-1", "Dagbudget naar € 20", "Nu direct"],
+      ["stap-0-0", "Startbonus bovenaan", "Campagnepagina"],
       ["geheel-0", "Na een week creatives vergelijken", "Volgende keer"],
       ["stap-1-1", "Lookalike uitbreiden", "Advertenties"],
-      ["stap-0-0", "Startbonus bovenaan", "Campagnepagina"],
     ],
   );
+});
+
+test("aiTaken: een stapactie die in andere woorden een taak van de samenvatting herhaalt valt af", () => {
+  const dubbel = {
+    formaat: 3,
+    aanbevelingen: [
+      {
+        titel: "Dagbudget Meta op € 20 en verdeling 15/5 over Interesses en Lookalike",
+        toelichting: "€ 564,82 over 28 dagen; alle 3 Meta-leads kwamen uit Interesses.",
+        prioriteit: "hoog",
+      },
+    ],
+    secties: [
+      {
+        titel: "Ads",
+        tab: "advertenties",
+        acties: [
+          { titel: "Dagbudget Meta op € 20 vastzetten", toelichting: "€ 564,82 resterend over 28 dagen = € 20 per dag.", prioriteit: "hoog" },
+          { titel: "Leeftijd beperken tot 18–54 in beide advertentiesets", toelichting: "55-plussers krijgen 32% van het budget.", prioriteit: "middel" },
+        ],
+      },
+    ],
+  } as unknown as MaResultaat;
+  assert.deepEqual(
+    aiTaken(dubbel, { rapportage: false }).map((x) => x.taak),
+    ["Dagbudget Meta op € 20 en verdeling 15/5 over Interesses en Lookalike", "Leeftijd beperken tot 18–54 in beide advertentiesets"],
+  );
+});
+
+test("aiDeadline: precies 7 dagen na het toevoegen", () => {
+  assert.equal(aiDeadline("2026-12-07T14:30:00Z"), "2026-12-14");
+  assert.equal(aiDeadline("2026-12-28"), "2027-01-04");
 });
 
 test("aiTaken: zonder acties een lege lijst", () => {
@@ -62,17 +94,18 @@ test("datumInVeld, datumKortMetDag en deadlineStand", () => {
   assert.equal(deadlineStand(null, "2026-12-02"), null);
 });
 
-test("sorteerTaken: AI-taken van de nieuwste versie bovenaan, de rest op volgorde van toevoegen", () => {
-  const t = (id: string, bron: "ai" | "eigen", aiVersie: number | null, volgorde: number, op: string): MaTaak => ({
-    id, taak: id, wie: "", deadline: null, bron, herkomst: null, toelichting: null, aiVersie, volgorde, aangemaaktOp: op, klaar: false,
+test("sorteerTaken: op impactplek, daarna wat er later bij kwam op volgorde van toevoegen", () => {
+  const t = (id: string, bron: "ai" | "eigen", impactRang: number | null, volgorde: number, op: string): MaTaak => ({
+    id, taak: id, wie: "", deadline: null, bron, herkomst: null, toelichting: null, aiVersie: null, volgorde, aangemaaktOp: op, klaar: false, impactRang,
   });
   const lijst = [
-    t("eigen1", "eigen", null, 0, "2026-12-01T10:00:00Z"),
-    t("oud", "ai", 1, 0, "2026-11-25T10:00:00Z"),
-    t("nieuw2", "ai", 2, 1, "2026-12-02T10:00:00Z"),
-    t("nieuw1", "ai", 2, 0, "2026-12-02T10:00:00Z"),
+    t("later2", "eigen", null, 5, "2026-12-03T10:00:00Z"),
+    t("eigenMetImpact", "eigen", 1, 0, "2026-12-01T10:00:00Z"),
+    t("later1", "eigen", null, 4, "2026-12-02T10:00:00Z"),
+    t("meesteImpact", "ai", 0, 3, "2026-12-02T10:00:00Z"),
+    t("minsteImpact", "ai", 2, 1, "2026-12-02T10:00:00Z"),
   ];
-  assert.deepEqual(sorteerTaken(lijst, 2).map((x) => x.id), ["nieuw1", "nieuw2", "oud", "eigen1"]);
+  assert.deepEqual(sorteerTaken(lijst).map((x) => x.id), ["meesteImpact", "eigenMetImpact", "minsteImpact", "later1", "later2"]);
 });
 
 test("adviesTaken: alleen regels met een handeling, kolommen op naam", () => {
