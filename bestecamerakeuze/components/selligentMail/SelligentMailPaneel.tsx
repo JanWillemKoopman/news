@@ -6,12 +6,13 @@ import { SkeletKaarten, SkeletTabel } from "@/components/Skelet";
 import {
   filterRijen,
   perMail,
-  perWeek,
+  perTijdvak,
   perWeekdag,
   plusDagen,
   soortenVan,
   telOp,
   vorigePeriode,
+  type Korrel,
   type MailFilter,
   type Periode,
   type Soort,
@@ -21,7 +22,7 @@ import MailFilterBalk, { type PeriodeId } from "./MailFilterBalk";
 import MailFunnelEnDag from "./MailFunnelEnDag";
 import MailKerncijfers from "./MailKerncijfers";
 import MailTabel from "./MailTabel";
-import MailWeekGrafiek from "./MailWeekGrafiek";
+import MailTijdGrafiek from "./MailTijdGrafiek";
 import { kortDatum, langDatum, type StatistiekId } from "./opmaak";
 
 /**
@@ -77,6 +78,8 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
   const [soort, setSoort] = useState<Soort | "alle">("alle");
   const [metTests, setMetTests] = useState(false);
   const [lijn, setLijn] = useState<StatistiekId>("ctr");
+  // De grafiek staat standaard per maand; dag en week kies je rechtsboven in de grafiek.
+  const [korrel, setKorrel] = useState<Korrel>("maand");
   const boven = useRef<HTMLDivElement>(null);
 
   const haal = useCallback(async (vers: boolean) => {
@@ -155,13 +158,13 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
       totaal,
       vorige,
       vorigeTotaal: vorigeTotaal && vorigeTotaal.verzonden > 0 ? vorigeTotaal : null,
-      weken: perWeek(selectie, periode),
+      punten: perTijdvak(selectie, periode, korrel),
       dagen: perWeekdag(selectie),
       perMail: perMail(selectie, soorten),
       mailOpties: [...new Set([...mailOpties, ...mails])],
       campagneOpties: [...new Set([...campagneOpties, ...campagnes])],
     };
-  }, [rijen, periode, periodeId, filter, soorten, mails, campagnes]);
+  }, [rijen, periode, periodeId, filter, soorten, mails, campagnes, korrel]);
 
   if (!ingelogd) return <Inlogprompt tekst="Selligent mail staat achter de inlog." />;
 
@@ -240,7 +243,7 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
                 : "vorige periode"
             }
           />
-          <MailWeekGrafiek weken={berekend.weken} lijn={lijn} />
+          <MailTijdGrafiek punten={berekend.punten} korrel={korrel} onKorrel={setKorrel} lijn={lijn} />
           <MailFunnelEnDag totaal={berekend.totaal} dagen={berekend.dagen} />
           <MailTabel
             regels={berekend.perMail}

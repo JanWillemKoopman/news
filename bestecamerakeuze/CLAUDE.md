@@ -992,8 +992,10 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
 - **Het scherm** (`components/selligentMail/`): filterbalk (periode 4 weken / 3 maanden (standaard) / 6
   maanden / Dit jaar / Alles plus van/tot, Campagne, Mail, Alle/Eenmalig/Doorlopend, testverzendingen);
   zes kerncijfers met het verschil met de even lange periode ervoor (ratio's in procentpunten, Verzonden
-  zonder oordeel); "Verzonden e-mails per week" (staven) met de gekozen ratio als lijn (klik op een tegel,
-  geen lijn in weken onder 100 verzonden); funnel en "Per verzenddag" (open rate en CTR per weekdag, het
+  zonder oordeel); "Verzonden e-mails per maand" (staven) met de gekozen ratio als lijn (klik op een tegel,
+  geen lijn in een vak onder 100 verzonden). **De grafiek staat standaard per maand** (7 december 2026, op
+  verzoek), met knopjes Dag / Week / Maand rechtsboven (`perTijdvak` in `berekening.ts`, week = maandag t/m
+  zondag); een vak dat maar deels in de periode valt (lopende maand) tekent lichter, met een zin eronder; funnel en "Per verzenddag" (open rate en CTR per weekdag, het
   bestand heeft geen tijdstip); en de tabel "Resultaten per mail", sorteerbaar, met CSV-download. Een klik op
   een mailnaam zet de hele pagina op die mail en scrolt naar boven. Groen/rood in de tabel = een kwart boven
   of onder het gemiddelde van de selectie, alleen bij minstens 500 verzonden.

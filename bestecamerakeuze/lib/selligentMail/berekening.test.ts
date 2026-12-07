@@ -4,7 +4,7 @@ import {
   filterRijen,
   maandagVan,
   perMail,
-  perWeek,
+  perTijdvak,
   perWeekdag,
   soortenVan,
   telOp,
@@ -120,18 +120,47 @@ test("testverzendingen en doorlopende mails worden herkend", () => {
 });
 
 test("per week vult lege weken op met nul", () => {
-  const punten = perWeek(
+  const punten = perTijdvak(
     [rij({ datum: "2026-11-02", verzonden: 10 }), rij({ datum: "2026-11-18", verzonden: 5 })],
     null,
+    "week",
   );
   assert.deepEqual(
-    punten.map((p) => [p.maandag, p.verzonden]),
+    punten.map((p) => [p.start, p.eind, p.verzonden]),
     [
-      ["2026-11-02", 10],
-      ["2026-11-09", 0],
-      ["2026-11-16", 5],
+      ["2026-11-02", "2026-11-08", 10],
+      ["2026-11-09", "2026-11-15", 0],
+      ["2026-11-16", "2026-11-22", 5],
     ],
   );
+});
+
+test("per maand en per dag, met halve vakken aan de randen", () => {
+  const rijen = [
+    rij({ datum: "2026-11-30", verzonden: 3 }),
+    rij({ datum: "2026-12-01", verzonden: 4 }),
+    rij({ datum: "2026-12-07", verzonden: 5 }),
+  ];
+  const maanden = perTijdvak(rijen, { van: "2026-11-15", tot: "2026-12-31" }, "maand");
+  assert.deepEqual(
+    maanden.map((p) => [p.start, p.eind, p.verzonden, p.volledig]),
+    [
+      ["2026-11-01", "2026-11-30", 3, false],
+      ["2026-12-01", "2026-12-31", 9, true],
+    ],
+  );
+  const dagen = perTijdvak(rijen, { van: "2026-11-30", tot: "2026-12-02" }, "dag");
+  assert.deepEqual(
+    dagen.map((p) => [p.start, p.verzonden]),
+    [
+      ["2026-11-30", 3],
+      ["2026-12-01", 4],
+      ["2026-12-02", 0],
+    ],
+  );
+  // De jaargrens: december loopt door naar januari.
+  const jaar = perTijdvak([], { van: "2026-12-20", tot: "2027-01-05" }, "maand");
+  assert.deepEqual(jaar.map((p) => p.start), ["2026-12-01", "2027-01-01"]);
 });
 
 test("per mail en per weekdag tellen op tot hetzelfde totaal", () => {

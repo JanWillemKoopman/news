@@ -219,40 +219,72 @@ export function filterRijen(
 // Groeperen
 // ---------------------------------------------------------------------------------------
 
-export interface WeekPunt extends Totaal {
-  /** Maandag van de week. */
-  maandag: string;
-  jaar: number;
-  week: number;
-  /** Aantal verschillende mails dat die week is verzonden. */
+export type Korrel = "dag" | "week" | "maand";
+
+export interface TijdPunt extends Totaal {
+  korrel: Korrel;
+  /** Eerste dag van het vak (de dag zelf, de maandag of de eerste van de maand). */
+  start: string;
+  /** Laatste dag van het vak, inclusief. */
+  eind: string;
+  /** Valt het hele vak binnen de gekozen periode? Een half vak tekent de grafiek lichter. */
+  volledig: boolean;
+  /** Aantal verschillende mails dat in dit vak is verzonden. */
   mails: number;
 }
 
+/** Eerste dag van het vak waarin deze dag valt. */
+export function vakStart(iso: string, korrel: Korrel): string {
+  if (korrel === "dag") return iso;
+  if (korrel === "week") return maandagVan(iso);
+  return `${iso.slice(0, 7)}-01`;
+}
+
+/** Eerste dag van het volgende vak. */
+function volgendVak(start: string, korrel: Korrel): string {
+  if (korrel === "dag") return plusDagen(start, 1);
+  if (korrel === "week") return plusDagen(start, 7);
+  const jaar = Number(start.slice(0, 4));
+  const maand = Number(start.slice(5, 7));
+  return maand === 12 ? `${jaar + 1}-01-01` : `${jaar}-${String(maand + 1).padStart(2, "0")}-01`;
+}
+
 /**
- * Per week, met lege weken ertussen als nul: een week zonder mail is informatie, en een
- * lijn die er overheen springt verbergt dat.
+ * Per dag, week (maandag t/m zondag) of kalendermaand, met lege vakken ertussen als nul:
+ * een periode zonder mail is informatie, en een lijn die er overheen springt verbergt dat.
  */
-export function perWeek(rijen: readonly MailRij[], periode: Periode | null): WeekPunt[] {
+export function perTijdvak(
+  rijen: readonly MailRij[],
+  periode: Periode | null,
+  korrel: Korrel,
+): TijdPunt[] {
   if (rijen.length === 0 && !periode) return [];
   const groepen = new Map<string, { rijen: MailRij[]; mails: Set<string> }>();
   let eerste = periode?.van ?? rijen[0]?.datum;
   let laatste = periode?.tot ?? rijen[0]?.datum;
   for (const r of rijen) {
-    const m = maandagVan(r.datum);
-    const g = groepen.get(m) ?? { rijen: [], mails: new Set<string>() };
+    const s = vakStart(r.datum, korrel);
+    const g = groepen.get(s) ?? { rijen: [], mails: new Set<string>() };
     g.rijen.push(r);
     if (r.verzonden > 0) g.mails.add(r.mail);
-    groepen.set(m, g);
+    groepen.set(s, g);
     if (!periode) {
       if (r.datum < eerste) eerste = r.datum;
       if (r.datum > laatste) laatste = r.datum;
     }
   }
-  const punten: WeekPunt[] = [];
-  for (let m = maandagVan(eerste); m <= laatste; m = plusDagen(m, 7)) {
-    const g = groepen.get(m);
-    const { jaar, week } = weeknummer(m);
-    punten.push({ maandag: m, jaar, week, mails: g?.mails.size ?? 0, ...telOp(g?.rijen ?? []) });
+  const punten: TijdPunt[] = [];
+  for (let s = vakStart(eerste, korrel); s <= laatste; s = volgendVak(s, korrel)) {
+    const eind = plusDagen(volgendVak(s, korrel), -1);
+    const g = groepen.get(s);
+    punten.push({
+      korrel,
+      start: s,
+      eind,
+      volledig: s >= eerste && eind <= laatste,
+      mails: g?.mails.size ?? 0,
+      ...telOp(g?.rijen ?? []),
+    });
   }
   return punten;
 }
