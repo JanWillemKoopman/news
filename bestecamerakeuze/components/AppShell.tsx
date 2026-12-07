@@ -11,12 +11,13 @@ import NieuwBerichtZijbalk from "@/components/kennisacties/NieuwBerichtZijbalk";
 import WeekwinnaarPopup from "@/components/scores/WeekwinnaarPopup";
 import CampagneWeergaveSwitch, { isCampagneWeergave } from "@/components/campagneAnalyse/CampagneWeergaveSwitch";
 import Kpi2027Switch, { isKpi2027View } from "@/components/kpi/Kpi2027Switch";
-import { IconMenu, IconPlus } from "@/components/icons";
+import { IconArrowLeft, IconMenu, IconPlus } from "@/components/icons";
 import { ActieveWeergaveProvider } from "@/lib/kanalen/actieveWeergave";
 import { wisUrlStand } from "@/lib/kanalen/urlstand";
 import { useTeamData } from "@/lib/teamData";
 import { magTabbladOpenen, magTabbladZien } from "@/lib/beperkteTabbladen";
-import { interneUrl, luisterNaarNavigatie, navigeerIntern, vervangZoek } from "@/lib/interneNavigatie";
+import { interneUrl, luisterNaarNavigatie, navigeerIntern, terugOf, vervangZoek } from "@/lib/interneNavigatie";
+import TaakVerdelingKnop from "@/components/taakverdeling/TaakVerdelingKnop";
 import { haalAnalyseVooraf } from "@/lib/marketingAnalyse/cache";
 import BezoekMeter from "@/components/activiteit/BezoekMeter";
 
@@ -57,6 +58,7 @@ type Props = {
   instellingen: React.ReactNode;
   changelog: React.ReactNode;
   activiteit: React.ReactNode;
+  taakverdeling: React.ReactNode;
 };
 
 /** Tabbladen uit de sidebargroep "Campagnes" — hier blijft het ronde "+"-knopje zichtbaar. */
@@ -223,6 +225,10 @@ export const TITLES: Record<DashboardView, { title: string; subtitle: string }> 
     title: "Activiteit",
     subtitle: "Wie welke pagina en welk tabblad bekeek, wanneer en hoe lang.",
   },
+  taakverdeling: {
+    title: "Taken verdeling",
+    subtitle: "Wie welke taken krijgt, per automerk en stap in de funnel.",
+  },
 };
 
 /**
@@ -271,6 +277,7 @@ export default function AppShell({
   instellingen,
   changelog,
   activiteit,
+  taakverdeling,
 }: Props) {
   const [actief, setActief] = useState<DashboardView>(STARTPAGINA);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -394,6 +401,10 @@ export default function AppShell({
     // volgende zou daar een selectie opdringen die je nooit hebt gekozen.
     wisUrlStand();
   }
+  /** Naar Taken verdeling met een eigen regel in de geschiedenis, zodat "terug" weer op de vorige pagina (ook een resultatenpagina) uitkomt. */
+  function openTaakVerdeling() {
+    navigeerIntern("/?tab=taakverdeling");
+  }
   const { title, subtitle } = TITLES[actief];
   useEffect(() => {
     const luister = (e: Event) => setAnalyseOpen(Boolean((e as CustomEvent<boolean>).detail));
@@ -425,8 +436,15 @@ export default function AppShell({
       {/* Rechtsboven op Campagne analyse en Campagne timeline: de schakelaar tussen die twee
           (1 december 2026, op verzoek). Eén keer hier, zodat hij bij het wisselen blijft staan. */}
       {isCampagneWeergave(actief) && (
-        <div className="fixed right-16 top-4 z-30">
+        <div className="fixed right-16 top-4 z-30 flex items-center gap-2">
+          <TaakVerdelingKnop onKlik={openTaakVerdeling} />
           <CampagneWeergaveSwitch actief={actief} onKies={navigeer} />
+        </div>
+      )}
+      {/* De knop Taken verdeling ook op de resultatenpagina van een analyse (7 december 2026, op verzoek). */}
+      {actief === "marketing-analyse" && analyseOpen && (
+        <div className="fixed right-16 top-4 z-30">
+          <TaakVerdelingKnop onKlik={openTaakVerdeling} />
         </div>
       )}
 
@@ -562,6 +580,17 @@ export default function AppShell({
         </div>
         <div className="mt-6" role="tabpanel" hidden={actief !== "activiteit"}>
           {bezocht.has("activiteit") ? activiteit : null}
+        </div>
+        <div className="mt-6" role="tabpanel" hidden={actief !== "taakverdeling"}>
+          <button
+            type="button"
+            onClick={() => terugOf("/")}
+            className="mb-6 inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink"
+          >
+            <IconArrowLeft className="h-4 w-4" />
+            Terug
+          </button>
+          {bezocht.has("taakverdeling") ? taakverdeling : null}
         </div>
       </main>
 

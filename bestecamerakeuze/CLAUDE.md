@@ -105,6 +105,27 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
     (besluit van de eigenaar): pg_cron-taak `paginabezoeken-opruimen` om 03:40 UTC. Route `app/api/activiteit` (POST voor
     iedereen, GET alleen de eigenaar).
   - Collega's informeren (AVG, eventueel de OR) doet de eigenaar zelf; er staat bewust geen melding in het dashboard.
+- **Taken verdeling** (7 december 2026, op verzoek): view `taakverdeling`, voor iedereen te zien, **alleen de eigenaar past
+  aan** (UI, route en RLS). Niet in de sidebar: je komt er met de knop **Taken verdeling** rechtsboven op AI analyses (naast
+  de schakelaar Overzicht / Timeline) en op de resultatenpagina van een analyse (`TaakVerdelingKnop`, in `AppShell`). De knop
+  opent met `navigeerIntern`, zodat "Terug" bovenaan de pagina (`terugOf`) weer op de vorige pagina uitkomt; de sidebar
+  markeert dan AI analyses (`actieveNavView`).
+  - **Elke rij is één persoon** (iedereen met een profiel) met **automerken** (Volkswagen, VW Bedrijfswagens, Audi, Škoda,
+    SEAT, CUPRA, Porsche, Bentley, plus **HRM en vacatures** en **Alle**) en **stappen in de funnel** (Google Ads, Meta,
+    LinkedIn, Organische social, E-mail, Campagnepagina, Conversies, Vervolg op de website, Leads in Syntec, Orders in
+    Syntec, Algemeen). Daaronder de controletabel "Wie krijgt wat" per automerk.
+  - **Toewijzen** (`lib/taakverdeling/regels.ts`, getest): het onderwerp van de campagne is HRM (opzet HRM campagne, of werving,
+    vacature, meeloopdagen in naam of omschrijving), anders de merken uit het merkveld, anders het bedrijf (Porsche Centrum en PGZ
+    = Porsche, Bentley Maastricht = Bentley); "Alle merken" of geen merk = alleen regels met Alle. De stap komt uit het tabblad
+    in de herkomst van de taak; bij advertenties bepaalt de tekst het kanaal (geen kanaal = alle drie); Nu direct, Volgende keer,
+    Meer mogelijk en eigen taken op trefwoorden, anders Algemeen. Passen er meerdere personen, dan **wint de smalste regel**
+    (minste combinaties merk × stap); zo gaat Jana (Porsche, Bentley × Meta, LinkedIn) voor Stephanie (Alle × drie kanalen)
+    zonder aparte uitzondering.
+  - **In de takenlijst** (`TakenLijst.tsx`, campagne én rapportage): zolang Wie leeg is, staan daar fotootje en naam van de
+    automatische toewijzing (niet opgeslagen, dus een gewijzigde verdeling geldt meteen). Een klik opent het veld; een getypte
+    naam gaat voor.
+  - **Opslag** `dataloket.taakverdeling` (migratie 0072, één rij per profiel, met de beginverdeling van de eigenaar), route
+    `app/api/taakverdeling`, gedeelde hook `components/taakverdeling/useTaakVerdeling.ts`.
 - **Page header**: paginatitel + korte subtitel links; rechts contextuele status (bv.
   "N campagnes live", "Laatst bijgewerkt HH:MM") en een subtiele update-actie — geen
   grote primaire knop voor een routinehandeling.

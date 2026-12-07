@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Avatar from "@/components/Avatar";
 import { IconCalendar, IconCheck, IconMinus, IconPlus } from "@/components/icons";
+import { useTaakVerdeling } from "@/components/taakverdeling/useTaakVerdeling";
+import type { Persoon } from "@/lib/taakverdeling/opslag";
+import { toewijzing, type CampagneVoorVerdeling } from "@/lib/taakverdeling/regels";
 import { KAART, Kop } from "@/components/marketingAnalyse/samenvattingOnderdelen";
 import { vandaagNL } from "@/lib/marketingAnalyse/rekenen";
 import { datumInVeld, datumKortMetDag, deadlineStand, leesGetypteDatum, sorteerTaken, taakSleutel, type MaTaak } from "@/lib/marketingAnalyse/taken";
@@ -166,17 +170,51 @@ function Vinkje({ klaar, onWissel, label }: { klaar: boolean; onWissel: () => vo
   );
 }
 
-function WieVeld({ waarde, onOpslaan, label }: { waarde: string; onOpslaan: (w: string) => void; label: string }) {
+/**
+ * Wie: een open veld. Zolang niemand er zelf een naam invult, staan hier de personen uit Taken verdeling (fotootje en
+ * naam, 7 december 2026, op verzoek), op basis van het automerk van de campagne en de stap van de taak. Een klik maakt
+ * het veld open om iemand anders in te vullen; wat je typt gaat voor.
+ */
+function WieVeld({ waarde, auto, onOpslaan, label }: { waarde: string; auto: Persoon[]; onOpslaan: (w: string) => void; label: string }) {
   const [tekst, setTekst] = useState(waarde);
+  const [bewerk, setBewerk] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
   useEffect(() => setTekst(waarde), [waarde]);
+  useEffect(() => {
+    if (bewerk) ref.current?.focus();
+  }, [bewerk]);
+
+  if (!tekst && !bewerk && auto.length > 0) {
+    return (
+      <button
+        type="button"
+        aria-label={`${label}: ${auto.map((p) => p.naam ?? "onbekend").join(", ")} (automatisch). Klik om iemand anders in te vullen.`}
+        data-tip="Automatisch uit Taken verdeling. Klik om iemand anders in te vullen."
+        onClick={() => setBewerk(true)}
+        className="flex w-full flex-col items-start gap-1 rounded-control border border-transparent px-2 py-1.5 text-left transition-colors duration-[var(--duur-snel)] ease-merk hover:border-line"
+      >
+        {auto.map((p) => (
+          <span key={p.id} className="flex items-center gap-1.5 text-sm text-ink">
+            <Avatar naam={p.naam} avatarUrl={p.avatarUrl} size={20} />
+            {p.naam ?? "Onbekend"}
+          </span>
+        ))}
+      </button>
+    );
+  }
+
   return (
     <input
+      ref={ref}
       type="text"
       value={tekst}
       aria-label={label}
       placeholder="Naam"
       onChange={(e) => setTekst(e.target.value)}
-      onBlur={() => tekst.trim() !== waarde && onOpslaan(tekst.trim())}
+      onBlur={() => {
+        setBewerk(false);
+        if (tekst.trim() !== waarde) onOpslaan(tekst.trim());
+      }}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       className="w-full rounded-control border border-transparent bg-transparent px-2 py-1.5 text-sm text-ink transition-colors duration-[var(--duur-snel)] ease-merk placeholder:text-ink-faint/80 hover:border-line focus:border-primary focus:bg-card focus:outline-none"
     />
@@ -279,12 +317,14 @@ function Regel({
   t,
   nr,
   focus,
+  auto,
   onWijzig,
   onWeg,
 }: {
   t: MaTaak;
   nr: number;
   focus: boolean;
+  auto: Persoon[];
   onWijzig: (velden: Wijziging) => void;
   onWeg: () => void;
 }) {
@@ -316,7 +356,7 @@ function Regel({
         </div>
       </td>
       <td className="w-[180px] py-2 pr-3">
-        <WieVeld waarde={t.wie} onOpslaan={(wie) => onWijzig({ wie })} label={`Wie, taak ${nr}`} />
+        <WieVeld waarde={t.wie} auto={auto} onOpslaan={(wie) => onWijzig({ wie })} label={`Wie, taak ${nr}`} />
       </td>
       <td className="w-[170px] py-2 pr-2">
         <DeadlineVeld waarde={t.deadline} onOpslaan={(deadline) => onWijzig({ deadline })} label={`Deadline, taak ${nr}`} />
@@ -401,8 +441,25 @@ function MeerMogelijk({ ideeen, opLijst, onOpLijst }: { ideeen: MaIdee[]; opLijs
   );
 }
 
-export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: string; ideeen?: MaIdee[] }) {
+export default function TakenLijst({
+  campagneId,
+  campagne,
+  ideeen = [],
+}: {
+  campagneId: string;
+  /** Voor Taken verdeling: het automerk (of HRM) van de campagne bepaalt wie een taak automatisch krijgt. */
+  campagne?: CampagneVoorVerdeling;
+  ideeen?: MaIdee[];
+}) {
   const { taken, nieuwste, fout, voegToe, wijzig, haalWeg, zetTerug } = useTaken(campagneId);
+  const { data: verdeling } = useTaakVerdeling();
+  const personen = useMemo(() => new Map((verdeling?.personen ?? []).map((p) => [p.id, p])), [verdeling]);
+  const autoWie = (t: MaTaak): Persoon[] =>
+    verdeling && campagne
+      ? toewijzing(verdeling.regels, campagne, t)
+          .map((id) => personen.get(id))
+          .filter((p): p is Persoon => Boolean(p))
+      : [];
   const [focusId, setFocusId] = useState<string | null>(null);
   const [weg, setWeg] = useState<MaTaak | null>(null);
   const [bezig, setBezig] = useState(false);
@@ -420,7 +477,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
   const voorgesteld = gesorteerd.filter((t) => t.bron === "ai" && t.aiVersie === nieuwste);
   const overig = gesorteerd.filter((t) => !(t.bron === "ai" && t.aiVersie === nieuwste));
   const metDeadline = gesorteerd.filter((t) => t.deadline).length;
-  const metWie = gesorteerd.filter((t) => t.wie).length;
+  const metWie = gesorteerd.filter((t) => t.wie || autoWie(t).length > 0).length;
   const aantalKlaar = gesorteerd.filter((t) => t.klaar).length;
 
   const opLijst = (idee: MaIdee) => (taken ?? []).some((t) => taakSleutel(t.taak) === taakSleutel(idee.titel));
@@ -477,7 +534,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
                   <GroepKop titel="Voorgesteld door de analyse" uitleg={nieuwste ? `uit analyse v${nieuwste}` : ""} />
                 )}
                 {voorgesteld.map((t, i) => (
-                  <Regel key={t.id} t={t} nr={i + 1} focus={focusId === t.id} onWijzig={(v) => wijzig(t.id, v)} onWeg={() => { setWeg(t); haalWeg(t.id); }} />
+                  <Regel key={t.id} t={t} nr={i + 1} focus={focusId === t.id} auto={autoWie(t)} onWijzig={(v) => wijzig(t.id, v)} onWeg={() => { setWeg(t); haalWeg(t.id); }} />
                 ))}
                 {voorgesteld.length > 0 && overig.length > 0 && (
                   <GroepKop titel="Toegevoegd en aangepast" uitleg="door het team, of uit een eerdere analyse" />
@@ -488,6 +545,7 @@ export default function TakenLijst({ campagneId, ideeen = [] }: { campagneId: st
                     t={t}
                     nr={voorgesteld.length + i + 1}
                     focus={focusId === t.id}
+                    auto={autoWie(t)}
                     onWijzig={(v) => wijzig(t.id, v)}
                     onWeg={() => {
                       setWeg(t);

@@ -13,6 +13,7 @@ import SocialAdsPaneel from "@/components/kanalen/SocialAdsPaneel";
 import WebsitePaneel from "@/components/kanalen/WebsitePaneel";
 import ChatPaneel from "@/components/chat/ChatPaneel";
 import ChangelogPaneel from "@/components/changelog/ChangelogPaneel";
+import TaakVerdelingPaneel from "@/components/taakverdeling/TaakVerdelingPaneel";
 import InstellingenPaneel from "@/components/instellingen/InstellingenPaneel";
 import ActiviteitPaneel from "@/components/activiteit/ActiviteitPaneel";
 import KennisEnActies from "@/components/kennisacties/KennisEnActies";
@@ -159,6 +160,7 @@ export default async function DashboardPage() {
         instellingen={zie("instellingen") ? <InstellingenPaneel ingelogd={ingelogd} email={gebruiker.email} /> : null}
         changelog={<ChangelogPaneel ingelogd={ingelogd} magBewerken={magBeperkteTabbladenZien(gebruiker.email)} />}
         activiteit={zie("activiteit") ? <ActiviteitPaneel /> : null}
+        taakverdeling={<TaakVerdelingPaneel magBewerken={magBeperkteTabbladenZien(gebruiker.email)} />}
         />
       </TeamDataProvider>
       </Ga4KoppelingProvider>

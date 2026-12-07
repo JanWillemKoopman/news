@@ -208,7 +208,7 @@ export default function RapportageSamenvatting({
 
       {/* 5. Afsluitblok: de takenlijst (2 december 2026, op verzoek): taak, wie en deadline, bovenaan wat de analyse
           voorstelt uit de samenvatting en alle stappen. Vervangt "Verbeteren en aanpassen" met vinkjes. */}
-      <TakenLijst campagneId={analyse.campagneId} />
+      <TakenLijst campagneId={analyse.campagneId} campagne={campagne} />
     </div>
   );
 }

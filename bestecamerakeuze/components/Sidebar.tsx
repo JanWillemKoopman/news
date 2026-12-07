@@ -50,7 +50,8 @@ export type DashboardView =
   | "kosten"
   | "instellingen"
   | "changelog"
-  | "activiteit";
+  | "activiteit"
+  | "taakverdeling";
 
 /**
  * De pagina waarop het dashboard opent (zonder `?tab=`) en waar een klik op de titel bovenaan
