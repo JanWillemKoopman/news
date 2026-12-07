@@ -28,7 +28,8 @@
  * dat jaar, en daarvoor kies je een kortere periode.
  */
 
-import { Client } from "pg";
+import type { Client } from "pg";
+import { verbindMetHerhaling } from "@/lib/pgVerbinden";
 import type { Kubus } from "@/lib/kanalen/kubus";
 import type { CampagneBudget } from "@/lib/kanalen/budget";
 import type { DagRegel } from "@/lib/kanalen/budgetBeheer";
@@ -88,12 +89,13 @@ export async function metVerbinding<T>(werk: (client: Client) => Promise<T>): Pr
   if (!connectionString) throw new Error("DATAQUERY_DATABASE_URL ontbreekt.");
   eisVerbindingssnaar(connectionString, "DATAQUERY_DATABASE_URL");
 
-  const client = new Client({
+  // Met herhaling: Supavisor kan bij een nieuwe verbinding tijdelijk falen op de
+  // wachtwoordcontrole (EAUTHQUERY), zie lib/pgVerbinden.ts.
+  const client = await verbindMetHerhaling({
     connectionString,
     ssl: { rejectUnauthorized: false },
     statement_timeout: STATEMENT_TIMEOUT_MS,
   });
-  await client.connect();
   try {
     // Alles in één expliciete transactie, en `work_mem` met `set local` daarbinnen.
     // DATAQUERY_DATABASE_URL wijst naar de transaction pooler (poort 6543, zie

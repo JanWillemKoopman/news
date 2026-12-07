@@ -1,4 +1,5 @@
-import { Client } from "pg";
+import type { Client } from "pg";
+import { verbindMetHerhaling } from "@/lib/pgVerbinden";
 import { guardSql, MAX_ROWS } from "@/lib/sqlGuard";
 import { controleerVerbindingssnaar } from "@/lib/verbindingssnaar";
 
@@ -52,17 +53,16 @@ export async function voerQueryUit(ruweSql: string): Promise<QueryUitkomst> {
   const gecontroleerd = guardSql(ruweSql);
   if (!gecontroleerd.ok) return { ok: false, fout: gecontroleerd.reden };
 
-  const client = new Client({
-    connectionString,
-    connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
-    // Supabase's pooler serveert TLS met een certificaat dat Node niet standaard kent;
-    // de verbinding is versleuteld, we verifiëren de keten niet.
-    ssl: { rejectUnauthorized: false },
-  });
-
   const start = Date.now();
+  let client: Client | null = null;
   try {
-    await client.connect();
+    client = await verbindMetHerhaling({
+      connectionString,
+      connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+      // Supabase's pooler serveert TLS met een certificaat dat Node niet standaard kent;
+      // de verbinding is versleuteld, we verifiëren de keten niet.
+      ssl: { rejectUnauthorized: false },
+    });
     // READ ONLY op transactieniveau: een schrijfpoging faalt hier ook als de rol per
     // ongeluk te ruime rechten zou hebben.
     await client.query("begin read only");
@@ -88,7 +88,7 @@ export async function voerQueryUit(ruweSql: string): Promise<QueryUitkomst> {
     const bericht = err instanceof Error ? err.message : String(err);
     return { ok: false, fout: bericht };
   } finally {
-    await client.end().catch(() => {
+    await client?.end().catch(() => {
       // Verbinding al weg — niets te doen.
     });
   }
