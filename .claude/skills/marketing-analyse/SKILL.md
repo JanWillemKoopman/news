@@ -391,7 +391,11 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
   - GA4: `landing_page` × `session_default_channel_group` × `session_source_medium` ×
     `sessions`/`engaged_sessions`/`user_engagement_duration`, en `landing_page` × `event_name`
     × `event_count` (landing page hoort bij de sessie: events in sessies die op de
-    campagnepagina begonnen). **Kanalen altijd volgens het blok Kanaalgroepering** van de semantic
+    campagnepagina begonnen). Daarnaast altijd **leads per kanaal**: `landing_page` ×
+    `session_source_medium` × `event_name` × `event_count`, gefilterd op de lead-events (sinds
+    7 december 2026). Daaruit komen de tabel **Proefrit-events per kanaal** (of hoe de analyse die
+    noemt) en `kerncijfers.uitsplitsing.leadsKanaal`, die verplicht is; zonder deze opvraging bleef
+    dat blok eind november leeg. **Kanalen altijd volgens het blok Kanaalgroepering** van de semantic
     layer (kanaalgroep › kanaal op `session_source_medium`, met die namen; niet GA4's eigen
     kanaalgroep, geen eigen indeling; Maandrapport Jana blijft `kanaalVoor` gebruiken). E-mail en
     lead-events volgens de semantic layer. E-mail is altijd
