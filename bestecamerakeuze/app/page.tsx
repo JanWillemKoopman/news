@@ -9,6 +9,7 @@ import LeadsSyntecPaneel from "@/components/leadsSyntec/LeadsSyntecPaneel";
 import Koppeltabel from "@/components/kanalen/Koppeltabel";
 import OrganischPaneel from "@/components/kanalen/OrganischPaneel";
 import SelligentPaneel from "@/components/selligent/SelligentPaneel";
+import SelligentMailPaneel from "@/components/selligentMail/SelligentMailPaneel";
 import SocialAdsPaneel from "@/components/kanalen/SocialAdsPaneel";
 import WebsitePaneel from "@/components/kanalen/WebsitePaneel";
 import ChatPaneel from "@/components/chat/ChatPaneel";
@@ -123,6 +124,7 @@ export default async function DashboardPage() {
         }
         leadsSyntec={<LeadsSyntecPaneel ingelogd={ingelogd} />}
         selligent={<SelligentPaneel ingelogd={ingelogd} />}
+        selligentMail={<SelligentMailPaneel ingelogd={ingelogd} />}
         koppeltabel={zie("koppeltabel") ? <Koppeltabel ingelogd={ingelogd} /> : null}
         budgetBeheer={zie("budget-beheer") ? <BudgetBeheer ingelogd={ingelogd} /> : null}
         landingspagina={

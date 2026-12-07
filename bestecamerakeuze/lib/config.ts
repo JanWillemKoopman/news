@@ -85,3 +85,15 @@ export function isSelligentGeconfigureerd(): boolean {
     process.env.SELLIGENT_BLOB_URL || process.env.SELLIGENT_AZURE_CONNECTION_STRING,
   );
 }
+
+/**
+ * De koppeling voor Tools → Selligent mail: het bestand met verzendingen, opens en kliks per
+ * mail per dag (`output/autoline/dashboard.csv`). Zelfde storage-account als de klantenexport.
+ * Een SAS-URL geldt voor één bestand, dus die van de klantenexport (`SELLIGENT_BLOB_URL`) telt
+ * hier niet: of een eigen `SELLIGENT_MAIL_BLOB_URL`, of de connection string.
+ */
+export function isSelligentMailGeconfigureerd(): boolean {
+  return Boolean(
+    process.env.SELLIGENT_MAIL_BLOB_URL || process.env.SELLIGENT_AZURE_CONNECTION_STRING,
+  );
+}

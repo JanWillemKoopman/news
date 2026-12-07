@@ -50,7 +50,8 @@ export type NavGroep = {
  *   gesprekken zijn (bereik en beeld tegenover zoekintentie); Website staat onderaan,
  *   want dat gaat over waar de rest landt. De koppeltabel staat bewust niet hier maar in
  *   het profielmenu.
- * - **Tools**: de interne bronnen (Syntec, de Selligent-export, de GA4-leads van
+ * - **Tools**: de interne bronnen (Syntec, de Selligent-export, de mailresultaten uit Selligent
+ *   (Selligent mail, 7 december 2026), de GA4-leads van
  *   udenhout.nl) en de hulpmiddelen Budget beheer en Landingspagina. Syntec leads en
  *   Selligent database stonden eerst onder Kanalen, Leads ook; in november 2026 op
  *   verzoek hierheen verplaatst — het zijn geen online kanalen.
@@ -95,6 +96,7 @@ export const NAV_GROEPEN: NavGroep[] = [
     paginas: [
       { view: "leads-syntec", label: "Syntec leads", icon: <IconUsers /> },
       { view: "selligent", label: "Selligent database", icon: <IconMail /> },
+      { view: "selligent-mail", label: "Selligent mail", icon: <IconChartBar /> },
       { view: "leads", label: "Online leads", icon: <IconTarget /> },
       { view: "budget-beheer", label: "Budget beheer", icon: <IconCoin /> },
       { view: "landingspagina", label: "Landingspagina", icon: <IconGlobe /> },

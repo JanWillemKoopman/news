@@ -48,6 +48,7 @@ type Props = {
   leads: React.ReactNode;
   leadsSyntec: React.ReactNode;
   selligent: React.ReactNode;
+  selligentMail: React.ReactNode;
   koppeltabel: React.ReactNode;
   budgetBeheer: React.ReactNode;
   landingspagina: React.ReactNode;
@@ -185,6 +186,11 @@ export const TITLES: Record<DashboardView, { title: string; subtitle: string }> 
     subtitle:
       "Het klantenbestand uit de Selligent-export: filter op elke kolom en zie hoeveel contacten er overblijven.",
   },
+  "selligent-mail": {
+    title: "Selligent mail",
+    subtitle:
+      "De resultaten van elke verzonden e-mail: verzonden, open rate, CTR en CTOR per week en per mail, met een filter op mail en periode.",
+  },
   "budget-beheer": {
     title: "Budget beheer",
     subtitle: "Uitgaven en klikken van de maand tegen budget en doel, per account en platform.",
@@ -267,6 +273,7 @@ export default function AppShell({
   leads,
   leadsSyntec,
   selligent,
+  selligentMail,
   koppeltabel,
   budgetBeheer,
   landingspagina,
@@ -550,6 +557,9 @@ export default function AppShell({
         </div>
         <div className="mt-6" role="tabpanel" hidden={actief !== "selligent"}>
           {bezocht.has("selligent") ? selligent : null}
+        </div>
+        <div className="mt-6" role="tabpanel" hidden={actief !== "selligent-mail"}>
+          {bezocht.has("selligent-mail") ? selligentMail : null}
         </div>
         <div className="mt-6" role="tabpanel" hidden={actief !== "koppeltabel"}>
           {bezocht.has("koppeltabel") ? koppeltabel : null}

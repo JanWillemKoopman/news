@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  filterRijen,
+  maandagVan,
+  perMail,
+  perTijdvak,
+  perWeekdag,
+  soortenVan,
+  telOp,
+  vorigePeriode,
+  weeknummer,
+  type MailFilter,
+} from "./berekening.ts";
+import { leesDatum, leesMailCsv, type MailRij } from "./data.ts";
+
+const KOP =
+  "CampagneId;CampagneNaam;MailId;MailNaam;Verzenddatum;Verzendregistraties;Sends;Opens;UniekeOpens;Klikken;UniekeKlikken";
+
+function rij(deel: Partial<MailRij>): MailRij {
+  return {
+    datum: "2026-12-07",
+    campagneId: "1",
+    campagne: "C",
+    mailId: "1",
+    mail: "M",
+    registraties: 0,
+    verzonden: 0,
+    opens: 0,
+    uniekeOpens: 0,
+    klikken: 0,
+    uniekeKlikken: 0,
+    ...deel,
+  };
+}
+
+const ALLES: MailFilter = { periode: null, mails: [], soorten: [], metTests: false };
+
+test("leest de datum als dag/maand/jaar", () => {
+  assert.equal(leesDatum("7/12/2026 0:00:00"), "2026-12-07");
+  assert.equal(leesDatum("22/05/2026 0:00:00"), "2026-05-22");
+  assert.equal(leesDatum("geen datum"), null);
+});
+
+test("leest het bestand met BOM en CRLF, en telt kapotte regels", () => {
+  const tekst =
+    "﻿" +
+    [
+      KOP,
+      "3134;20260522_Pinksteren;3728;20260522_Pinksteren;22/05/2026 0:00:00;57710;57113;37260;25035;2622;932",
+      "kapot;regel",
+      "0;;3729;20260522_Pinksteren;21/05/2026 0:00:00;8;8;0;0;0;0",
+    ].join("\r\n");
+  const { rijen, overgeslagen } = leesMailCsv(tekst);
+  assert.equal(rijen.length, 2);
+  assert.equal(overgeslagen, 1);
+  assert.equal(rijen[0].verzonden, 57113);
+  assert.equal(rijen[0].datum, "2026-05-22");
+  assert.equal(rijen[1].campagneId, "0");
+});
+
+test("klaagt als een kolom ontbreekt", () => {
+  assert.throws(() => leesMailCsv("CampagneId;MailNaam\n1;x"), /mist de kolom/);
+});
+
+test("ratio's zijn som gedeeld door som, niet het gemiddelde per mail", () => {
+  const t = telOp([
+    rij({ registraties: 100, verzonden: 100, uniekeOpens: 50, uniekeKlikken: 10, klikken: 20 }),
+    rij({ registraties: 2, verzonden: 2, uniekeOpens: 2, uniekeKlikken: 2, klikken: 2 }),
+  ]);
+  assert.equal(t.verzonden, 102);
+  assert.equal(t.openRatio, 52 / 102);
+  assert.equal(t.ctr, 12 / 102);
+  assert.equal(t.ctor, 12 / 52);
+  assert.equal(t.klikkenPerKlikker, 22 / 12);
+  assert.equal(telOp([]).ctr, null);
+});
+
+test("weken beginnen op maandag en tellen volgens ISO", () => {
+  assert.equal(maandagVan("2026-12-07"), "2026-12-07"); // maandag
+  assert.equal(maandagVan("2026-12-13"), "2026-12-07"); // zondag
+  assert.deepEqual(weeknummer("2026-12-07"), { jaar: 2026, week: 50 });
+  assert.deepEqual(weeknummer("2026-01-01"), { jaar: 2026, week: 1 });
+  assert.deepEqual(weeknummer("2027-01-01"), { jaar: 2026, week: 53 });
+});
+
+test("de vorige periode is even lang en sluit aan", () => {
+  assert.deepEqual(vorigePeriode({ van: "2026-12-01", tot: "2026-12-07" }), {
+    van: "2026-11-24",
+    tot: "2026-11-30",
+  });
+});
+
+test("testverzendingen en doorlopende mails worden herkend", () => {
+  const rijen = [
+    rij({ mail: "Nieuwsbrief", datum: "2026-05-22" }),
+    rij({ mail: "Nieuwsbrief", datum: "2026-05-21", campagneId: "0" }),
+    rij({ mail: "Nieuwsbrief", datum: "2026-02-01", campagneId: "0" }),
+    rij({ mail: "APK", datum: "2026-01-02" }),
+    rij({ mail: "APK", datum: "2026-12-01" }),
+    rij({ mail: "Test Philine", campagneId: "0" }),
+  ];
+  const soorten = soortenVan(rijen);
+  assert.equal(soorten.get("Nieuwsbrief"), "eenmalig");
+  assert.equal(soorten.get("APK"), "doorlopend");
+  assert.equal(soorten.get("Test Philine"), "test");
+
+  // Standaard vallen de proefverzendingen weg, ook die met de naam van een echte mail.
+  assert.equal(filterRijen(rijen, ALLES, soorten).length, 3);
+  assert.equal(filterRijen(rijen, { ...ALLES, metTests: true }, soorten).length, 6);
+  assert.equal(filterRijen(rijen, { ...ALLES, soorten: ["doorlopend"] }, soorten).length, 2);
+  assert.equal(
+    filterRijen(rijen, { ...ALLES, periode: { van: "2026-05-01", tot: "2026-05-31" } }, soorten)
+      .length,
+    1,
+  );
+  assert.equal(filterRijen(rijen, { ...ALLES, mails: ["APK"] }, soorten).length, 2);
+  assert.equal(filterRijen(rijen, { ...ALLES, campagnes: ["C"] }, soorten).length, 3);
+  assert.equal(filterRijen(rijen, { ...ALLES, campagnes: ["Anders"] }, soorten).length, 0);
+});
+
+test("per week vult lege weken op met nul", () => {
+  const punten = perTijdvak(
+    [rij({ datum: "2026-11-02", verzonden: 10 }), rij({ datum: "2026-11-18", verzonden: 5 })],
+    null,
+    "week",
+  );
+  assert.deepEqual(
+    punten.map((p) => [p.start, p.eind, p.verzonden]),
+    [
+      ["2026-11-02", "2026-11-08", 10],
+      ["2026-11-09", "2026-11-15", 0],
+      ["2026-11-16", "2026-11-22", 5],
+    ],
+  );
+});
+
+test("per maand en per dag, met halve vakken aan de randen", () => {
+  const rijen = [
+    rij({ datum: "2026-11-30", verzonden: 3 }),
+    rij({ datum: "2026-12-01", verzonden: 4 }),
+    rij({ datum: "2026-12-07", verzonden: 5 }),
+  ];
+  const maanden = perTijdvak(rijen, { van: "2026-11-15", tot: "2026-12-31" }, "maand");
+  assert.deepEqual(
+    maanden.map((p) => [p.start, p.eind, p.verzonden, p.volledig]),
+    [
+      ["2026-11-01", "2026-11-30", 3, false],
+      ["2026-12-01", "2026-12-31", 9, true],
+    ],
+  );
+  const dagen = perTijdvak(rijen, { van: "2026-11-30", tot: "2026-12-02" }, "dag");
+  assert.deepEqual(
+    dagen.map((p) => [p.start, p.verzonden]),
+    [
+      ["2026-11-30", 3],
+      ["2026-12-01", 4],
+      ["2026-12-02", 0],
+    ],
+  );
+  // De jaargrens: december loopt door naar januari.
+  const jaar = perTijdvak([], { van: "2026-12-20", tot: "2027-01-05" }, "maand");
+  assert.deepEqual(jaar.map((p) => p.start), ["2026-12-01", "2027-01-01"]);
+});
+
+test("per mail en per weekdag tellen op tot hetzelfde totaal", () => {
+  const rijen = [
+    rij({ mail: "A", datum: "2026-12-07", verzonden: 10, uniekeKlikken: 1 }),
+    rij({ mail: "A", datum: "2026-12-08", verzonden: 5 }),
+    rij({ mail: "B", datum: "2026-12-11", verzonden: 7, campagne: "Actie" }),
+  ];
+  const soorten = soortenVan(rijen);
+  const mails = perMail(rijen, soorten);
+  assert.equal(mails.length, 2);
+  const a = mails.find((m) => m.mail === "A")!;
+  assert.equal(a.verzonden, 15);
+  assert.equal(a.dagen, 2);
+  assert.equal(a.eerste, "2026-12-07");
+  const dagen = perWeekdag(rijen);
+  assert.equal(dagen[0].verzonden, 10); // maandag
+  assert.equal(dagen[4].verzonden, 7); // vrijdag
+  assert.equal(
+    dagen.reduce((s, d) => s + d.verzonden, 0),
+    mails.reduce((s, m) => s + m.verzonden, 0),
+  );
+});

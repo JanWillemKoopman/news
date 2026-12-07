@@ -967,6 +967,39 @@ niet uit af te lezen zijn:
   `lib/`-module alleen te testen als hij toevallig niets anders importeerde dan types, en
   dat is een rare eis aan juist de code die het rekenwerk doet.
 
+### Tools → Selligent mail
+
+Toegevoegd op 7 december 2026, op verzoek: view `selligent-mail`, onder Tools direct na Selligent database,
+voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verzonden mail onderzoekt.
+
+- **Bron werkt net als Selligent database**: rechtstreeks uit Azure Blob Storage, zelfde storage-account en
+  dezelfde `SELLIGENT_AZURE_CONNECTION_STRING`, geen kopie in Supabase, ETag-cache tussen verzoeken
+  (`lib/selligentMail/bron.ts`). Bestand `output/autoline/dashboard.csv` (`SELLIGENT_MAIL_BLOB_PAD` om te
+  wijzigen). Wie met SAS-URL's werkt, zet een eigen `SELLIGENT_MAIL_BLOB_URL`: een SAS-token geldt voor één
+  bestand. `lib/selligent/verbinding.ts` kreeg daarvoor een `BlobBron`-parameter; zonder parameter leest hij
+  de klantenexport zoals altijd.
+- **De data**: één rij per mail per verzenddag (`;`-gescheiden, BOM, CRLF), kolommen CampagneId, CampagneNaam,
+  MailId, MailNaam, Verzenddatum (d/m/jjjj), Verzendregistraties, Sends, Opens, UniekeOpens, Klikken,
+  UniekeKlikken. Opens en kliks tellen bij de verzenddag. Zo'n 130 kB zonder persoonsgegevens, dus
+  `/api/selligent-mail` stuurt alle rijen en de pagina rekent in de browser. Kapotte regels worden
+  overgeslagen en onderaan geteld.
+- **Rekenregels** (`lib/selligentMail/berekening.ts`, getest): open rate = unieke opens ÷ verzonden, CTR =
+  unieke klikken ÷ verzonden, CTOR = unieke klikken ÷ unieke opens, afleverratio = verzonden ÷
+  registraties. Een ratio over een selectie is altijd som ÷ som. **CampagneId 0 = testverzending**
+  (proefmails, nooit opens of kliks), standaard uit met de knop "Testverzendingen meetellen". Een mail met
+  echte verzendingen over meer dan 30 dagen is **Doorlopend** (APK-uitnodiging, Sunsetting,
+  Klantenvertellen), anders **Eenmalig**; bepaald over het hele bestand, niet over de gekozen periode.
+- **Het scherm** (`components/selligentMail/`): filterbalk (periode 4 weken / 3 maanden (standaard) / 6
+  maanden / Dit jaar / Alles plus van/tot, Campagne, Mail, Alle/Eenmalig/Doorlopend, testverzendingen);
+  zes kerncijfers met het verschil met de even lange periode ervoor (ratio's in procentpunten, Verzonden
+  zonder oordeel); "Verzonden e-mails per maand" (staven) met de gekozen ratio als lijn (klik op een tegel,
+  geen lijn in een vak onder 100 verzonden). **De grafiek staat standaard per maand** (7 december 2026, op
+  verzoek), met knopjes Dag / Week / Maand rechtsboven (`perTijdvak` in `berekening.ts`, week = maandag t/m
+  zondag); een vak dat maar deels in de periode valt (lopende maand) tekent lichter, met een zin eronder; funnel en "Per verzenddag" (open rate en CTR per weekdag, het
+  bestand heeft geen tijdstip); en de tabel "Resultaten per mail", sorteerbaar, met CSV-download. Een klik op
+  een mailnaam zet de hele pagina op die mail en scrolt naar boven. Groen/rood in de tabel = een kwart boven
+  of onder het gemiddelde van de selectie, alleen bij minstens 500 verzonden.
+
 ### Tools → Online leads
 
 Tabblad onder **Tools** (view `leads`, `components/leads/`, route `app/api/leads/route.ts`). Heette
