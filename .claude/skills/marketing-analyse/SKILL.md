@@ -35,7 +35,7 @@ analyses; jij maakt ze. Het plan en alle besluiten van de eigenaar staan in
   daar nooit van af, anders breekt de pagina.
 
 ## Harde regel: alleen deze bronnen
-1. **Windsor, live** (`get_data`, eerst `get_fields`): `google_ads`, `facebook` (Meta Ads),
+1. **Windsor, live** (`get_data`, met de vaste veldlijst in Stap 3): `google_ads`, `facebook` (Meta Ads),
    `linkedin`, `facebook_organic`, `instagram`, `linkedin_organic`, `googleanalytics4`.
    Alleen de accounts en properties van de bedrijven uit de briefing (`bedrijven`, kan er meer
    dan één zijn; semantic layer, Algemeen). Bij meerdere bedrijven: alle accounts van elk
@@ -334,8 +334,36 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
 
 ## Stap 3 — Data ophalen
 - **Windsor**: filter altijd op periode en account; vraag per bron op. Een pull kan "pending"
-  teruggeven: dezelfde aanroep opnieuw doen tot hij klaar is. Velden altijd eerst met
-  `get_fields` controleren.
+  teruggeven: dezelfde aanroep opnieuw doen tot hij klaar is.
+  - **Vaste veldlijst, geen `get_fields` vooraf** (besluit van de eigenaar, 7 december 2026, om tokens te
+    besparen; een volledige veldcatalogus telt honderden velden per bron). De id's hieronder zijn op 7 december
+    2026 gecontroleerd of draaien al in de sync van het dashboard (`bestecamerakeuze/lib/windsor/velden.ts`).
+    Gebruik ze direct in `get_data`. Geeft Windsor een fout over een veld, of heb je een veld nodig dat hier
+    niet staat, roep dan `get_fields` aan **met `fields`** (alleen die velden), **nooit zonder `fields`**.
+    - `facebook`: `date`, `campaign_id`, `campaign`, `adset_id`, `adset_name`, `ad_id`, `ad_name`,
+      `website_destination_url`, `url_tags`, `body` (primaire tekst), `title` (kop), `spend`, `impressions`,
+      `reach`, `frequency`, `clicks`, `actions_link_click`, `actions_lead`, `actions_video_view`, `age`, `gender`.
+    - `google_ads`: `date`, `campaign_id`, `campaign`, `campaign_type`, `ad_group_id`, `ad_group_name`, `ad_id`,
+      `ad_name`, `ad_group_ad_ad_final_urls`, `ad_group_ad_ad_final_url_suffix`,
+      `ad_group_ad_ad_responsive_search_ad_headlines`, `ad_group_ad_ad_responsive_search_ad_descriptions`,
+      `spend`, `impressions`, `clicks`, `conversions`, `video_trueview_views`, `unique_users`, `device`.
+    - `linkedin`: `date`, `campaign_group_name`, `campaign_id`, `campaign`, `creative_id`, `creative_name`,
+      `share_text`, `spend`, `impressions`, `clicks`, `landingpageclicks`, `approximate_unique_impressions`,
+      `oneclickleads`, `externalwebsiteconversions`, `member_job_function`. Let op: `member_job_function` gaat
+      met geen enkele andere dimensie samen (ook niet met campagne), en LinkedIn heeft geen veld voor de
+      bestemmings-URL; koppel via de UTM-tags in GA4.
+    - `facebook_organic`: `post_id`, `post_created_time`, `post_message_oneline`, `permalink_url`,
+      `post_impressions`, `post_total_media_view_unique` (bereik; `post_impressions_unique` is verouderd),
+      `post_engagements`, `post_clicks`.
+    - `instagram`: `media_id`, `timestamp`, `media_caption`, `media_permalink`, `media_views`, `media_reach`,
+      `media_engagement`.
+    - `linkedin_organic`: `post_id`, `share_created_time`, `share_text`, `share_url`, `share_impression_count`,
+      `share_unique_impressions_count`, `share_total_engagements` (klikken zitten daarin; er is geen apart
+      klikveld).
+    - `googleanalytics4`: `date`, `year_month`, `landing_page`, `page_path`, `page_path_plus_query_string`,
+      `session_default_channel_group`, `session_source_medium`, `session_manual_ad_content`, `devicecategory`
+      (niet `device_category`), `event_name`, `sessions`, `engaged_sessions`, `user_engagement_duration`,
+      `screen_page_views`, `screen_page_views_per_session`, `event_count`.
   - Ads: **twee opvragingen per platform, nooit `date` samen met de advertentie** (besluit van de
     eigenaar, 7 december 2026, om tokens te besparen; datum × advertentie × URL gaf honderden rijen per
     platform):
@@ -392,7 +420,7 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
       op mobiel pas op 2,3 schermhoogtes" zonder beeld.
     - Lukt openen niet (inlog, time-out, pagina weg), schrijf dat in de `uitleg` van de adviestabel en in
       `datakwaliteit`.
-    GA4 per apparaat: `landing_page` × `device_category` × `sessions`/`engaged_sessions` en de lead-events, voor
+    GA4 per apparaat: `landing_page` × `devicecategory` × `sessions`/`engaged_sessions` en de lead-events, voor
     het gedrag en de conversie op mobiel tegen desktop. De verbeterpunten gaan in de adviestabel
     `"soort": "pagina"` van de sectie `campagnepagina`.
   - Organisch: posts met tekst, publicatiedatum, vertoningen, bereik, interacties, klikken.
