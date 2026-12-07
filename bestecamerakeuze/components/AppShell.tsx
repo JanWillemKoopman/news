@@ -18,6 +18,7 @@ import { useTeamData } from "@/lib/teamData";
 import { magTabbladOpenen, magTabbladZien } from "@/lib/beperkteTabbladen";
 import { interneUrl, luisterNaarNavigatie, navigeerIntern, vervangZoek } from "@/lib/interneNavigatie";
 import { haalAnalyseVooraf } from "@/lib/marketingAnalyse/cache";
+import BezoekMeter from "@/components/activiteit/BezoekMeter";
 
 type Props = {
   gebruikerEmail: string | null;
@@ -55,6 +56,7 @@ type Props = {
   kosten: React.ReactNode;
   instellingen: React.ReactNode;
   changelog: React.ReactNode;
+  activiteit: React.ReactNode;
 };
 
 /** Tabbladen uit de sidebargroep "Campagnes" — hier blijft het ronde "+"-knopje zichtbaar. */
@@ -89,7 +91,7 @@ const TEAM_VIEWS: DashboardView[] = [
   "leads-syntec",
 ];
 
-const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
+export const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
   scores: {
     title: "Scores",
     subtitle: "Het teamdoel, de weekstand en de totaalstand van iedereen die vastlegt.",
@@ -217,6 +219,10 @@ const TITLES: Record<DashboardView, { title: string; subtitle: string }> = {
     title: "Changelog",
     subtitle: "Alle wijzigingen aan het dashboard, met datum.",
   },
+  activiteit: {
+    title: "Activiteit",
+    subtitle: "Wie welke pagina en welk tabblad bekeek, wanneer en hoe lang.",
+  },
 };
 
 /**
@@ -264,6 +270,7 @@ export default function AppShell({
   kosten,
   instellingen,
   changelog,
+  activiteit,
 }: Props) {
   const [actief, setActief] = useState<DashboardView>(STARTPAGINA);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -553,6 +560,9 @@ export default function AppShell({
         <div className="mt-6" role="tabpanel" hidden={actief !== "changelog"}>
           {bezocht.has("changelog") ? changelog : null}
         </div>
+        <div className="mt-6" role="tabpanel" hidden={actief !== "activiteit"}>
+          {bezocht.has("activiteit") ? activiteit : null}
+        </div>
       </main>
 
       {/* Het ronde "+"-knopje rechtsonder: alleen op de tabbladen uit de sidebargroep
@@ -586,6 +596,8 @@ export default function AppShell({
       <Toast melding={melding} onWeg={wisMelding} />
       <MeldingLaag />
       <TooltipLaag />
+      {/* Meet welke pagina en welk subtabblad open staat en hoe lang (overzicht: Activiteit, alleen de eigenaar). */}
+      {ingelogd && <BezoekMeter pagina={actief} />}
       </div>
     </ActieveWeergaveProvider>
   );

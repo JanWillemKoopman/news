@@ -9,6 +9,7 @@ import {
   IconChevronDown,
   IconNotes,
   IconTrophy,
+  IconUsers,
 } from "@/components/icons";
 import {
   NAV_GROEPEN,
@@ -48,7 +49,8 @@ export type DashboardView =
   | "kennis"
   | "kosten"
   | "instellingen"
-  | "changelog";
+  | "changelog"
+  | "activiteit";
 
 /**
  * De pagina waarop het dashboard opent (zonder `?tab=`) en waar een klik op de titel bovenaan
@@ -195,6 +197,17 @@ export default function Sidebar({
           geen dubbele ingang naar dezelfde pagina's is. */}
       <div className="border-t border-sidebar-line pt-3">
         {/* Changelog: alleen voor de eigenaar (`BEPERKTE_TABBLADEN`), vlak boven het profiel. */}
+        {/* Activiteit: alleen voor de eigenaar (`BEPERKTE_TABBLADEN`), wie welke pagina bekeek. */}
+        {zie("activiteit") && (
+          <div className="mb-0.5">
+            <NavigationItem
+              icon={<IconUsers />}
+              label="Activiteit"
+              active={actief === "activiteit"}
+              onClick={() => onNavigate("activiteit")}
+            />
+          </div>
+        )}
         {zie("changelog") && (
           <div className="mb-2">
             <NavigationItem

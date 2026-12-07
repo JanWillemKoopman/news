@@ -67,7 +67,7 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   Kennis en acties, Budget beheer, Koppeltabel, Kosten, Landingspagina, KPI's 2026 en (sinds 30 november
   2026) Campagnes, Tijdlijn en Campagnebeheer — de code
   staat er nog, terugzetten is ze uit `VERBORGEN_TABBLADEN` halen. **Alleen voor de eigenaar**
-  (zijn twee accounts): Instellingen. **Rapportages** (view `marketing-analyse`) staat sinds 1 december 2026 alleen voor
+  (zijn twee accounts): Instellingen en Activiteit. **Rapportages** (view `marketing-analyse`) staat sinds 1 december 2026 alleen voor
   de eigenaar in de sidebar en alleen hij opent de lijst (`OVERZICHT_ALLEEN_EIGENAAR`, `magTabbladInMenu`,
   `magTabbladOpenen`); de resultatenpagina's in dat tabblad (`&analyse=…`, ook HRM en E-mail) blijven voor iedereen.
   Een gebruiker komt nooit op de lijst: het kruimelpad en de pijl "terug" op elke resultatenpagina (ook rapportages)
@@ -89,6 +89,22 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   verwijdert ze (invoerrij en prullenbak zijn voor anderen weg). Opslag `dataloket.changelog` (migratie 0064: lezen voor elke
   ingelogde gebruiker, schrijven alleen de twee eigenaar-adressen via RLS), route `app/api/changelog`, component
   `components/changelog/Changelog.tsx`. POST en DELETE controleren de eigenaar ook zelf.
+- **Activiteit** (7 december 2026, op verzoek): view `activiteit`, **alleen voor de eigenaar** (`BEPERKTE_TABBLADEN`).
+  Knop onderaan de sidebar, boven Changelog. Links vink je een of meer gebruikers aan, rechts kies je een dag (pijlen,
+  datumveld, Vandaag); per gebruiker een tijdlijn (begin, eind, pagina, tabblad, actieve tijd) en de tijd per pagina.
+  - **Meten**: `components/activiteit/BezoekMeter.tsx` staat één keer in `AppShell` (alleen ingelogd) en tikt elke seconde.
+    Regels in `lib/activiteit/bezoek.ts` (getest): een bezoek is één pagina met één subtabblad; alleen **actieve tijd**
+    telt (dashboard in beeld en in de laatste vijf minuten muis of toetsenbord; keuze van de eigenaar); na een half uur
+    zonder actieve seconde begint een nieuw bezoek; korter dan 2 seconden wordt niet bewaard. Bewaren elke minuut en
+    meteen bij wisselen, wegklikken en sluiten (`fetch` met `keepalive`).
+  - **Subtabbladen** komen uit de URL, alleen de parameters in `SUBTABBLAD_PARAMETERS` (`kpisite`, `kpimerk`, `analyse`,
+    `mtab`); filters, periodes en zoektermen worden nooit bewaard. Een nieuw subtabblad dat niet in de URL staat, wordt dus
+    niet gemeten: zet het in de URL en in die lijst. Namen in `lib/activiteit/weergave.ts` (getest).
+  - **Opslag** `dataloket.paginabezoeken` (migratie 0071), upsert op een id dat de browser kiest. RLS: ieder schrijft en
+    leest alleen zijn eigen rijen, de twee eigenaar-adressen lezen alles; geen recht voor de chatrol. **90 dagen bewaard**
+    (besluit van de eigenaar): pg_cron-taak `paginabezoeken-opruimen` om 03:40 UTC. Route `app/api/activiteit` (POST voor
+    iedereen, GET alleen de eigenaar).
+  - Collega's informeren (AVG, eventueel de OR) doet de eigenaar zelf; er staat bewust geen melding in het dashboard.
 - **Page header**: paginatitel + korte subtitel links; rechts contextuele status (bv.
   "N campagnes live", "Laatst bijgewerkt HH:MM") en een subtiele update-actie — geen
   grote primaire knop voor een routinehandeling.

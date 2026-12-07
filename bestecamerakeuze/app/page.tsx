@@ -14,6 +14,7 @@ import WebsitePaneel from "@/components/kanalen/WebsitePaneel";
 import ChatPaneel from "@/components/chat/ChatPaneel";
 import ChangelogPaneel from "@/components/changelog/ChangelogPaneel";
 import InstellingenPaneel from "@/components/instellingen/InstellingenPaneel";
+import ActiviteitPaneel from "@/components/activiteit/ActiviteitPaneel";
 import KennisEnActies from "@/components/kennisacties/KennisEnActies";
 import ScorePaneel from "@/components/scores/ScorePaneel";
 import KennisPaneel from "@/components/kennis/KennisPaneel";
@@ -157,6 +158,7 @@ export default async function DashboardPage() {
         }
         instellingen={zie("instellingen") ? <InstellingenPaneel ingelogd={ingelogd} email={gebruiker.email} /> : null}
         changelog={<ChangelogPaneel ingelogd={ingelogd} magBewerken={magBeperkteTabbladenZien(gebruiker.email)} />}
+        activiteit={zie("activiteit") ? <ActiviteitPaneel /> : null}
         />
       </TeamDataProvider>
       </Ga4KoppelingProvider>
