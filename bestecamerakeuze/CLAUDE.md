@@ -2451,6 +2451,16 @@ lees dat eerst voordat je hier iets verandert.
   (`woorden`, `lijktOpEerdere`; delen van samengestelde woorden tellen mee). Hoogstens 80 AI-taken. Ontbreken er bij
   het openen taken van de nieuwste versie (zoals bij lijsten van vóór deze wijziging), dan zet de route ze erbij en
   zet hij de volgorde opnieuw; weggehaalde taken komen niet terug.
+  **Geen dubbelingen, op impact, deadline voor AI-taken** (7 december 2026, op verzoek, migratie 0072,
+  `lib/marketingAnalyse/takenOrdenen.ts`, getest): de woordvergelijking geldt nu ook voor stapacties, niet alleen voor
+  adviesregels. Daarna laat de route de hele zichtbare lijst één keer per versie ordenen door Claude (`orden` in de
+  route, model `TAKEN_MODEL`, standaard `claude-sonnet-5`, kosten als doel `takenlijst`): dubbele AI-taken gaan weg als
+  weggehaald met `dubbel_van`, elke taak krijgt `impact_rang`. Eigen, aangepaste en afgevinkte taken gaan nooit weg.
+  `taken_geordend_versie` op de campagne zegt dat het gebeurd is; lukt het niet, dan blijft de terugvalvolgorde uit
+  `aiTaken` staan (`sorteerOpImpact`: prioriteit, Nu direct zwaarder) en probeert het volgende openen het opnieuw.
+  De tabel toont één lijst op impact ("Op verwachte impact"), met wat later bij kwam onderaan ("Later toegevoegd").
+  Een AI-taak krijgt bij het invoegen een deadline van precies 7 dagen later (Europe/Amsterdam). Een idee uit Meer
+  mogelijk dat al op de lijst staat, komt er niet nog een keer bij.
 - **Meer mogelijk** (2 december 2026, op verzoek): `resultaat.ideeen` (`MaIdee`: titel, toelichting, middel, inspanning,
   effect; `leesIdeeen`) staat op de samenvatting van een Campagne analyse boven de takenlijst: wat de analyse als
   marketeer aanraadt buiten de huidige campagne. Elk idee met één klik op de takenlijst (herkomst "Meer mogelijk").

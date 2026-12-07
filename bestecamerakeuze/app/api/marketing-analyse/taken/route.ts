@@ -1,9 +1,12 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import type { Client } from "pg";
+import { berekenKostenUsd } from "@/lib/kosten";
 import { getGebruiker } from "@/lib/auth";
 import { metDienstVerbinding } from "@/lib/marketingAnalyse/notificatie";
 import { normaliseerResultaat } from "@/lib/marketingAnalyse/rekenen";
-import { aiTaken, type MaTaak } from "@/lib/marketingAnalyse/taken";
+import { aiTaken, taakSleutel, type MaTaak } from "@/lib/marketingAnalyse/taken";
+import { ORDEN_MODEL, ordenMetClaude, type TeOrdenenTaak } from "@/lib/marketingAnalyse/takenOrdenen";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +14,8 @@ export const dynamic = "force-dynamic";
  * Marketing analyse — de takenlijst op de samenvatting (migratie 0065, 2 december 2026).
  *
  * GET    ?campagne=…                                   → de taken; zet eerst de AI-taken van de nieuwste versie erin
+ *                                                        (deadline 7 dagen later) en ordent de lijst één keer per versie
+ *                                                        met Claude: dubbelingen eruit, op verwachte impact (migratie 0072)
  * POST   ?campagne=… { taak?, wie?, deadline?, toelichting? } → een eigen taak erbij (onderaan; met toelichting = idee uit Meer mogelijk)
  * PATCH  ?campagne=… { id, taak?, toelichting?, wie?, deadline?, klaar?, terugzetten? } → wijzigen, afvinken (migratie 0067), of een weggehaalde taak terugzetten
  * DELETE ?campagne=…&id=…                              → weghalen (een AI-taak komt dan niet terug)
@@ -36,6 +41,7 @@ interface Rij {
   volgorde: number;
   aangemaakt_op: Date;
   klaar: boolean;
+  impact_rang: number | null;
 }
 
 function fout(tekst: string, status: number) {
@@ -88,17 +94,26 @@ async function vulAan(client: Client, campagne: string): Promise<void> {
       for (const [i, t] of taken.entries()) {
         const sleutel = `v${versie.versie}:${t.sleutel}`;
         if (bestaand.has(sleutel)) {
-          await client.query(`update dataloket.marketing_analyse_taken set volgorde = $3 where campagne_id = $1 and ai_sleutel = $2`, [campagne, sleutel, i]);
+          await client.query(`update dataloket.marketing_analyse_taken set volgorde = $3, impact_rang = $3 where campagne_id = $1 and ai_sleutel = $2`, [campagne, sleutel, i]);
           continue;
         }
+        // Een AI-taak krijgt meteen een deadline: precies 7 dagen na het toevoegen (7 december 2026, op verzoek).
         await client.query(
           `insert into dataloket.marketing_analyse_taken
-             (campagne_id, taak, bron, ai_sleutel, ai_versie, herkomst, toelichting, volgorde, verwijderd_op)
-           values ($1, $2, 'ai', $3, $4, $5, $6, $7, $8)
+             (campagne_id, taak, bron, ai_sleutel, ai_versie, herkomst, toelichting, volgorde, impact_rang, verwijderd_op, deadline)
+           values ($1, $2, 'ai', $3, $4, $5, $6, $7, $7, $8, (now() at time zone 'Europe/Amsterdam')::date + 7)
            on conflict (campagne_id, ai_sleutel) where ai_sleutel is not null do nothing`,
           [campagne, t.taak.slice(0, MAX_TAAK), sleutel, versie.versie, t.herkomst, (t.toelichting || "").slice(0, MAX_TAAK * 2) || null, i, klaar.has(t.sleutel) ? new Date() : null],
         );
       }
+      // De terugvalvolgorde geldt nu voor de taken van deze versie; de rest zakt tot de ordening met Claude, die
+      // hierna (opnieuw) draait omdat er iets bij kwam.
+      await client.query(
+        `update dataloket.marketing_analyse_taken set impact_rang = null
+          where campagne_id = $1 and (ai_versie is distinct from $2)`,
+        [campagne, versie.versie],
+      );
+      await client.query(`update dataloket.marketing_analyse_campagnes set taken_geordend_versie = null where id = $1`, [campagne]);
       await client.query("commit");
     } catch (err) {
       await client.query("rollback").catch(() => {});
@@ -112,10 +127,83 @@ async function vulAan(client: Client, campagne: string): Promise<void> {
   );
 }
 
+/**
+ * Eén keer per versie de hele lijst laten ordenen door Claude (`takenOrdenen.ts`): dubbele AI-taken gaan weg (als
+ * weggehaald, met `dubbel_van`, zodat ze niet terugkomen) en elke taak krijgt zijn plek op verwachte impact. Lukt het
+ * niet (geen sleutel, een fout, een onbruikbaar antwoord), dan blijft de terugvalvolgorde staan en probeert het
+ * volgende openen het opnieuw. Een kapotte ordening mag de takenlijst nooit laten omvallen.
+ */
+async function orden(client: Client, campagne: string, gebruiker: string): Promise<void> {
+  const stand = await client.query<{ naam: string; doel: string | null; geordend: number | null; versie: number | null }>(
+    `select c.naam, c.doel, c.taken_geordend_versie as geordend,
+            (select max(versie) from dataloket.marketing_analyse_versies v where v.campagne_id = c.id) as versie
+       from dataloket.marketing_analyse_campagnes c where c.id = $1`,
+    [campagne],
+  );
+  const c = stand.rows[0];
+  if (!c || c.versie === null || c.geordend === c.versie) return;
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return;
+
+  const rijen = (
+    await client.query<{ id: string; taak: string; toelichting: string | null; herkomst: string | null; vast: boolean }>(
+      `select id, taak, toelichting, herkomst, (bron = 'eigen' or aangepast or klaar_op is not null) as vast
+         from dataloket.marketing_analyse_taken
+        where campagne_id = $1 and verwijderd_op is null and btrim(taak) <> ''
+        order by impact_rang nulls last, aangemaakt_op, volgorde`,
+      [campagne],
+    )
+  ).rows;
+  const taken: TeOrdenenTaak[] = rijen.map((r) => ({ id: r.id, taak: r.taak, toelichting: r.toelichting, herkomst: r.herkomst, vast: r.vast }));
+
+  try {
+    const { ordening, usage } = await ordenMetClaude(new Anthropic({ apiKey }), taken, { campagne: c.naam, doel: c.doel });
+    if (usage) await logGebruik(client, usage, gebruiker);
+    if (!ordening) return;
+    await client.query("begin");
+    try {
+      for (const d of ordening.dubbel) {
+        await client.query(
+          `update dataloket.marketing_analyse_taken set verwijderd_op = now(), dubbel_van = $3, impact_rang = null
+            where id = $1 and campagne_id = $2 and bron = 'ai' and not aangepast and klaar_op is null and verwijderd_op is null`,
+          [d.id, campagne, d.van],
+        );
+      }
+      for (const [i, id] of ordening.volgorde.entries()) {
+        await client.query(`update dataloket.marketing_analyse_taken set impact_rang = $3 where id = $1 and campagne_id = $2`, [id, campagne, i]);
+      }
+      await client.query(`update dataloket.marketing_analyse_campagnes set taken_geordend_versie = $2 where id = $1`, [campagne, c.versie]);
+      await client.query("commit");
+    } catch (err) {
+      await client.query("rollback").catch(() => {});
+      throw err;
+    }
+  } catch (err) {
+    console.error("Takenlijst ordenen mislukt:", err instanceof Error ? err.message : err);
+  }
+}
+
+/** De kosten van de ordening op het Kosten-tabblad (doel "takenlijst", migratie 0072). Mag nooit iets laten omvallen. */
+async function logGebruik(client: Client, usage: Anthropic.Usage, gebruiker: string): Promise<void> {
+  const tokens = {
+    inputTokens: usage.input_tokens,
+    outputTokens: usage.output_tokens,
+    cacheSchrijfTokens: usage.cache_creation_input_tokens ?? 0,
+    cacheLeesTokens: usage.cache_read_input_tokens ?? 0,
+  };
+  await client
+    .query(
+      `insert into dataloket.claude_gebruik (model, doel, gebruiker_id, input_tokens, output_tokens, cache_schrijf_tokens, cache_lees_tokens, kosten_usd)
+       values ($1, 'takenlijst', $2, $3, $4, $5, $6, $7)`,
+      [ORDEN_MODEL, gebruiker, tokens.inputTokens, tokens.outputTokens, tokens.cacheSchrijfTokens, tokens.cacheLeesTokens, berekenKostenUsd(ORDEN_MODEL, tokens)],
+    )
+    .catch(() => {});
+}
+
 async function leesTaken(client: Client, campagne: string): Promise<{ taken: MaTaak[]; nieuwsteVersie: number | null }> {
   const rijen = (
     await client.query<Rij>(
-      `select id, taak, wie, to_char(deadline, 'YYYY-MM-DD') as deadline, bron, herkomst, toelichting, ai_versie, volgorde, aangemaakt_op, klaar_op is not null as klaar
+      `select id, taak, wie, to_char(deadline, 'YYYY-MM-DD') as deadline, bron, herkomst, toelichting, ai_versie, volgorde, aangemaakt_op, klaar_op is not null as klaar, impact_rang
          from dataloket.marketing_analyse_taken
         where campagne_id = $1 and verwijderd_op is null
         order by aangemaakt_op, volgorde`,
@@ -136,6 +224,7 @@ async function leesTaken(client: Client, campagne: string): Promise<{ taken: MaT
       volgorde: r.volgorde,
       aangemaaktOp: r.aangemaakt_op.toISOString(),
       klaar: r.klaar,
+      impactRang: r.impact_rang,
     })),
   };
 }
@@ -190,8 +279,9 @@ async function metCampagne(request: Request, werk: (client: Client, campagne: st
 }
 
 export async function GET(request: Request) {
-  return metCampagne(request, async (client, campagne) => {
+  return metCampagne(request, async (client, campagne, gebruiker) => {
     await vulAan(client, campagne);
+    await orden(client, campagne, gebruiker);
   });
 }
 
@@ -200,6 +290,14 @@ export async function POST(request: Request) {
   const v = velden(body);
   if (typeof v === "string") return fout(v, 400);
   return metCampagne(request, async (client, campagne, gebruiker) => {
+    // Een idee uit "Meer mogelijk" dat al op de lijst staat (twee keer geklikt) komt er niet nog een keer bij.
+    if (v.taak && v.toelichting) {
+      const al = await client.query<{ taak: string }>(
+        `select taak from dataloket.marketing_analyse_taken where campagne_id = $1 and verwijderd_op is null`,
+        [campagne],
+      );
+      if (al.rows.some((r) => taakSleutel(r.taak) === taakSleutel(v.taak!))) return;
+    }
     await client.query(
       `insert into dataloket.marketing_analyse_taken (campagne_id, taak, wie, deadline, bron, volgorde, aangemaakt_door, toelichting, herkomst)
        values ($1, $2, $3, $4, 'eigen',
