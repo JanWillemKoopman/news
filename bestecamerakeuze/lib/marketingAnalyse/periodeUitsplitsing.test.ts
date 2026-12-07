@@ -158,3 +158,30 @@ test("periodeLabel", () => {
   assert.equal(periodeLabel("2026-10-05"), "5 okt");
   assert.equal(periodeLabel("Q3"), "Q3");
 });
+
+// Werving december 2026 (versie 4): de hover toonde "Kosten per 1.000 vertoningen per ad-id" met alleen nummers.
+test("een id-kolom wordt in de hover de naam van de advertentie", () => {
+  const ds: DataSet = {
+    titel: "Per advertentie",
+    dimensies: [{ id: "set", label: "Advertentieset" }, { id: "advertentie", label: "Advertentie" }, { id: "id", label: "Ad-id" }],
+    metrics: [
+      { id: "kosten", label: "Kosten", eenheid: "euro" },
+      { id: "vertoningen", label: "Vertoningen", eenheid: "aantal" },
+      { id: "cpm", label: "Kosten per 1.000 vertoningen", eenheid: "euro", teller: "kosten", noemer: "vertoningen", factor: 1000, hogerIsBeter: false },
+    ],
+    rijen: [
+      { d: { set: "Interesses", advertentie: "Agenda vol", id: "52618045160475" }, m: { kosten: 20, vertoningen: 1000 } },
+      { d: { set: "Interesses", advertentie: "Alles afgevinkt", id: "52618043724475" }, m: { kosten: 5, vertoningen: 1000 } },
+      { d: { set: "Lookalike", advertentie: "Alles afgevinkt", id: "52618063782275" }, m: { kosten: 10, vertoningen: 1000 } },
+    ],
+  };
+  const c: Kerncijfer = { label: "Kosten per 1.000 vertoningen", waarde: 11.67, eenheid: "euro" };
+  const alle = uitsplitsingenVan(c, { datasets: [ds], grafieken: [] });
+  const [u] = alle;
+  assert.ok(u, "er is een uitsplitsing");
+  assert.match(u.titel, /per advertentie$/);
+  const labels = u.rijen.map((r) => r.label);
+  assert.ok(labels.includes("Agenda vol · Interesses"), labels.join(", "));
+  assert.ok(labels.includes("Alles afgevinkt · Lookalike"), labels.join(", "));
+  assert.ok(!labels.some((l) => /\d{6,}/.test(l)), labels.join(", "));
+});

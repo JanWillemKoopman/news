@@ -5,7 +5,7 @@
  * grafiek met dezelfde naam als verloop of als verdeling over de reeksen. Puur, zonder React.
  */
 
-import { periodeLabel, periodeUitsplitsingen, type Bronnen } from "@/lib/marketingAnalyse/periodeUitsplitsing";
+import { metNamenInPlaatsVanIds, periodeLabel, periodeUitsplitsingen, type Bronnen } from "@/lib/marketingAnalyse/periodeUitsplitsing";
 import { reeksVoor } from "@/lib/marketingAnalyse/rapportageKaarten";
 import { groepeer, isOptelbaar } from "@/lib/marketingAnalyse/stapTabel";
 import type { DataSet, Eenheid, Grafiek, Kerncijfer, KerncijferUitsplitsing } from "@/lib/marketingAnalyse/types";
@@ -82,7 +82,8 @@ function eigen(u: KerncijferUitsplitsing, c: Kerncijfer): Uitsplitsing | null {
 
 function uitDatasets(c: Kerncijfer, bron: StapBron): Uitsplitsing[] {
   const uit: Uitsplitsing[] = [];
-  for (const ds of bron.datasets) {
+  for (const origineel of bron.datasets) {
+    const ds = metNamenInPlaatsVanIds(origineel);
     const m = ds.metrics.find((x) => zelfdeNaam(x.label, c.label));
     if (!m) continue;
     const dimensies = ds.dimensies
