@@ -105,8 +105,8 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
     (besluit van de eigenaar): pg_cron-taak `paginabezoeken-opruimen` om 03:40 UTC. Route `app/api/activiteit` (POST voor
     iedereen, GET alleen de eigenaar).
   - Collega's informeren (AVG, eventueel de OR) doet de eigenaar zelf; er staat bewust geen melding in het dashboard.
-- **Taken verdeling** (7 december 2026, op verzoek): view `taakverdeling`, voor iedereen te zien, **alleen de eigenaar past
-  aan** (UI, route en RLS). Niet in de sidebar: je komt er met de knop **Taken verdeling** rechtsboven op AI analyses (naast
+- **Taken verdeling** (7 december 2026, op verzoek): view `taakverdeling`, **iedereen ziet en past de indeling aan**
+  (op verzoek van de eigenaar; eerst alleen de eigenaar, migratie 0073 zette de RLS open voor elke ingelogde gebruiker). Niet in de sidebar: je komt er met de knop **Taken verdeling** rechtsboven op AI analyses (naast
   de schakelaar Overzicht / Timeline) en op de resultatenpagina van een analyse (`TaakVerdelingKnop`, in `AppShell`). De knop
   opent met `navigeerIntern`, zodat "Terug" bovenaan de pagina (`terugOf`) weer op de vorige pagina uitkomt; de sidebar
   markeert dan AI analyses (`actieveNavView`).

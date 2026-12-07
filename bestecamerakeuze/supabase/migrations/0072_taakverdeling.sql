@@ -2,8 +2,7 @@
 -- stappen in de funnel die hij of zij oppakt. De takenlijst onderaan de samenvatting van een analyse vult hiermee Wie
 -- automatisch in. Rekenwerk en de geldige sleutels: lib/taakverdeling/regels.ts.
 --
--- Eén rij per persoon (profiel). Iedereen leest; alleen de eigenaar wijzigt (dezelfde twee adressen als
--- BEPERKTE_TABBLADEN_EMAILS in lib/beperkteTabbladen.ts); de API-route controleert dat ook zelf.
+-- Eén rij per persoon (profiel). Iedereen leest; schrijven was eerst alleen voor de eigenaar (zie 0073: nu iedereen).
 
 create table if not exists dataloket.taakverdeling (
   id            uuid primary key default gen_random_uuid(),

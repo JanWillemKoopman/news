@@ -160,7 +160,7 @@ export default async function DashboardPage() {
         instellingen={zie("instellingen") ? <InstellingenPaneel ingelogd={ingelogd} email={gebruiker.email} /> : null}
         changelog={<ChangelogPaneel ingelogd={ingelogd} magBewerken={magBeperkteTabbladenZien(gebruiker.email)} />}
         activiteit={zie("activiteit") ? <ActiviteitPaneel /> : null}
-        taakverdeling={<TaakVerdelingPaneel magBewerken={magBeperkteTabbladenZien(gebruiker.email)} />}
+        taakverdeling={<TaakVerdelingPaneel magBewerken />}
         />
       </TeamDataProvider>
       </Ga4KoppelingProvider>

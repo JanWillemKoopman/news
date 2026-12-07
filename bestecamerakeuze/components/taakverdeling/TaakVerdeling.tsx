@@ -20,7 +20,7 @@ import {
 /**
  * Taken verdeling (7 december 2026, op verzoek van de eigenaar): per persoon de automerken en de stappen in de funnel
  * die hij of zij oppakt. De takenlijst onderaan de samenvatting van een analyse vult hiermee Wie automatisch in.
- * Elke rij is één persoon. Iedereen ziet de verdeling; alleen de beheerder past hem aan.
+ * Elke rij is één persoon. Iedereen ziet en past de verdeling aan (7 december 2026, op verzoek).
  * Daaronder een controletabel per automerk: wie krijgt wat.
  */
 

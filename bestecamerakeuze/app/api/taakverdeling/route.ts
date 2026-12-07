@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getGebruiker } from "@/lib/auth";
-import { magBeperkteTabbladenZien } from "@/lib/beperkteTabbladen";
 import { createClient } from "@/lib/supabase/server";
 import { haalTaakVerdeling, verwijderRegel, voegRegelToe, wijzigRegel } from "@/lib/taakverdeling/opslag";
 import { leesLijsten } from "@/lib/taakverdeling/regels";
@@ -8,8 +7,8 @@ import { leesLijsten } from "@/lib/taakverdeling/regels";
 export const dynamic = "force-dynamic";
 
 /**
- * Taken verdeling (migratie 0072). Lezen mag elke ingelogde gebruiker (de takenlijst heeft de regels nodig);
- * toevoegen, wijzigen en weghalen alleen de eigenaar. De database dwingt hetzelfde af met RLS.
+ * Taken verdeling (migratie 0072 en 0073). Lezen, toevoegen, wijzigen en weghalen mag elke ingelogde gebruiker
+ * (sinds 7 december 2026 op verzoek van de eigenaar: iedereen past de indeling aan).
  * Elk antwoord geeft de hele verdeling terug, zodat het scherm meteen klopt.
  */
 
@@ -23,12 +22,9 @@ function fout(err: unknown, standaard: string) {
   return NextResponse.json({ fout: err instanceof Error ? err.message : standaard }, { status: 500 });
 }
 
-async function eigenaar() {
+async function ingelogd() {
   const gebruiker = await getGebruiker();
   if (!gebruiker) return { weiger: NextResponse.json({ fout: "Log eerst in." }, { status: 401 }) };
-  if (!magBeperkteTabbladenZien(gebruiker.email)) {
-    return { weiger: NextResponse.json({ fout: "Alleen de beheerder past de verdeling aan." }, { status: 403 }) };
-  }
   return { gebruiker };
 }
 
@@ -44,7 +40,7 @@ export async function GET() {
 
 /** Een persoon erbij: `{ profielId }`. */
 export async function POST(request: Request) {
-  const { gebruiker, weiger } = await eigenaar();
+  const { gebruiker, weiger } = await ingelogd();
   if (weiger || !gebruiker) return weiger;
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   if (!isUuid(body.profielId)) return NextResponse.json({ fout: "Kies een persoon." }, { status: 400 });
@@ -59,7 +55,7 @@ export async function POST(request: Request) {
 
 /** Merken en stappen van een regel: `{ id, onderwerpen, stappen }`. */
 export async function PATCH(request: Request) {
-  const { gebruiker, weiger } = await eigenaar();
+  const { gebruiker, weiger } = await ingelogd();
   if (weiger || !gebruiker) return weiger;
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   if (!isUuid(body.id)) return NextResponse.json({ fout: "Onbekende regel." }, { status: 400 });
@@ -73,7 +69,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { gebruiker, weiger } = await eigenaar();
+  const { gebruiker, weiger } = await ingelogd();
   if (weiger || !gebruiker) return weiger;
   const id = new URL(request.url).searchParams.get("id");
   if (!isUuid(id)) return NextResponse.json({ fout: "Onbekende regel." }, { status: 400 });
