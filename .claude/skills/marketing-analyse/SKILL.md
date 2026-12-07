@@ -336,8 +336,16 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
 - **Windsor**: filter altijd op periode en account; vraag per bron op. Een pull kan "pending"
   teruggeven: dezelfde aanroep opnieuw doen tot hij klaar is. Velden altijd eerst met
   `get_fields` controleren.
-  - Ads: campagne, advertentiegroep/set, advertentie, bestemmings-URL, url_tags, uitgaven,
-    vertoningen, bereik, klikken, (link)klikken, platformleads/conversies.
+  - Ads: **twee opvragingen per platform, nooit `date` samen met de advertentie** (besluit van de
+    eigenaar, 7 december 2026, om tokens te besparen; datum × advertentie × URL gaf honderden rijen per
+    platform):
+    - **Per campagne per dag**: campagne en `date` (geen advertentiegroep, advertentie of URL), met
+      uitgaven, vertoningen, klikken, (link)klikken, platformleads/conversies. Hieruit komen de kosten per
+      week, `weekcijfers`, de tabel **Per platform en campagne** en de gebeurtenissen.
+    - **Per advertentie over de hele periode**: de opvraging voor beeld en tekst hieronder, met daarbij
+      advertentiegroep/set, bestemmings-URL en url_tags. Hieruit bepaal je welke campagnes en
+      advertenties naar de campagnepagina leiden.
+    Bereik vraag je apart op, zie `bereik` bij "Uitsplitsing voor de hover".
   - **Beeld-, tekst- en doelgroepadvies: hoogover** (Campagne analyse, altijd; besluit van de eigenaar,
     5 december 2026: een indicatie waar het goed gaat en waar niet, verder onderzoek doet het team zelf; de prompt
     zegt wat erin hoort). **Houd het klein, de ronde draait voor veel campagnes tegelijk:**
