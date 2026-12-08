@@ -14,17 +14,35 @@
  */
 
 import type { Onderdeel } from "@/lib/pdf/opmaak";
-import { datumKort, formatWaarde, looptijdLabel, tabbladenVoor, versieLabel } from "@/lib/marketingAnalyse/rekenen";
+import {
+  benchmarkOordeel,
+  budgetTempo,
+  datumKort,
+  formatWaarde,
+  looptijdLabel,
+  overzichtCijfers,
+  tabbladenVoor,
+  versieLabel,
+  vergelijkingVerschil,
+  voortgangVanAnalyse,
+  type BenchmarkOordeel,
+} from "@/lib/marketingAnalyse/rekenen";
 import { groepeerHerkenning, telVerantwoording } from "@/lib/marketingAnalyse/dataverantwoording";
+import { gebeurtenissenPerWeek, korteWeek } from "@/lib/marketingAnalyse/gebeurtenissen";
+import { weekLang } from "@/lib/marketingAnalyse/periodeLabels";
+import { SCORES, STANDAARD_SCORES, scoreDef, scoreWaarde, weekReeksen } from "@/lib/marketingAnalyse/scorekaarten";
+import { terugblikVan, verbeterKolommen } from "@/lib/marketingAnalyse/terugblik";
 import {
   DOEL_STATUS_NAAM,
   GEBEURTENIS_SOORT_NAAM,
   LABEL_NAAM,
   SAMENVATTING_ONDERDELEN,
   TAB_OORDEEL_NAAM,
+  type Aanbeveling,
   type AdviesTabel,
   type DataSet,
   type Eenheid,
+  type Gebeurtenis,
   type Grafiek,
   type Herkenning,
   type Kerncijfer,
@@ -34,6 +52,50 @@ import {
   type Sectie,
   type Tabel,
 } from "@/lib/marketingAnalyse/types";
+
+/**
+ * De takenlijst van de campagne zoals de samenvatting hem toont (`TakenLijst.tsx`): de regels uit de
+ * database, in de volgorde van de tabel, met de naam die Taken verdeling er automatisch bij zet zolang
+ * Wie leeg is. De route vult hem; zonder taken blijft het blok weg.
+ */
+export interface PdfTaak {
+  taak: string;
+  toelichting: string | null;
+  herkomst: string | null;
+  /** Wat iemand zelf invulde; leeg = de automatische toewijzing geldt. */
+  wie: string;
+  /** De namen uit Taken verdeling, als Wie leeg is. */
+  autoWie: readonly string[];
+  deadline: string | null;
+  klaar: boolean;
+  bron: "ai" | "eigen";
+}
+
+export interface PdfOpties {
+  /** De takenlijst van de campagne; null of weg = het blok staat er niet in. */
+  taken?: readonly PdfTaak[] | null;
+  /** De taken staan nog niet in de lijst van de campagne: het zijn de taken die de analyse voorstelt. */
+  takenVoorstel?: boolean;
+  /** Kon de takenlijst niet gelezen worden, dan staat dat in de PDF in plaats van een lege lijst. */
+  takenFout?: string | null;
+}
+
+/** De namen bij `idee.inspanning` in "Meer mogelijk", precies zoals de pagina ze toont. */
+const INSPANNING_NAAM = { laag: "Weinig werk", middel: "Gemiddeld werk", hoog: "Veel werk" } as const;
+
+/** De koppen boven de adviestabellen en hun volgorde, gelijk aan `CampagneStap.tsx`. */
+const ADVIES_KOP: Record<AdviesTabel["soort"], string> = {
+  pagina: "Beoordeling van de campagnepagina",
+  doelgroep: "Doelgroepadvies",
+  beeld: "Beeldadvies",
+  tekst: "Tekstadvies",
+  budget: "Budgetadvies",
+  overig: "Advies",
+};
+const ADVIES_VOLGORDE: AdviesTabel["soort"][] = ["pagina", "budget", "doelgroep", "beeld", "tekst", "overig"];
+
+/** Het woord onder een kaartje bij een benchmark, zoals `OORDEEL` in `BenchmarkBlok.tsx`. */
+const OORDEEL_NAAM: Record<BenchmarkOordeel, string> = { beter: "Goed", gemiddeld: "Gemiddeld", slechter: "Aandachtspunt" };
 
 const NL_DATUM = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Amsterdam" });
 
@@ -65,14 +127,46 @@ function tabelOnderdeel(t: Tabel, titel?: string): Onderdeel {
   return { soort: "tabel", titel: titel ?? t.titel ?? undefined, kolommen, rijen, voetnoot: t.voetnoot ?? undefined };
 }
 
-/** Een adviestabel (paginabeoordeling, budget-, beeld- en tekstadvies). */
-function adviesOnderdelen(a: AdviesTabel): Onderdeel[] {
-  const rijen = a.rijen.map((rij) => a.kolommen.map((_, i) => tekst(rij[i])));
-  if (a.totaal) rijen.push(a.kolommen.map((_, i) => tekst(a.totaal?.[i]) || (i === 0 ? "Totaal" : "")));
+/**
+ * De adviestabellen van een stap (paginabeoordeling, budget-, doelgroep-, beeld- en tekstadvies), onder
+ * dezelfde koppen en in dezelfde volgorde als de pagina. Een tabel die net zo heet als de kop erboven
+ * krijgt geen eigen titel, net als in het dashboard.
+ */
+function adviesBlokken(adviezen: readonly AdviesTabel[]): Onderdeel[] {
+  const uit: Onderdeel[] = [];
+  for (const soort of ADVIES_VOLGORDE) {
+    const van = adviezen.filter((a) => a.soort === soort);
+    if (van.length === 0) continue;
+    const kop = ADVIES_KOP[soort];
+    uit.push({ soort: "kop3", tekst: kop });
+    for (const a of van) {
+      const rijen = a.rijen.map((rij) => a.kolommen.map((_, i) => tekst(rij[i])));
+      if (a.totaal) rijen.push(a.kolommen.map((_, i) => tekst(a.totaal?.[i]) || (i === 0 ? "Totaal" : "")));
+      if (a.uitleg) uit.push({ soort: "meta", tekst: a.uitleg });
+      const eigenTitel = a.titel.trim().toLowerCase() !== kop.toLowerCase() ? a.titel : undefined;
+      uit.push({ soort: "tabel", titel: eigenTitel, kolommen: a.kolommen, rijen });
+    }
+  }
+  return uit;
+}
+
+/**
+ * "Verbeteren en aanpassen": de acties in de twee kolommen van het dashboard (Nu direct = hoge
+ * prioriteit, Volgende keer = de rest) als één tabel met de kolom Wanneer.
+ */
+function actieOnderdelen(acties: readonly Aanbeveling[] | null | undefined, uitleg?: string): Onderdeel[] {
+  const { nu, later } = verbeterKolommen(acties);
+  if (nu.length + later.length === 0) return [];
+  const rij = (wanneer: string) => (a: Aanbeveling) => [wanneer, tekst(a.prioriteit), a.titel, tekst(a.toelichting)];
   return [
-    { soort: "kop3", tekst: a.titel },
-    ...(a.uitleg ? ([{ soort: "meta", tekst: a.uitleg }] as Onderdeel[]) : []),
-    { soort: "tabel", kolommen: a.kolommen, rijen },
+    { soort: "kop3", tekst: "Verbeteren en aanpassen" },
+    {
+      soort: "meta",
+      tekst:
+        uitleg ??
+        "Nu direct is wat de analyse met hoge prioriteit aanraadt, Volgende keer de rest. Elke regel staat ook op de takenlijst van de campagne.",
+    },
+    { soort: "tabel", kolommen: ["Wanneer", "Prioriteit", "Actie", "Toelichting"], rijen: [...nu.map(rij("Nu direct")), ...later.map(rij("Volgende keer"))] },
   ];
 }
 
@@ -104,22 +198,37 @@ function grafiekOnderdeel(g: Grafiek): Onderdeel {
   };
 }
 
-/** De kerncijfers van een stap, met toelichting, vergelijking en benchmark. */
+/**
+ * De kerncijfers van een stap met alles wat het kaartje en zijn hover tonen: de waarde, het verschil
+ * met de periode ervoor (met gunstig of ongunstig erbij), de benchmark met het oordeel in één woord
+ * (Goed, Gemiddeld, Aandachtspunt) en "Wat telt mee".
+ */
 function kerncijferOnderdelen(cijfers: readonly Kerncijfer[], titel: string): Onderdeel[] {
   if (cijfers.length === 0) return [];
-  const rijen = cijfers.map((k) => [
-    k.label,
-    formatWaarde(k.waarde, k.eenheid),
-    k.vergelijking ? `${formatWaarde(k.vergelijking.waarde, k.eenheid)} (${k.vergelijking.label})` : "",
-    k.benchmark
-      ? `mediaan ${formatWaarde(k.benchmark.mediaan, k.eenheid)}, middelste helft ${formatWaarde(k.benchmark.p25, k.eenheid)}–${formatWaarde(
-          k.benchmark.p75,
-          k.eenheid,
-        )} (${k.benchmark.groep})`
-      : "",
-    tekst(k.toelichting),
-  ]);
-  const uit: Onderdeel[] = [{ soort: "tabel", titel, kolommen: ["Cijfer", "Waarde", "Eerder", "Benchmark", "Wat telt mee"], rijen }];
+  const rijen = cijfers.map((k) => {
+    const verschil = vergelijkingVerschil(k.waarde, k.vergelijking, k.eenheid);
+    const oordeel = k.benchmark ? benchmarkOordeel(k.waarde, k.benchmark) : null;
+    return [
+      k.label,
+      formatWaarde(k.waarde, k.eenheid),
+      k.vergelijking
+        ? `${formatWaarde(k.vergelijking.waarde, k.eenheid)} (${k.vergelijking.label}${
+            verschil ? `, ${verschil.tekst}${verschil.oordeel === "neutraal" ? "" : `, ${verschil.oordeel}`}` : ""
+          })`
+        : "",
+      k.benchmark
+        ? `mediaan ${formatWaarde(k.benchmark.mediaan, k.eenheid)}, middelste helft ${formatWaarde(k.benchmark.p25, k.eenheid)}–${formatWaarde(
+            k.benchmark.p75,
+            k.eenheid,
+          )} (${k.benchmark.groep})`
+        : "",
+      oordeel ? OORDEEL_NAAM[oordeel] : "",
+      tekst(k.toelichting),
+    ];
+  });
+  const uit: Onderdeel[] = [
+    { soort: "tabel", titel, kolommen: ["Cijfer", "Waarde", "Eerder", "Benchmark", "Oordeel", "Wat telt mee"], rijen },
+  ];
   for (const k of cijfers) {
     for (const u of k.uitsplitsing ?? []) {
       const som = u.rijen.reduce((t, r) => t + (r.waarde ?? 0), 0);
@@ -337,11 +446,27 @@ function briefingOnderdelen(analyse: MaAnalyse): Onderdeel[] {
   ];
 }
 
-/** De samenvatting: conclusie, doel, hoofdcijfers, verloop per week, terugblik, acties en ideeën. */
-function samenvattingOnderdelen(analyse: MaAnalyse): Onderdeel[] {
-  const r = analyse.resultaat;
-  const s = r.samenvatting;
-  const uit: Onderdeel[] = [{ soort: "kop2", tekst: "Samenvatting" }];
+/**
+ * Het conclusieblok bovenaan de samenvatting (het navy blok): de regel context (soort analyse,
+ * looptijd of bedrijven en periode, de analysedatum), de naam van de campagne of rapportage, de
+ * conclusie in één zin, de vaste regels (Doel, Benchmark, Grootste knelpunt, Belangrijkste actie,
+ * Budget, Wat goed ging) en de toelichting die op de pagina achter "Lees toelichting" staat.
+ */
+function conclusieOnderdelen(analyse: MaAnalyse): Onderdeel[] {
+  const b = analyse.briefing;
+  const s = analyse.resultaat.samenvatting;
+  const rapportage = b.formulier === "rapportage";
+  const bedrijven = b.bedrijven ?? (b.bedrijf ? [b.bedrijf] : []);
+  const periode = analyse.periodeVan ? looptijdLabel(analyse.periodeVan, analyse.periodeTot) : (b.periodeTekst ?? "");
+  const delen = rapportage
+    ? [analyse.label ? LABEL_NAAM[analyse.label] : "Rapportage", bedrijven.join(", "), periode]
+    : [analyse.label ? LABEL_NAAM[analyse.label] : null, looptijdLabel(b.startdatum ?? null, b.einddatum ?? null)];
+  const meta = [...delen, `Geanalyseerd op ${datumKort(analyse.geanalyseerdOp)}`].filter((d) => d && String(d).trim() !== "").join(" · ");
+  const uit: Onderdeel[] = [
+    { soort: "kop3", tekst: "Conclusie" },
+    { soort: "meta", tekst: meta },
+    { soort: "alinea", tekst: b.naam ?? "Marketing analyse" },
+  ];
   if (s.kop) uit.push({ soort: "alinea", tekst: s.kop });
   if (s.onderdelen) {
     const paren = SAMENVATTING_ONDERDELEN.map(({ sleutel, naam }) => ({ label: naam, waarde: tekst(s.onderdelen?.[sleutel]) })).filter(
@@ -350,29 +475,101 @@ function samenvattingOnderdelen(analyse: MaAnalyse): Onderdeel[] {
     if (paren.length > 0) uit.push({ soort: "paren", paren });
   }
   uit.push(...lijst(s.regels));
-  if (s.tekst) uit.push({ soort: "alinea", tekst: s.tekst });
-  // Het oordeel over het doel staat in het resultaat of bij de hoofdcijfers; één keer is genoeg.
-  const doel = r.doel ?? analyse.kerncijfers?.doel ?? null;
-  if (doel) uit.push({ soort: "alinea", tekst: `Stand van het doel: ${DOEL_STATUS_NAAM[doel.status] ?? doel.status}. ${doel.toelichting}` });
-  if (r.kernpunten?.plus) uit.push({ soort: "alinea", tekst: `Sterkste punt: ${r.kernpunten.plus.titel} — ${r.kernpunten.plus.toelichting}` });
-  if (r.kernpunten?.min) uit.push({ soort: "alinea", tekst: `Belangrijkste verbeterpunt: ${r.kernpunten.min.titel} — ${r.kernpunten.min.toelichting}` });
+  if (s.tekst) uit.push({ soort: "meta", tekst: "Toelichting (op de pagina achter “Lees toelichting”)" }, { soort: "alinea", tekst: s.tekst });
+  return uit;
+}
 
-  uit.push(...hoofdcijferOnderdelen(analyse.kerncijfers ?? {}));
+/**
+ * De scorekaartjes bovenaan de samenvatting van een campagne. Op de pagina staan er vijf (te wisselen
+ * met de knop "Kaartjes"); hier staan alle tien keuzes met hun waarde en met wat er in zit, plus de
+ * beoordeling die het dashboard in de hover van Uitgaven en Leads zet.
+ */
+function scorekaartOnderdelen(analyse: MaAnalyse): Onderdeel[] {
+  const b = analyse.briefing;
+  const k = analyse.kerncijfers ?? null;
+  const o = overzichtCijfers(
+    { bedrijven: b.bedrijven ?? (b.bedrijf ? [b.bedrijf] : []), budget: b.budget ?? null, doel: b.doel ?? null, merk: b.merk ?? null, modellen: b.modellen ?? null },
+    k,
+  );
+  const rijen = SCORES.map((def) => {
+    const waarde = scoreWaarde(def.id, o, k);
+    const naast =
+      def.id === "uitgaven" && o.budget !== null
+        ? `van ${formatWaarde(o.budget, "euro")}`
+        : (def.id === "leads" || def.id === "doelGehaald") && o.doelLeads !== null
+          ? `van ${formatWaarde(o.doelLeads)} leads`
+          : "";
+    return [def.label, waarde === null ? "" : formatWaarde(waarde, def.eenheid), naast, STANDAARD_SCORES.includes(def.id) ? "ja" : "", def.uitleg];
+  });
+  const uit: Onderdeel[] = [
+    { soort: "kop3", tekst: "Scorekaartjes" },
+    {
+      soort: "meta",
+      tekst: `Standaard staan deze vijf bovenaan de samenvatting: ${STANDAARD_SCORES.map((id) => scoreDef(id).label).join(
+        ", ",
+      )}. Hieronder alle tien de keuzes met hun waarde; een leeg vak betekent dat deze analyse het cijfer niet heeft.`,
+    },
+    { soort: "tabel", kolommen: ["Cijfer", "Waarde", "Naast", "Standaard", "Wat telt mee"], rijen },
+  ];
 
-  if (r.funnel?.length) {
+  // De beoordeling uit de hover: uitgaven en leads tegen de verstreken looptijd (`budgetTempo`).
+  const v = voortgangVanAnalyse(analyse);
+  const naLooptijd = v.tijdPct !== null ? ` na ${formatWaarde(v.tijdPct, "procent")} van de looptijd` : "";
+  if (v.besteedPct !== null) {
+    const t = budgetTempo(v.besteedPct, v.tijdPct);
+    const oordeel =
+      t === "op-schema"
+        ? "Goed: de uitgaven lopen gelijk met de looptijd."
+        : t === "te-langzaam"
+          ? "Aandachtspunt: er is minder besteed dan bij deze stand hoort, het budget raakt bij dit tempo niet op en er blijft bereik liggen."
+          : t === "te-snel"
+            ? "Aandachtspunt: er is sneller besteed dan de looptijd, het budget is eerder op dan de campagne."
+            : "";
     uit.push({
-      soort: "tabel",
-      titel: "Funnel",
-      kolommen: ["Stap", "Waarde", "Toelichting"],
-      rijen: r.funnel.map((f) => [f.label, cel(f.waarde, f.eenheid), tekst(f.toelichting)]),
+      soort: "alinea",
+      tekst: `Uitgaven: ${formatWaarde(v.besteedPct, "procent")} van het budget besteed${naLooptijd}. ${oordeel}`.trim(),
     });
   }
-  if (r.weekcijfers?.length) {
+  if (v.gehaaldPct !== null && v.doelLeads !== null && v.leads !== null) {
+    const oordeel =
+      v.gehaaldPct >= 100
+        ? "Goed: het doel is gehaald."
+        : v.tijdPct === null
+          ? ""
+          : v.gehaaldPct >= v.tijdPct - 10
+            ? "Goed: dat is op koers voor het doel."
+            : "Aandachtspunt: dat loopt achter op de looptijd, zonder bijsturing wordt het doel niet gehaald.";
+    uit.push({
+      soort: "alinea",
+      tekst: `Leads: ${formatWaarde(v.leads)} van ${formatWaarde(v.doelLeads)} leads (${formatWaarde(v.gehaaldPct, "procent")} van het doel)${naLooptijd}. ${oordeel}`.trim(),
+    });
+  }
+  return uit;
+}
+
+/**
+ * "Verloop per week": de weekreeksen van de grafiek op de samenvatting (uit `weekcijfers`, en bij een
+ * oudere analyse uit de weekgrafieken van de stappen), met daaronder de genummerde lijst met
+ * gebeurtenissen per week zoals die onder de grafiek staat.
+ */
+function verloopOnderdelen(analyse: MaAnalyse): Onderdeel[] {
+  const r = analyse.resultaat;
+  const weken = weekReeksen(r);
+  const uit: Onderdeel[] = [
+    { soort: "kop3", tekst: "Verloop per week" },
+    {
+      soort: "meta",
+      tekst:
+        "Sessies op de campagnepagina en leads per week (de week loopt van maandag tot zondag). De grafiek op de pagina geeft elke reeks zijn eigen schaal; hier staan de getallen, met de kosten, vertoningen en klikken van dezelfde week erbij.",
+    },
+  ];
+  if (weken.length === 0) {
+    uit.push({ soort: "alinea", tekst: "Deze analyse heeft geen weekcijfers van sessies en leads." });
+  } else {
     uit.push({
       soort: "tabel",
-      titel: "Per week (maandag van de week)",
       kolommen: ["Week vanaf", "Uitgaven", "Mediakosten", "Vertoningen", "Klikken", "Sessies", "Leads"],
-      rijen: r.weekcijfers.map((w) => [
+      rijen: weken.map((w) => [
         datum(w.start),
         cel(w.uitgaven, "euro"),
         cel(w.mediakosten, "euro"),
@@ -383,8 +580,105 @@ function samenvattingOnderdelen(analyse: MaAnalyse): Onderdeel[] {
       ]),
     });
   }
-  if (r.terugblik?.goed?.length) uit.push({ soort: "kop3", tekst: "Wat ging goed" }, ...lijst(r.terugblik.goed));
-  if (r.terugblik?.beter?.length) uit.push({ soort: "kop3", tekst: "Wat kan beter" }, ...lijst(r.terugblik.beter));
+  uit.push(...gebeurtenisWeekOnderdelen(weken.map((w) => w.start), r.gebeurtenissen ?? []));
+  return uit;
+}
+
+/**
+ * De lijst "Gebeurtenissen" onder de grafiek: per genummerde week één korte regel met de belangrijke
+ * gebeurtenissen met naam en de kleine dingen geteld ("4 posts"), precies zoals `korteWeek` ze maakt.
+ * De volledige lijst met datum, soort en toelichting staat verderop als tabel.
+ */
+function gebeurtenisWeekOnderdelen(weekStarts: readonly string[], gebeurtenissen: readonly Gebeurtenis[]): Onderdeel[] {
+  const weken = gebeurtenissenPerWeek(weekStarts, gebeurtenissen);
+  if (weken.length === 0) return [];
+  return [
+    { soort: "kop3", tekst: "Gebeurtenissen per week" },
+    {
+      soort: "meta",
+      tekst: "De genummerde lijst onder de grafiek: per week met gebeurtenissen één regel. Posts, advertenties en video's staan geteld; de volledige lijst staat onder “Gebeurtenissen tijdens de campagne”.",
+    },
+    {
+      soort: "lijst",
+      genummerd: true,
+      items: weken.map((w) => {
+        const { benoemd, geteld } = korteWeek(w.items);
+        const delen = [...benoemd.map((g) => g.label), ...geteld.map((t) => t.tekst)];
+        return `${weekLang(w.start)}: ${delen.join(" · ")}`;
+      }),
+    },
+  ];
+}
+
+/** De takenlijst van de campagne, zoals het afsluitblok van de samenvatting hem toont. */
+function takenOnderdelen(taken: readonly PdfTaak[], voorstel: boolean): Onderdeel[] {
+  const metWie = taken.filter((t) => t.wie.trim() !== "" || t.autoWie.length > 0).length;
+  const metDeadline = taken.filter((t) => t.deadline).length;
+  const klaar = taken.filter((t) => t.klaar).length;
+  const uit: Onderdeel[] = [{ soort: "kop3", tekst: "Takenlijst" }];
+  if (taken.length === 0) {
+    uit.push({ soort: "alinea", tekst: "Nog geen taken op de lijst van deze campagne." });
+    return uit;
+  }
+  uit.push(
+    {
+      soort: "meta",
+      tekst: voorstel
+        ? `${taken.length} ${taken.length === 1 ? "taak" : "taken"} die deze analyse voorstelt, op volgorde van verwachte impact. Ze staan nog niet in de takenlijst van de campagne: die wordt gevuld zodra iemand de samenvatting in het dashboard opent. “Automatisch” is de naam die Taken verdeling erbij zet.`
+        : `${taken.length} ${taken.length === 1 ? "taak" : "taken"}, ${klaar} voltooid, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Op volgorde van verwachte impact, de grootste bovenaan. De lijst hoort bij de campagne (niet bij één versie) en geldt voor het hele team; “automatisch” betekent dat de naam uit Taken verdeling komt en nog niemand zelf iets invulde.`,
+    },
+    {
+      soort: "tabel",
+      kolommen: ["#", "Taak", "Toelichting", "Komt uit", "Wie", "Deadline", "Stand"],
+      rijen: taken.map((t, i) => [
+        String(i + 1),
+        t.taak,
+        tekst(t.toelichting),
+        tekst(t.herkomst) || (t.bron === "eigen" ? "zelf toegevoegd" : ""),
+        t.wie.trim() !== "" ? t.wie : t.autoWie.length > 0 ? `${t.autoWie.join(", ")} (automatisch)` : "",
+        datum(t.deadline),
+        t.klaar ? "voltooid" : "open",
+      ]),
+    },
+  );
+  return uit;
+}
+
+/** De samenvatting: het conclusieblok, de kaartjes, het verloop per week, de terugblik, de acties, de ideeën en de takenlijst. */
+function samenvattingOnderdelen(analyse: MaAnalyse, opties: PdfOpties): Onderdeel[] {
+  const r = analyse.resultaat;
+  const rapportage = analyse.briefing.formulier === "rapportage";
+  const uit: Onderdeel[] = [{ soort: "kop2", tekst: "Samenvatting" }, ...conclusieOnderdelen(analyse)];
+
+  // Het oordeel over het doel staat in het resultaat of bij de hoofdcijfers; één keer is genoeg.
+  const doel = r.doel ?? analyse.kerncijfers?.doel ?? null;
+  if (doel) uit.push({ soort: "alinea", tekst: `Stand van het doel: ${DOEL_STATUS_NAAM[doel.status] ?? doel.status}. ${doel.toelichting}` });
+  if (r.kernpunten?.plus) uit.push({ soort: "alinea", tekst: `Sterkste punt: ${r.kernpunten.plus.titel} — ${r.kernpunten.plus.toelichting}` });
+  if (r.kernpunten?.min) uit.push({ soort: "alinea", tekst: `Belangrijkste verbeterpunt: ${r.kernpunten.min.titel} — ${r.kernpunten.min.toelichting}` });
+
+  // De kaartjes en het weekverloop horen bij een campagne; een rapportage heeft geen budget en doel
+  // en haalt zijn kaartjes uit de kerncijfers van de stappen, die verderop per stap staan.
+  if (!rapportage) uit.push(...scorekaartOnderdelen(analyse));
+  uit.push(...hoofdcijferOnderdelen(analyse.kerncijfers ?? {}));
+
+  if (r.funnel?.length) {
+    uit.push({
+      soort: "tabel",
+      titel: "Funnel",
+      kolommen: ["Stap", "Waarde", "Toelichting"],
+      rijen: r.funnel.map((f) => [f.label, cel(f.waarde, f.eenheid), tekst(f.toelichting)]),
+    });
+  }
+  if (!rapportage) uit.push(...verloopOnderdelen(analyse));
+
+  // "Wat ging goed, wat kan beter" zoals de pagina het toont: wat de analyse zelf schreef, en bij een
+  // oudere analyse afgeleid uit de kernpunten, het oordeel en de kop van elke stap.
+  const terugblik = terugblikVan(r);
+  if (terugblik.goed.length > 0 || terugblik.beter.length > 0) {
+    uit.push({ soort: "kop3", tekst: "Wat ging goed, wat kan beter" });
+    uit.push({ soort: "meta", tekst: "Wat ging goed" }, ...(terugblik.goed.length > 0 ? lijst(terugblik.goed) : ([{ soort: "alinea", tekst: "Niets bijzonders om te melden." }] as Onderdeel[])));
+    uit.push({ soort: "meta", tekst: "Wat kan beter" }, ...(terugblik.beter.length > 0 ? lijst(terugblik.beter) : ([{ soort: "alinea", tekst: "Geen verbeterpunten gevonden." }] as Onderdeel[])));
+  }
   if (r.gebeurtenissen?.length) {
     uit.push({
       soort: "tabel",
@@ -392,7 +686,7 @@ function samenvattingOnderdelen(analyse: MaAnalyse): Onderdeel[] {
       kolommen: ["Datum", "Soort", "Wat", "Toelichting"],
       rijen: [...r.gebeurtenissen]
         .sort((a, b) => a.datum.localeCompare(b.datum))
-        .map((g) => [datum(g.datum), g.soort ? GEBEURTENIS_SOORT_NAAM[g.soort] ?? g.soort : "", g.label, tekst(g.toelichting)]),
+        .map((g) => [datum(g.datum), g.soort ? (GEBEURTENIS_SOORT_NAAM[g.soort] ?? g.soort) : "", g.label, tekst(g.toelichting)]),
     });
   }
   if (r.inzichten?.length) {
@@ -403,26 +697,37 @@ function samenvattingOnderdelen(analyse: MaAnalyse): Onderdeel[] {
       rijen: r.inzichten.map((i) => [i.soort, i.titel, i.toelichting]),
     });
   }
-  if (r.aanbevelingen?.length) {
-    uit.push({
-      soort: "tabel",
-      titel: "Verbeteren en aanpassen (voor de campagne als geheel)",
-      kolommen: ["Prioriteit", "Actie", "Toelichting"],
-      rijen: r.aanbevelingen.map((a) => [a.prioriteit, a.titel, a.toelichting]),
-    });
-  }
+  uit.push(
+    ...actieOnderdelen(
+      r.aanbevelingen,
+      "De acties voor de campagne als geheel. Nu direct is wat de analyse met hoge prioriteit aanraadt, Volgende keer de rest; ze staan ook op de takenlijst onderaan.",
+    ),
+  );
   if (r.ideeen?.length) {
-    uit.push({
-      soort: "tabel",
-      titel: "Meer mogelijk (ideeën buiten de huidige campagne)",
-      kolommen: ["Idee", "Middel", "Inspanning", "Verwacht effect", "Toelichting"],
-      rijen: r.ideeen.map((i) => [i.titel, tekst(i.middel), tekst(i.inspanning), tekst(i.effect), i.toelichting]),
-    });
+    uit.push(
+      { soort: "kop3", tekst: "Meer mogelijk" },
+      { soort: "meta", tekst: "Wat de analyse aanraadt buiten wat de campagne nu doet: andere middelen en kanalen om het doel te halen." },
+      {
+        soort: "tabel",
+        kolommen: ["Idee", "Middel", "Inspanning", "Verwacht effect", "Toelichting"],
+        rijen: r.ideeen.map((i) => [i.titel, tekst(i.middel), i.inspanning ? INSPANNING_NAAM[i.inspanning] : "", tekst(i.effect), i.toelichting]),
+      },
+    );
+  }
+  if (opties.takenFout) {
+    uit.push({ soort: "kop3", tekst: "Takenlijst" }, { soort: "alinea", tekst: `De takenlijst kon niet worden geladen: ${opties.takenFout}` });
+  } else if (opties.taken) {
+    uit.push(...takenOnderdelen(opties.taken, opties.takenVoorstel ?? false));
   }
   return uit;
 }
 
-/** Eén sectie van een stap: oordeel, conclusie, cijfers, grafieken, tabellen, data en acties. */
+/**
+ * Eén sectie van een stap, in de volgorde van de pagina: oordeel en conclusie, de kerncijfers met hun
+ * uitsplitsingen, het verloop (grafieken), de tabellen en de hele dataset, de adviezen, wat we zien of
+ * wat goed ging en wat beter kan, en "Verbeteren en aanpassen". De uitleg "Hoe is dit gemeten?"
+ * (`sectie.tekst`) staat op de pagina onderaan de stap en komt daar ook in de PDF.
+ */
 function sectieOnderdelen(sectie: Sectie, meerdere: boolean, tabOordeel: string | null): Onderdeel[] {
   const uit: Onderdeel[] = [];
   if (meerdere) uit.push({ soort: "kop3", tekst: sectie.titel || "Onderdeel" });
@@ -431,22 +736,33 @@ function sectieOnderdelen(sectie: Sectie, meerdere: boolean, tabOordeel: string 
   const kop = [eigenOordeel ? `Oordeel: ${TAB_OORDEEL_NAAM[eigenOordeel] ?? eigenOordeel}` : null, sectie.ondertitel].filter(Boolean).join(" · ");
   if (kop) uit.push({ soort: "meta", tekst: kop });
   if (sectie.kop) uit.push({ soort: "alinea", tekst: sectie.kop });
-  if (sectie.tekst) uit.push({ soort: "alinea", tekst: sectie.tekst });
   uit.push(...kerncijferOnderdelen(sectie.kerncijfers ?? [], "Kerncijfers"));
-  if (sectie.bevindingen?.length) uit.push({ soort: "kop3", tekst: "Wat we zien" }, ...lijst(sectie.bevindingen));
-  if (sectie.goed?.length) uit.push({ soort: "kop3", tekst: "Wat ging goed" }, ...lijst(sectie.goed));
-  if (sectie.beter?.length) uit.push({ soort: "kop3", tekst: "Wat kan beter" }, ...lijst(sectie.beter));
   for (const g of sectie.grafieken ?? []) uit.push(grafiekOnderdeel(g));
   for (const t of sectie.tabellen ?? []) uit.push(tabelOnderdeel(t));
   (sectie.data ?? []).forEach((d, i) => uit.push(datasetOnderdeel(d, d.titel ?? `Data${(sectie.data ?? []).length > 1 ? ` ${i + 1}` : ""}`)));
-  for (const a of sectie.adviezen ?? []) uit.push(...adviesOnderdelen(a));
-  if (sectie.acties?.length) {
-    uit.push({
-      soort: "tabel",
-      titel: "Verbeteren en aanpassen",
-      kolommen: ["Prioriteit", "Actie", "Toelichting"],
-      rijen: sectie.acties.map((a) => [a.prioriteit, a.titel, a.toelichting]),
-    });
+  uit.push(...adviesBlokken(sectie.adviezen ?? []));
+  // Heeft de analyse goed en beter geschreven, dan heet het blok op de pagina "Wat ging goed, wat kan
+  // beter"; anders staat er "Wat we zien" met de bevindingen.
+  if (sectie.goed?.length || sectie.beter?.length) {
+    uit.push({ soort: "kop3", tekst: "Wat ging goed, wat kan beter" });
+    uit.push({ soort: "meta", tekst: "Wat ging goed" }, ...(sectie.goed?.length ? lijst(sectie.goed) : ([{ soort: "alinea", tekst: "Niets bijzonders om te melden." }] as Onderdeel[])));
+    uit.push({ soort: "meta", tekst: "Wat kan beter" }, ...(sectie.beter?.length ? lijst(sectie.beter) : ([{ soort: "alinea", tekst: "Geen verbeterpunten gevonden." }] as Onderdeel[])));
+    if (sectie.bevindingen?.length) uit.push({ soort: "kop3", tekst: "Wat we zien" }, ...lijst(sectie.bevindingen));
+  } else if (sectie.bevindingen?.length) {
+    uit.push({ soort: "kop3", tekst: "Wat we zien" }, ...lijst(sectie.bevindingen));
+  }
+  uit.push(...actieOnderdelen(sectie.acties, "Nu direct is wat de analyse met hoge prioriteit aanraadt voor deze stap, Volgende keer de rest."));
+  return uit;
+}
+
+/** "Hoe is dit gemeten?": de uitleg die op de pagina onderaan de stap staat, per sectie met tekst. */
+function gemetenOnderdelen(secties: readonly Sectie[]): Onderdeel[] {
+  const metUitleg = secties.filter((s) => s.tekst?.trim());
+  if (metUitleg.length === 0) return [];
+  const uit: Onderdeel[] = [{ soort: "kop2", tekst: "Hoe is dit gemeten?" }];
+  for (const s of metUitleg) {
+    if (secties.length > 1) uit.push({ soort: "meta", tekst: s.titel || "Onderdeel" });
+    uit.push({ soort: "alinea", tekst: s.tekst ?? "" });
   }
   return uit;
 }
@@ -525,7 +841,7 @@ export function pdfTitel(analyse: MaAnalyse): { titel: string; voettekst: string
 }
 
 /** Het hele document: alles wat de resultatenpagina en de Dataverantwoording tonen. */
-export function pdfOnderdelen(analyse: MaAnalyse): Onderdeel[] {
+export function pdfOnderdelen(analyse: MaAnalyse, opties: PdfOpties = {}): Onderdeel[] {
   const r = analyse.resultaat;
   const rapportage = analyse.briefing.formulier === "rapportage";
   const bedrijven = analyse.briefing.bedrijven ?? (analyse.briefing.bedrijf ? [analyse.briefing.bedrijf] : []);
@@ -559,7 +875,9 @@ export function pdfOnderdelen(analyse: MaAnalyse): Onderdeel[] {
       tekst:
         "Dit is de volledige uitvoer van één versie van een marketing analyse uit het campagnedashboard van de groep Van den Udenhout. " +
         "Alles wat in het dashboard op de resultatenpagina staat, staat hier als tekst en als tabel: eerst de dataverantwoording, " +
-        "dan de briefing, dan de samenvatting en daarna elke stap van de funnel met zijn cijfers, tabellen, datasets, grafiekreeksen en acties.",
+        "dan de briefing, dan de samenvatting (het conclusieblok, de scorekaartjes, het verloop per week met de gebeurtenissen, " +
+        "wat goed ging en wat beter kan, de acties, Meer mogelijk en de takenlijst) en daarna elke stap van de funnel met zijn " +
+        "cijfers, grafiekreeksen, tabellen, datasets, adviezen, acties en de uitleg “Hoe is dit gemeten?”.",
     },
     {
       soort: "alinea",
@@ -586,7 +904,7 @@ export function pdfOnderdelen(analyse: MaAnalyse): Onderdeel[] {
     return uit;
   }
 
-  uit.push(...samenvattingOnderdelen(analyse));
+  uit.push(...samenvattingOnderdelen(analyse, opties));
   const tabs = tabbladenVoor(r, { rapportage, bedrijven });
   tabs.forEach((tab, i) => {
     uit.push({ soort: "kop1", tekst: `3.${i + 1} ${tab.naam}` });
@@ -597,6 +915,7 @@ export function pdfOnderdelen(analyse: MaAnalyse): Onderdeel[] {
       return;
     }
     for (const sectie of tab.secties) uit.push(...sectieOnderdelen(sectie, tab.secties.length > 1 || sectie.titel !== tab.naam, tab.oordeel ?? null));
+    uit.push(...gemetenOnderdelen(tab.secties));
   });
   return uit;
 }
