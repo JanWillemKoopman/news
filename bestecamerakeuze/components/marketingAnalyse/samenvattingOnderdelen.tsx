@@ -54,7 +54,8 @@ export function ConclusieBlok({ meta, titel, samenvatting }: { meta: string; tit
           ))}
         </dl>
       ) : samenvatting.regels.length > 0 && (
-        <ul className="mt-3 flex max-w-[80ch] list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-on-primary/90">
+        // Over de volle breedte, net als de vaste regels van een Campagne analyse (8 december 2026, op verzoek).
+        <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-on-primary/90">
           {samenvatting.regels.map((regel, i) => (
             <li key={i}>{regel}</li>
           ))}
