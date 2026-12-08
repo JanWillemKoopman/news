@@ -114,7 +114,7 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
     SEAT, CUPRA, Porsche, Bentley, plus **HRM en vacatures** en **Alle**) en **stappen in de funnel** (Google Ads, Meta,
     LinkedIn, Organische social, E-mail, Campagnepagina, Conversies, Vervolg op de website, Leads in Syntec, Orders in
     Syntec, Algemeen). Daaronder de controletabel "Wie krijgt wat" per automerk.
-  - **Toewijzen** (`lib/taakverdeling/regels.ts`, getest): het onderwerp van de campagne is HRM (opzet HRM campagne, of werving,
+  - **Toewijzen** (`lib/taakverdeling/regels.ts`, getest): het onderwerp van de campagne is HRM (opzet HRM VDU, HRM PGZ of de oude HRM campagne, of werving,
     vacature, meeloopdagen in naam of omschrijving), anders de merken uit het merkveld, anders het bedrijf (Porsche Centrum en PGZ
     = Porsche, Bentley Maastricht = Bentley); "Alle merken" of geen merk = alleen regels met Alle. De stap komt uit het tabblad
     in de herkomst van de taak; bij advertenties bepaalt de tekst het kanaal (geen kanaal = alle drie); Nu direct, Volgende keer,
@@ -415,13 +415,17 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     dus ieders eerdere keuze is vervallen en iedereen begint op deze standaard.
   - **Vijf rapportblokken tussen de balk en de tabel** (1 december 2026, op verzoek; `RapportBlokken.tsx`, regels in
     `lib/campagneAnalyseRapporten.ts`, getest): Kwartaal analyse (opzet VDU kwartaalrapportage), Maand analyse (VDU
-    maandrapportage), HRM (HRM campagne), E-mail (E-mail VDU; sinds 1 december 2026 op verzoek vast op "Binnenkort beschikbaar" zonder
+    maandrapportage), HRM (sinds 8 december 2026 in twee helften, zie hieronder), E-mail (E-mail VDU; sinds 1 december 2026 op verzoek vast op "Binnenkort beschikbaar" zonder
     link, `binnenkort: true`) en SEO/GEO (elke opzet met SEO of GEO in de naam). **Geen
     cijfers in een blok**: titel, "Resultaten Q3-2026" / "Resultaten oktober 2026" / "Resultaten t/m oktober 2026" en
     "Naar analyse". De analyses bewaren geen periode, dus die volgt uit de analysedatum: de laatste volle maand of het
     laatste volle kwartaal ervoor. Zonder analyse staat er "Binnenkort beschikbaar" in de inktkleur zoals de titel, normaal gewicht
     (`text-ink`; sinds 2 december 2026 op verzoek, eerder fel oranje, dat viel te veel op) en is het blok geen link; zodra de rapportage voor het
-    eerst gemaakt is, linkt het vanzelf. Los van de filters. **Illustratie** (op verzoek "rijker en luxer"): per blok een
+    eerst gemaakt is, linkt het vanzelf. Los van de filters. **Het HRM-blok staat sinds 8 december 2026 in twee helften**
+    (op verzoek; `delen` op het blok, `GedeeldBlok` in `RapportBlokken.tsx`): links **HRM VDU**, rechts **HRM PGZ**, gescheiden
+    door een haarlijn, elk met een eigen titel, periode ("Resultaten t/m week 49": de laatste volle week vóór de analyse,
+    periode `tot-en-met-week`) en link. De tekening loopt over het hele blok met een gelijkmatige witte laag erover
+    (er staat ook rechts tekst); de rand wordt donker zodra je over een van de helften gaat. **Illustratie** (op verzoek "rijker en luxer"): per blok een
     gedetailleerde lijntekening in de inktkleur over het hele blok (wijzerplaat met kwartalen, maandkalender, organogram,
     envelop, wereldbol met vergrootglas; `Illustratie` in `RapportBlokken.tsx`), met daarover `Overloop`: van links de
     kaartkleur (wit) naar rechts doorzichtig, zodat de tekst op wit staat en de tekening rechts volledig zichtbaar is. Een
@@ -605,8 +609,12 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
   - **Mini grafiekje**: uit de grafiek met dezelfde kernwoorden in de titel ("Kosten per lead oktober" ↔ "Kosten per lead per
     maand"), eerste woord gelijk, maand gaat voor week. Een reeks "Groep"/"Totaal" wordt gebruikt als die er is, anders de som;
     een lijn per onderdeel zonder totaal (een verhouding) wordt niet opgeteld en geeft een stippellijn.
-  - **Verloop per maand**: de eerste twee standaardcijfers met een optelbare reeks in dezelfde korrel, bij voorkeur met
-    verschillende eenheden (HRM: uitgaven en leads via social media), elk met een eigen schaal (`verloopVan`).
+  - **Verloop per week of per maand** (sinds 8 december 2026, op verzoek): **standaard per week** (weeknummers op de as,
+    "wk 49"), met rechts boven de grafiek een knop **Week / Maand** (alleen als de analyse beide korrels heeft; anders de
+    korrel die er is). De eerste twee standaardcijfers met een optelbare reeks in de gekozen korrel, bij voorkeur met
+    verschillende eenheden (HRM: uitgaven en leads via social media), elk met een eigen schaal (`verloopVan(…, korrel)`,
+    `verloopKorrels`). Elk kaartje kent zijn reeks per korrel (`perKorrel`), en het mini grafiekje volgt de knop.
+    `zonderPeriode` haalt ook "week 49" en "vorige week" van een label.
   - **Uitsplitsing bij hover, op periode** (1 december 2026, op verzoek: "heel goed onderzoeken waar een mouse over kan en een
     uitsplitsing per bedrijf enz."). Waar het kan: elk kaartje op de samenvatting, elk kaartje op een stap, en elke staaf in
     "Verloop per maand" (tooltip met per maand de verdeling van beide reeksen). Rekenwerk in
@@ -2101,7 +2109,16 @@ campagne een full-funnel analyse die **Claude Code maakt** (skill
 zichtbaar. **Het plan en alle besluiten van de eigenaar staan in `campagne-analyse-tool.md`**;
 lees dat eerst voordat je hier iets verandert.
 
-- **HRM campagne** (eerst "HRM analyse", 26 november 2026, migratie 0053; sinds 27 november 2026 een
+- **HRM VDU en HRM PGZ** (8 december 2026, migratie 0074, verzoek van de eigenaar): werving is **twee weekrapporten**
+  met precies dezelfde opzet, gescheiden op bedrijf. **HRM VDU** (opzet `...0008`, rapportage `c8a50000-…-000000000008`):
+  Van den Udenhout, Instra, Caromi en VELOO (VELOO hoort sinds dit besluit bij VDU). **HRM PGZ** (opzet `...0009`,
+  rapportage `c8a50000-…-000000000009`): PGZ, Porsche Centrum Brabant, Porsche Centrum Maastricht en Bentley Maastricht.
+  Elk: 1 januari t/m de laatste volle ISO-week, vergeleken met de week ervoor, uitgesplitst per bedrijf; elke grafiek per
+  week én per maand (knop op de samenvatting). Planning Wekelijks; **elke maandag om 01:00 (Amsterdam) maakt een geplande
+  taak in Claude Code ze automatisch** (nieuwe sessie per keer, elk rapport in een eigen subagent). Prompt versie 1 per
+  opzet, semantic layer versie 26 (blok Werving: welke accounts bij welk rapport). De oude opzet HRM campagne (hieronder)
+  is niet-actief en staat op planning Uit; zijn analyses blijven te openen. Regels voor de skill: `rapportages.md`.
+- **HRM campagne** (tot 8 december 2026; eerst "HRM analyse", 26 november 2026, migratie 0053; sinds 27 november 2026 een
   maandrapport, migratie 0054, verzoek van de eigenaar): een opzet `rapportage` (vast id `...0006`) voor
   werving bij alle bedrijven, **maandelijks**: 1 januari t/m de afgelopen maand, elke vergelijking tegen
   de maand daarvoor, en elk hoofdcijfer apart voor Van den Udenhout, PGZ (Porsche, Bentley) en VELOO

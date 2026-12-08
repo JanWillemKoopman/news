@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { MetInfo, StapBronProvider } from "@/components/marketingAnalyse/CijferInfo";
 import { ConclusieBlok, GoedBeter, KAART, KaartjesKiezer, Kop, Scorekaartje, TweeReeksenGrafiek, useKaartjesKeuze } from "@/components/marketingAnalyse/samenvattingOnderdelen";
 import TakenLijst from "@/components/marketingAnalyse/TakenLijst";
@@ -11,9 +11,11 @@ import {
   rapportageKaarten,
   rapportageKaartjesSleutel,
   standaardRapportageKaarten,
+  verloopKorrels,
   verloopVan,
   xLabel,
   xLabelLang,
+  type Korrel,
   type RapportageKaart,
 } from "@/lib/marketingAnalyse/rapportageKaarten";
 import type { StapBron } from "@/lib/marketingAnalyse/cijferUitsplitsing";
@@ -24,7 +26,7 @@ import { terugblikVan } from "@/lib/marketingAnalyse/terugblik";
 import { LABEL_NAAM, type MaAnalyse, type MaOverzichtRegel, type MaResultaat } from "@/lib/marketingAnalyse/types";
 
 /**
- * De samenvatting van een rapportage (HRM campagne, E-mail VDU) in precies de opmaak van de samenvatting van een
+ * De samenvatting van een rapportage (HRM VDU, HRM PGZ, E-mail VDU) in precies de opmaak van de samenvatting van een
  * Campagne analyse (1 december 2026, op verzoek): het navy conclusieblok met de naam als titel, vijf scorekaartjes met
  * een mini maandgrafiekje (filterknop "Kaartjes"), een staafgrafiek met twee reeksen per maand, "Wat ging goed, wat kan
  * beter" en "Verbeteren en aanpassen". Een rapportage heeft geen doel, budget of campagnepagina: de kaartjes komen uit de
@@ -64,7 +66,19 @@ function dataPerStap(tabs: readonly AnalyseTab[]): StapData[] {
  * Elk kaartje leest voor de hover de data van zijn eigen stap, en daarnaast die van de andere stappen: het overzicht
  * noemt "Uitgaven oktober", maar de verdeling per bedrijf en per functiegroep staat bij Investering (1 december 2026).
  */
-function KaartMetHover({ k, tweeRegels, stappen, maand }: { k: RapportageKaart; tweeRegels: boolean; stappen: StapData[]; maand: number | null }) {
+function KaartMetHover({
+  k,
+  tweeRegels,
+  stappen,
+  maand,
+  korrel,
+}: {
+  k: RapportageKaart;
+  tweeRegels: boolean;
+  stappen: StapData[];
+  maand: number | null;
+  korrel: Korrel;
+}) {
   const bron = useMemo<StapBron>(() => {
     const eigen = stappen.find((s) => s.sleutel === k.tab.sleutel);
     const rest = stappen.filter((s) => s.sleutel !== k.tab.sleutel);
@@ -82,7 +96,7 @@ function KaartMetHover({ k, tweeRegels, stappen, maand }: { k: RapportageKaart; 
           label={k.label}
           waarde={formatWaarde(k.cijfer.waarde, k.cijfer.eenheid)}
           naast={<Verschil k={k} />}
-          reeks={k.reeks?.waarden ?? []}
+          reeks={(k.perKorrel?.[korrel] ?? k.reeks)?.waarden ?? []}
           leegTip="Geen maand- of weekgrafiek van dit cijfer in deze analyse"
           tweeRegels={tweeRegels}
         />
@@ -109,7 +123,11 @@ export default function RapportageSamenvatting({
   // Loopt één label over twee regels, dan krijgen ze allemaal die ruimte: zo staan de cijfers op één lijn.
   const langeLabels = zichtbaar.some((k) => k.label.length > 26);
 
-  const verloop = useMemo(() => verloopVan(kaarten, standaard), [kaarten, standaard]);
+  // Week / Maand (8 december 2026, op verzoek): standaard per week, met weeknummers op de as.
+  const korrels = useMemo(() => verloopKorrels(kaarten, standaard), [kaarten, standaard]);
+  const [gekozen, kiesKorrel] = useState<Korrel>("week");
+  const korrel: Korrel = korrels.includes(gekozen) ? gekozen : (korrels[0] ?? "week");
+  const verloop = useMemo(() => verloopVan(kaarten, standaard, korrel), [kaarten, standaard, korrel]);
   const stappen = useMemo(() => dataPerStap(tabs), [tabs]);
   // De laatste maand van de analyse: de periode van een cijfer of kolom zonder maand in de naam.
   const maand = analyse.periodeTot ? Number(analyse.periodeTot.slice(5, 7)) - 1 : null;
@@ -150,7 +168,7 @@ export default function RapportageSamenvatting({
         <section aria-label="Scorekaartjes" className="flex items-stretch gap-3">
           <div className="grid min-w-0 flex-1 grid-cols-5 gap-3">
             {zichtbaar.map((k) => (
-              <KaartMetHover key={k.id} k={k} tweeRegels={langeLabels} stappen={stappen} maand={maand} />
+              <KaartMetHover key={k.id} k={k} tweeRegels={langeLabels} stappen={stappen} maand={maand} korrel={korrel} />
             ))}
           </div>
           <KaartjesKiezer
@@ -163,8 +181,9 @@ export default function RapportageSamenvatting({
         </section>
       )}
 
-      {/* 3. Verloop per maand: twee reeksen, elk met een eigen schaal. */}
+      {/* 3. Verloop per week of per maand (schakelaar, standaard week): twee reeksen, elk met een eigen schaal. */}
       <section>
+        <div className="flex items-end justify-between gap-6">
         <Kop
           titel={`Verloop per ${per}`}
           uitleg={
@@ -173,6 +192,24 @@ export default function RapportageSamenvatting({
               : undefined
           }
         />
+        {korrels.length > 1 && (
+          <div className="flex shrink-0 rounded-control border border-line p-0.5" role="group" aria-label="Verloop per week of per maand">
+            {korrels.map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => kiesKorrel(k)}
+                aria-pressed={korrel === k}
+                className={`rounded-control px-2.5 py-1 text-sm transition-colors duration-[var(--duur-snel)] ease-merk ${
+                  korrel === k ? "bg-primary text-on-primary vdu:bg-ink vdu:text-card" : "text-ink-muted hover:bg-surface vdu:hover:text-ink"
+                }`}
+              >
+                {k === "week" ? "Week" : "Maand"}
+              </button>
+            ))}
+          </div>
+        )}
+        </div>
         <div className={`${KAART} mt-4 px-6 pb-4 pt-6`}>
           {!verloop ? (
             <p className="py-10 text-center text-sm text-ink-muted">Deze analyse heeft geen maand- of weekcijfers voor een verloop.</p>

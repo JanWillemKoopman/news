@@ -6,6 +6,7 @@ import {
   rapportageKaarten,
   reeksUitGrafiek,
   standaardRapportageKaarten,
+  verloopKorrels,
   verloopVan,
   zonderPeriode,
 } from "@/lib/marketingAnalyse/rapportageKaarten";
@@ -91,12 +92,59 @@ test("leesRapportageKeuze: alleen cijfers van deze versie, anders de standaard",
 });
 
 test("verloopVan: uitgaven en leads per maand, elk met zijn eigen schaal", () => {
-  const v = verloopVan(kaarten, standaardRapportageKaarten(kaarten, tabs))!;
+  const v = verloopVan(kaarten, standaardRapportageKaarten(kaarten, tabs), "maand")!;
   assert.equal(v.korrel, "maand");
   assert.equal(v.a.naam, "Uitgaven");
   assert.equal(v.a.eenheid, "euro");
   assert.equal(v.b?.naam, "Leads via social media");
   assert.deepEqual(v.punten.at(-1), { x: "2026-10", a: 8370, b: 433 });
+});
+
+// Het weekrapport (8 december 2026): de kerncijfers gaan over een week, en er zijn week- én maandgrafieken.
+const W = ["2026-11-23", "2026-11-30"];
+const weekSecties = [
+  {
+    stap: 1,
+    titel: "Weekoverzicht",
+    kerncijfers: [
+      { label: "Uitgaven week 49", waarde: 2100, eenheid: "euro" },
+      { label: "Leads via social media week 49", waarde: 101, eenheid: "aantal" },
+    ],
+    grafieken: [
+      g("Uitgaven per week", "staaf", [{ naam: "Meta Ads", waarden: [1800, 2000] }, { naam: "Google Ads", waarden: [90, 100] }], W, "euro"),
+      g("Leads via social media per week", "staaf", [{ naam: "Van den Udenhout", waarden: [70, 80] }, { naam: "VELOO", waarden: [20, 21] }], W),
+      g("Uitgaven per maand", "staaf", [{ naam: "Meta Ads", waarden: [7000, 7500, 8000] }], M, "euro"),
+      g("Leads via social media per maand", "staaf", [{ naam: "Van den Udenhout", waarden: [300, 320, 400] }], M),
+    ],
+  },
+] as Sectie[];
+const weekTabs = tabbladenVoor({ formaat: 3, secties: weekSecties }, { rapportage: true, bedrijven: [] });
+const weekKaarten = rapportageKaarten(weekTabs);
+
+test("verloopVan: standaard per week, met een schakelaar naar maand", () => {
+  const standaard = standaardRapportageKaarten(weekKaarten, weekTabs);
+  assert.deepEqual(verloopKorrels(weekKaarten, standaard), ["week", "maand"]);
+  const week = verloopVan(weekKaarten, standaard)!;
+  assert.equal(week.korrel, "week");
+  assert.equal(week.a.naam, "Uitgaven");
+  assert.equal(week.b?.naam, "Leads via social media");
+  assert.deepEqual(week.punten.at(-1), { x: "2026-11-30", a: 2100, b: 101 });
+  const maand = verloopVan(weekKaarten, standaard, "maand")!;
+  assert.deepEqual(maand.punten.at(-1), { x: "2026-10", a: 8000, b: 400 });
+});
+
+test("verloopVan: zonder weekreeks valt de standaard terug op maand", () => {
+  const maandTabs = tabbladenVoor({ formaat: 3, secties: [{ ...weekSecties[0], grafieken: weekSecties[0].grafieken!.slice(2) }] as Sectie[] }, { rapportage: true, bedrijven: [] });
+  const k = rapportageKaarten(maandTabs);
+  const standaard = standaardRapportageKaarten(k, maandTabs);
+  assert.deepEqual(verloopKorrels(k, standaard), ["maand"]);
+  assert.equal(verloopVan(k, standaard)?.korrel, "maand");
+});
+
+test("zonderPeriode haalt een week aan het eind weg", () => {
+  assert.equal(zonderPeriode("Uitgaven week 49"), "Uitgaven");
+  assert.equal(zonderPeriode("Leads via social media vorige week"), "Leads via social media");
+  assert.equal(zonderPeriode("Sollicitaties wk 49"), "Sollicitaties");
 });
 
 test("zonderPeriode haalt alleen een maand aan het eind weg", () => {

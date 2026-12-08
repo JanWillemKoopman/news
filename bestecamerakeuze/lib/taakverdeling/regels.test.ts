@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   HRM_OPZET_ID,
+  HRM_PGZ_OPZET_ID,
   breedte,
   campagneOnderwerpen,
   leesLijsten,
@@ -35,6 +36,8 @@ test("onderwerp van een campagne: merk, dan bedrijf, HRM gaat voor", () => {
   assert.deepEqual(campagneOnderwerpen(campagne(null)), []);
   assert.deepEqual(campagneOnderwerpen(campagne(null, ["Van den Udenhout"], "Meeloopdagen december")), ["hrm"]);
   assert.deepEqual(campagneOnderwerpen({ ...campagne(null), naam: "HRM campagne", opzetId: HRM_OPZET_ID }), ["hrm"]);
+  // HRM PGZ: de opzet beslist, ook al staat Porsche in de bedrijven.
+  assert.deepEqual(campagneOnderwerpen({ naam: "Rapport PGZ", merk: null, bedrijven: ["Porsche Centrum Brabant"], opzetId: HRM_PGZ_OPZET_ID }), ["hrm"]);
 });
 
 test("stap van een taak: tabblad uit de herkomst, anders trefwoorden, anders Algemeen", () => {

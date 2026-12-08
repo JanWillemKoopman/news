@@ -88,8 +88,12 @@ export function breedte(r: Pick<TaakRegel, "onderwerpen" | "stappen">): number {
 // Het onderwerp van een campagne
 // ---------------------------------------------------------------------------
 
-/** Het vaste id van de opzet HRM campagne (migratie 0053). */
+/** Het vaste id van de opzet HRM campagne (migratie 0053; sinds 8 december 2026 niet meer actief). */
 export const HRM_OPZET_ID = "7d0c0000-0000-4000-8000-000000000006";
+/** De vaste id's van de opzetten HRM VDU en HRM PGZ (migratie 0074, 8 december 2026). */
+export const HRM_VDU_OPZET_ID = "7d0c0000-0000-4000-8000-000000000008";
+export const HRM_PGZ_OPZET_ID = "7d0c0000-0000-4000-8000-000000000009";
+const HRM_OPZETTEN = new Set([HRM_OPZET_ID, HRM_VDU_OPZET_ID, HRM_PGZ_OPZET_ID]);
 
 const HRM_WOORDEN = /\b(hrm|vacatures?|werving|werven|sollicit\w*|meeloop\w*|personeel|banen|carri[eè]re|stages?|stagiair\w*|werken bij|open dag)\b/i;
 
@@ -119,12 +123,12 @@ export interface CampagneVoorVerdeling {
 }
 
 /**
- * Over welk onderwerp een campagne gaat. HRM gaat voor (de opzet HRM campagne, of werving in de naam of omschrijving);
+ * Over welk onderwerp een campagne gaat. HRM gaat voor (de opzet HRM campagne, HRM VDU of HRM PGZ, of werving in de naam of omschrijving);
  * anders de merken uit het merkveld; zonder merk het bedrijf (Porsche Centrum en PGZ = Porsche, Bentley Maastricht =
  * Bentley). "Alle merken" of geen merk geeft een lege lijst: dan past alleen een regel met "Alle".
  */
 export function campagneOnderwerpen(c: CampagneVoorVerdeling): OnderwerpSleutel[] {
-  if (c.opzetId === HRM_OPZET_ID || HRM_WOORDEN.test(c.naam) || HRM_WOORDEN.test(c.omschrijving ?? "")) return [HRM];
+  if ((c.opzetId && HRM_OPZETTEN.has(c.opzetId)) || HRM_WOORDEN.test(c.naam) || HRM_WOORDEN.test(c.omschrijving ?? "")) return [HRM];
   const uit = new Set<OnderwerpSleutel>();
   for (const s of merkSleutels(c.merk)) {
     const o = MERK_ALIAS[s];

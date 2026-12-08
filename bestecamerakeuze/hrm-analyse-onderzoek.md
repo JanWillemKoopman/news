@@ -1,5 +1,9 @@
 # HRM analyse (werving) — onderzoek naar de data in Windsor
 
+> **Sinds 8 december 2026** (besluit van de eigenaar, migratie 0074) is werving twee weekrapporten: **HRM VDU**
+> (Van den Udenhout, Instra, Caromi, VELOO) en **HRM PGZ** (PGZ, Porsche Centrum Brabant, Porsche Centrum
+> Maastricht, Bentley Maastricht), elke maandag om 01:00 automatisch. Het onderzoek hieronder geldt nog voor de data.
+
 Onderzoek van 25 november 2026, als basis voor de analyse opzet **HRM analyse** in Campagnes →
 Marketing analyse (migratie 0053). Alle bedrijven van de groep. Bronnen: Windsor live (Meta Ads,
 Google Ads, LinkedIn Ads, GA4, Facebook en LinkedIn organisch). Bedragen en aantallen staan bewust

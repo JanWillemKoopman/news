@@ -2,7 +2,7 @@
 
 import { IconArrowRight } from "@/components/icons";
 import { navigeerIntern } from "@/lib/interneNavigatie";
-import { rapportBlokken, type RapportIcoon } from "@/lib/campagneAnalyseRapporten";
+import { rapportBlokken, type RapportBlokStand, type RapportIcoon } from "@/lib/campagneAnalyseRapporten";
 import type { MaOpzet, MaOverzichtRegel } from "@/lib/marketingAnalyse/types";
 
 /**
@@ -23,6 +23,7 @@ export default function RapportBlokken({
   return (
     <div className="grid grid-cols-5 gap-4">
       {blokken.map((b) => {
+        if (b.delenStand.length > 0) return <GedeeldBlok key={b.sleutel} b={b} />;
         const inhoud = (
           <>
             <Illustratie soort={b.icoon} />
@@ -64,6 +65,62 @@ export default function RapportBlokken({
             }}
             className={`${vorm} transition-colors duration-[var(--duur-snel)] ease-merk hover:border-ink`}
           >
+            {inhoud}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Klik zonder herladen, net als de rijen in de tabel (lib/interneNavigatie.ts); met Cmd/Ctrl gewoon een nieuw tabblad. */
+function klikIntern(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  e.preventDefault();
+  navigeerIntern(href);
+}
+
+/**
+ * Een blok in twee helften (8 december 2026, op verzoek): HRM met links HRM VDU en rechts HRM PGZ, elk met een eigen
+ * titel, periode en link, gescheiden door een haarlijn. De tekening loopt over het hele blok; omdat er ook rechts
+ * tekst staat, ligt er een gelijkmatige laag in de kaartkleur over in plaats van het verloop van links naar rechts.
+ */
+function GedeeldBlok({ b }: { b: RapportBlokStand }) {
+  return (
+    <div className="group relative flex min-h-[156px] overflow-hidden rounded-card border border-line bg-card shadow-subtle transition-colors duration-[var(--duur-snel)] ease-merk has-[a:hover]:border-ink">
+      <Illustratie soort={b.icoon} />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 [background:color-mix(in_srgb,var(--color-card)_80%,transparent)]"
+      />
+      {b.delenStand.map((d, i) => {
+        const inhoud = (
+          <>
+            <span className="relative text-base font-semibold leading-snug text-ink">{d.titel}</span>
+            {d.href ? (
+              <>
+                <span className="relative mt-1 text-sm text-ink-muted">{d.label}</span>
+                <span className="relative mt-auto inline-flex items-center gap-1.5 pt-4 text-meta font-medium text-ink-faint transition-colors duration-[var(--duur-snel)] ease-merk group-hover/deel:text-ink">
+                  Naar analyse
+                  <IconArrowRight className="h-3.5 w-3.5 transition-transform duration-[var(--duur-snel)] ease-merk group-hover/deel:translate-x-0.5" />
+                </span>
+              </>
+            ) : (
+              <span className="relative mt-1 text-sm text-ink">Binnenkort beschikbaar</span>
+            )}
+          </>
+        );
+        const vorm = `group/deel relative flex min-w-0 flex-1 flex-col px-5 py-4 ${i > 0 ? "border-l border-line" : ""}`;
+        if (!d.href) {
+          return (
+            <div key={d.sleutel} className={vorm}>
+              {inhoud}
+            </div>
+          );
+        }
+        const href = d.href;
+        return (
+          <a key={d.sleutel} href={href} onClick={(e) => klikIntern(e, href)} className={vorm} aria-label={`${d.titel}: ${d.label ?? ""}`}>
             {inhoud}
           </a>
         );

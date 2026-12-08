@@ -1,55 +1,63 @@
 # Marketing analyse — rapportages met een eigen formaat
 
 Dit bestand hoort bij `SKILL.md` in deze map. Lees het alleen als je een van deze opzetten maakt:
-HRM campagne, E-mail VDU of Maandrapport Jana. Alles uit `SKILL.md` blijft gelden, behalve waar een
+HRM VDU, HRM PGZ, E-mail VDU of Maandrapport Jana. Alles uit `SKILL.md` blijft gelden, behalve waar een
 paragraaf hieronder iets anders zegt.
 
-## HRM campagne (maandrapport werving)
-Opzet **HRM campagne** (vast id `7d0c0000-0000-4000-8000-000000000006`, formulier `rapportage`,
-planning standaard Maandelijks; migraties 0053, 0054 en 0055, besluiten van de eigenaar van 25, 26 en
-27 november 2026 in `bestecamerakeuze/hrm-analyse-onderzoek.md`; tot 27 november heette hij "HRM
-analyse" en liep hij wekelijks). Eén maandrapport voor de hele groep, met elk hoofdcijfer apart voor
-de clusters **Van den Udenhout** (VDU, Instra, Caromi), **PGZ** (Porsche Groep Zuid, Porsche Centrum
-Maastricht, PGZ, Bentley Maastricht) en **VELOO** (apart, besluit van de eigenaar van 27 november 2026;
-prompt versie 3, migratie 0055). De prompt van de opzet zegt wat er per sectie in hoort;
-het blok **Werving** van de semantic layer zegt hoe je werving herkent, welk account bij welk bedrijf
-hoort en welke events sollicitaties zijn. Wat hier staat geldt alleen voor deze opzet en gaat vóór de
-algemene rapportageregels in stap 3.
+## HRM VDU en HRM PGZ (weekrapporten werving)
+Sinds 8 december 2026 (besluit van de eigenaar, migratie 0074) is werving **twee aparte weekrapporten** met
+precies dezelfde opzet, gescheiden op bedrijf:
+- **HRM VDU** (opzet `7d0c0000-0000-4000-8000-000000000008`, rapportage `c8a50000-0000-4000-8000-000000000008`):
+  Van den Udenhout, Instra, Caromi en **VELOO** (VELOO hoort sinds dit besluit bij VDU).
+- **HRM PGZ** (opzet `7d0c0000-0000-4000-8000-000000000009`, rapportage `c8a50000-0000-4000-8000-000000000009`):
+  PGZ (Porsche Groep Zuid), Porsche Centrum Brabant, Porsche Centrum Maastricht en Bentley Maastricht.
+Een rapport toont **nooit** cijfers van het andere bedrijf, ook niet als vergelijking of totaal "groep". De oude
+opzet **HRM campagne** (`...0006`, één maandrapport voor de hele groep; migraties 0053–0055) is niet meer actief en
+staat op planning Uit; maak hem niet meer. De prompt van de opzet zegt wat er per sectie in hoort; het blok
+**Werving** van de semantic layer (versie 26) zegt hoe je werving herkent, welk account bij welk bedrijf en welk
+rapport hoort en welke events sollicitaties zijn. Wat hier staat gaat vóór de algemene rapportageregels in stap 3.
+- **Automatisch**: elke maandag om 01:00 (Europe/Amsterdam) start een geplande taak in Claude Code een nieuwe sessie die
+  beide rapporten maakt, elk in een eigen subagent. Dat is los van de analyseronde; draait de eigenaar later in de week
+  de ronde, dan zijn ze niet meer aan de beurt (er is al een versie in die week).
 - **Bronnen**: alleen Windsor live. Geen Syntec-leads, geen Syntec-orders, geen `lead_kanaalkosten`.
-- **Periode**: 1 januari t/m de laatste dag van de **focusmaand** (de laatste volle maand vóór de
-  dag van de analyse; bij een geplande ronde de maand uit de planning). De **vergelijkingsmaand** is
-  de maand daarvoor. Maandgrafieken per kalendermaand (x-as JJJJ-MM), weekgrafieken per ISO-week met
-  de maandag als datum; dagen na de focusmaand tellen nergens mee.
-- **Vergelijking**: elk kerncijfer van de focusmaand krijgt `vergelijking` met de vergelijkingsmaand
-  (`label` = naam van die maand, `hogerIsBeter`: true bij leads, sollicitaties en sessies, false bij
-  kosten per lead, weglaten bij uitgaven). Het dashboard rekent het verschil in procenten zelf uit
-  (`vergelijkingVerschil` in `rekenen.ts`); in tabellen staat het als tekstkolom "Verschil".
-- **Ophalen** (velden eerst met `get_fields` controleren):
-  - Meta Ads (`facebook`), alle accounts, filter op de campagnenaam zoals het blok Werving zegt
-    (bevat "acature", "erving" of "eeloopdag", of "LL14"):
-    `account_name`, `campaign`, `objective`, `spend`, `impressions`, `reach`, `link_clicks`,
-    `actions_lead`, `actions_onsite_conversion_lead_grouped`, `actions_offsite_conversion_fb_pixel_lead`
-    over de hele periode, en `date`, `account_name`, `campaign`, `spend`, `actions_lead` per dag in
-    stukken van een half jaar (per week opvragen met `week_iso` of `year_week_iso` liep vast); tel daar
-    zelf maanden, ISO-weken en clusters uit op.
-  - Google Ads, filter `campaign` bevat "acature": `account_name`, `campaign`, `date`, `spend`,
-    `clicks`. LinkedIn Ads: alle campagnes, controleer of er werving bij zit.
-  - GA4, properties 255949462 en 405407306: `generate_lead_vacature` per `date` (tel zelf maanden en
-    weken) en per `session_source_medium` en `campaign` voor de focusmaand, de vergelijkingsmaand en
-    de hele periode; sessies op vacaturepagina's per property met `page_path`, per maand. Niet property 469094476.
-  - Facebook en LinkedIn organisch: posts met vacature, solliciteren, collega of werken bij in de
-    tekst; LinkedIn `careers_page_views` per account.
+- **Periode** (de planning is Wekelijks, dus de periode komt uit de prompt, niet uit `periode_tekst`): 1 januari t/m de
+  zondag van de **focusweek**, de laatste volle ISO-week (maandag t/m zondag) vóór de dag van de analyse. De
+  **vergelijkingsweek** is de week daarvoor. Weekgrafieken per ISO-week met de maandag als datum (JJJJ-MM-DD),
+  maandgrafieken per kalendermaand (JJJJ-MM; de laatste maand loopt tot de zondag van de focusweek); dagen na de
+  focusweek tellen nergens mee. Noem een week in tekst bij zijn nummer ("week 49").
+- **Week en maand**: op de samenvatting kiest de lezer met een knop tussen het verloop per week (standaard) en per
+  maand. Lever daarom elke grafiek die bij een kerncijfer hoort **per week én per maand**, met dezelfde titel op "per
+  week"/"per maand" na, en noem de kerncijfers "<wat> week <nummer>" ("Uitgaven week 49") of "<wat> sinds 1 januari".
+- **Vergelijking**: elk kerncijfer van de focusweek krijgt `vergelijking` met de vergelijkingsweek (`label` =
+  "week 48", `hogerIsBeter`: true bij leads, sollicitaties en sessies, false bij kosten per lead, weglaten bij
+  uitgaven). Het dashboard rekent het verschil in procenten zelf uit; in tabellen staat het als tekstkolom "Verschil".
+- **Ophalen** (velden eerst met `get_fields` controleren), alleen de accounts van de eigen bedrijven (blok Werving):
+  - Meta Ads (`facebook`), filter op de campagnenaam zoals het blok Werving zegt (bevat "acature", "erving" of
+    "eeloopdag", of "LL14"): `account_name`, `campaign`, `objective`, `spend`, `impressions`, `reach`,
+    `link_clicks`, `actions_lead`, `actions_onsite_conversion_lead_grouped`, `actions_offsite_conversion_fb_pixel_lead`
+    over de hele periode, en `date`, `account_name`, `campaign`, `spend`, `actions_lead` per dag in stukken van een
+    half jaar (per week opvragen met `week_iso` of `year_week_iso` liep vast); tel daar zelf weken, maanden en
+    bedrijven uit op.
+  - Google Ads, filter `campaign` bevat "acature": `account_name`, `campaign`, `date`, `spend`, `clicks`. LinkedIn Ads:
+    alle campagnes, controleer of er werving bij zit.
+  - GA4: HRM VDU property 255949462 (udenhout.nl), HRM PGZ property 405407306 (pgz.nl): `generate_lead_vacature` per
+    `date` (tel zelf weken en maanden) en per `session_source_medium` en `campaign` voor de focusweek, de
+    vergelijkingsweek, de laatste vier weken en de hele periode; sessies op vacaturepagina's per property met
+    `page_path`, per dag (HRM VDU ook veloo.nl 381559171; HRM PGZ ook 306403800, 306394313 en 435349999). Niet
+    property 469094476.
+  - Facebook en LinkedIn organisch: posts met vacature, solliciteren, collega of werken bij in de tekst; LinkedIn
+    `careers_page_views` per account.
   - Instagram (`instagram`) in twee stappen, anders loopt het na 60 seconden vast (27 november 2026):
     eerst `account_name`, `media_id`, `timestamp` met het tekstfilter op `media_caption`, **zonder**
-    `media_views`, per account (udenhoutgroep apart, de andere accounts samen) en per periode van
-    hoogstens acht maanden; daarna `media_id`, `media_views` met een `in`-filter op de gevonden ids.
-- **Formaat**: rapportage, dus secties met `stap` 1 t/m 7, zonder `tab` en met `groep`, in de
-  volgorde van de prompt. Wat niet gemeten wordt is tekst ("niet gemeten", "niet opgehaald"), nooit 0. Kerncijfers
-  voor het overzicht: alleen `kosten`.
-- **Controle vóór het opslaan**: de uitgaven per maand en per week tellen op tot het totaal in de
-  kerncijfers; leads per bedrijf en per cluster tellen op tot het totaal; de focusmaand in de
-  maandgrafiek is gelijk aan het kerncijfer van de focusmaand; een Meta-lead staat nergens opgeteld bij de
-  sollicitaties op de website.
+    `media_views`, per account en per periode van hoogstens acht maanden; daarna `media_id`, `media_views` met een
+    `in`-filter op de gevonden ids.
+- **Formaat**: rapportage, dus secties met `stap` 1 t/m 7, zonder `tab` en met `groep`, in de volgorde van de prompt.
+  Wat niet gemeten wordt is tekst ("niet gemeten", "niet opgehaald"), nooit 0. Kerncijfers voor het overzicht: alleen
+  `kosten`.
+- **Controle vóór het opslaan**: de uitgaven per week en per maand tellen op tot het totaal in de kerncijfers; leads per
+  bedrijf tellen op tot het totaal; de focusweek in de weekgrafiek is gelijk aan het kerncijfer van de focusweek; er
+  staat geen account of bedrijf van het andere rapport in; een Meta-lead staat nergens opgeteld bij de sollicitaties
+  op de website.
 
 ## E-mail VDU (e-mailverkeer op udenhout.nl)
 Opzet **E-mail VDU** (id `d2f7f48d-482c-4296-a284-f3b570c65c43`, formulier `rapportage`, planning
@@ -92,7 +100,7 @@ het blok Google Analytics 4 van de semantic layer zegt hoe je e-mail en lead-eve
 ## Maandrapport Jana (formaat 4, vier tabbladen, alleen resultaten)
 Opzet **Maandrapport Jana** (vast id `7d0c0000-0000-4000-8000-000000000007`, formulier `rapportage`,
 planning Maandelijks; migratie 0057, besluiten van de eigenaar van 27 november 2026). Een eigen format,
-net als HRM campagne en E-mail VDU, met een eigen weergave in het dashboard
+net als HRM VDU/PGZ en E-mail VDU, met een eigen weergave in het dashboard
 (`components/marketingAnalyse/MaandrapportWeergave.tsx`, `lib/marketingAnalyse/maandrapport.ts`). Wat hier
 staat geldt alleen voor deze opzet en gaat vóór de algemene rapportageregels in stap 3 en 4, ook vóór de
 regel dat een samenvatting altijd geldt. De prompt van de opzet zegt wat er per bedrijf in hoort; het blok
@@ -144,7 +152,7 @@ het bereik en de uitgaven telt en wat het tijdelijke jaarbudget is.
     `media_url`, `media_thumbnail_url`, `media_type`, `timestamp`, `media_views`, `media_reach`,
     `media_like_count`, `media_comments_count`, `media_shares`, `media_saved` voor posts uit de rapportmaand;
     Facebook organisch `post_*` en `page_*`; LinkedIn organisch per account. Time-out? Splits per account en
-    haal het deel zonder `media_views` en met `media_views` apart op (zie HRM campagne, Instagram).
+    haal het deel zonder `media_views` en met `media_views` apart op (zie HRM VDU en HRM PGZ, Instagram).
   - **Toppresterende content**: alleen Instagram, de post met de hoogste engagement rate (semantic layer).
     Download het beeld in je scratchpad (`curl` via de proxy werkt voor scontent-…cdninstagram.com), snij het
     naar 4:3, schaal het naar 360 × 270 en zet het als JPEG (`data:image/jpeg;base64,…`) in `afbeelding`.

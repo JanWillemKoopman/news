@@ -13,7 +13,7 @@ import type { SemantiekInhoud } from "./types";
  * blok Syntec orders; verzoek van de eigenaar van dezelfde dag. Het overzicht van alle leads en
  * orders (views marketing_analyse_leads_soort en _orders_type) staat in Algemeen, Data leads en
  * Syntec orders, en de benchmarkgroep van campagnepagina's in GA4 (versie 5, plan §22). Het blok
- * Werving hoort bij de opzet HRM campagne (eerst HRM analyse; versie 7, 26 november 2026; hrm-analyse-onderzoek.md). Het blok
+ * Werving hoort bij de opzetten HRM VDU en HRM PGZ (sinds 8 december 2026, semantic layer versie 26; daarvoor HRM campagne, eerst HRM analyse; versie 7, 26 november 2026; hrm-analyse-onderzoek.md). Het blok
  * Google Analytics 4 is gelijk aan versie 11 (26 november 2026): tellen in Windsor, en e-mail als één
  * kanaal dat nooit per deel of per mailing wordt uitgesplitst. Versie 12 (27 november 2026, migratie
  * 0056): de leadkolom van het overzicht (GA4, Syntec internet, Syntec orders) in Algemeen; welke orders
@@ -89,7 +89,7 @@ Hoe de woorden in deze semantic layer bedoeld zijn.
 **Porsche Centrum Brabant**
 - Meta Ads: "Porsche Groep Zuid" (293327521823561)
 - Google Ads: "Porsche Centrum Brabant B.V." (846-005-3447)
-- Deze twee accounts horen **volledig** bij Porsche Centrum Brabant, ook als PGZ in een campagnenaam staat: uitgaven, bereik en campagnes zijn niet per bedrijf te splitsen; zeg dat in de verantwoording (besluit 27-11-2026). **Uitzondering**: bij werving (HRM campagne) een eigen regel Porsche Groep Zuid, zie het blok Werving.
+- Deze twee accounts horen **volledig** bij Porsche Centrum Brabant, ook als PGZ in een campagnenaam staat: uitgaven, bereik en campagnes zijn niet per bedrijf te splitsen; zeg dat in de verantwoording (besluit 27-11-2026). **Uitzondering**: bij werving (HRM PGZ) een eigen regel Porsche Groep Zuid, zie het blok Werving.
 - LinkedIn Ads: "Porsche Centrum Brabant" (515422432)
 - Facebook: "Porsche Centrum Brabant" (152454588113374) · Instagram: porschebrabant (17841400735388282) · LinkedIn organisch: 1688996
 - GA4: www.porschecentrumbrabant.nl (306403800); niet de inactieve property 442472211
@@ -535,7 +535,7 @@ Alle klantgroepen per ordertype, met het aantal orders Nieuw / Gebruikt van 1 ja
 - **Campagne analyse** (besluit van de eigenaar, 2 december 2026; daarvóór telden ze niet mee): de kosten van een campagne zijn de mediakosten plus deze extra kanaalkosten, en samen staan ze tegen het budget. Kerncijfers: \`kosten\` = totaal, \`mediakosten\` = Google Ads + Meta Ads + LinkedIn Ads, \`kanaalkosten\` = deze kosten (0 als er geen waren). Kosten per klik en per 1.000 vertoningen rekenen alleen met de mediakosten; kosten per sessie en per lead met het totaal.
 - Andere bedrijven (Porsche, PGZ, Bentley, VELOO …): geen extra kanaalkosten, want de tabel gaat over udenhout.nl. Laat \`kanaalkosten\` dan weg.
 - **Rapportage**: alleen als de prompt erom vraagt, en dan apart genoemd naast de mediakosten.`,
-    benchmarks: `**Geldt voor:** de opzet Campagne analyse en HRM campagne (alleen de werving-benchmarks); niet de maand- en kwartaalrapporten (besluit 04-12-2026).
+    benchmarks: `**Geldt voor:** de opzet Campagne analyse en de opzetten HRM VDU en HRM PGZ (alleen de werving-benchmarks); niet de maand- en kwartaalrapporten (besluit 04-12-2026).
 
 ## Waar ze staan
 - Tabel \`dataloket.marketing_analyse_benchmarks\`: één regel per bedrijf × bron × soort × subtype × metric, met \`aantal\`, \`mediaan\`, \`p25\`, \`p75\`, \`min\`, \`max\`, \`gemiddelde\`, \`groep_tekst\` en de periode. De runs staan in \`dataloket.marketing_analyse_benchmark_runs\`.
@@ -547,7 +547,7 @@ Alle klantgroepen per ordertype, met het aantal orders Nieuw / Gebruikt van 1 ja
 - Alleen Porsche Centrum Brabant en Porsche Centrum Maastricht worden ook samen berekend: \`bedrijf\` = 'Porsche Brabant en Maastricht'. Er is geen stap "alle bedrijven".
 
 ## Soort campagne
-- actie, werving, branding, always-on, after-sales, verhuur, overig (\`soortVanCampagne\` in \`lib/benchmarks/indeling.ts\`, op de campagnenaam). **Werving wint altijd** (een werkplaatsvacature is werving, de werkplaatscampagne van Porsche after sales); daarna verhuur, after sales, branding, actie, always-on. Een HRM campagne is altijd werving.
+- actie, werving, branding, always-on, after-sales, verhuur, overig (\`soortVanCampagne\` in \`lib/benchmarks/indeling.ts\`, op de campagnenaam). **Werving wint altijd** (een werkplaatsvacature is werving, de werkplaatscampagne van Porsche after sales); daarna verhuur, after sales, branding, actie, always-on. Een HRM-rapport (HRM VDU, HRM PGZ) is altijd werving.
 - Organische posts: werving, actie of overig, op de tekst van de post (minder zeker dan bij advertenties).
 - Subtype: Google Ads het campagnetype (Search, Pmax, Demand Gen, Display); posts het posttype (Reel, Carrousel, Video, Afbeelding). \`subtype\` = '' is de hele soort.
 
@@ -556,7 +556,13 @@ Alle klantgroepen per ordertype, met het aantal orders Nieuw / Gebruikt van 1 ja
 - Alleen vergelijken bij precies dezelfde teller en noemer: CTR van Meta op linkklikken is \`meta_ads.ctr_link\`, op alle klikken \`meta_ads.ctr_alle\`. Eén CTR over alle platforms samen heeft geen benchmark. Frequentie krijgt nooit een oordeel.
 - Oordeel: beter dan p75 (of lager dan p25 waar lager beter is) = goed; binnen p25–p75 = gemiddeld; anders aandachtspunt.
 - Zet bij het kerncijfer \`metric\` ("meta_ads.ctr_link"), bij het resultaat \`soort\`, en in \`bronnen\` de datum en periode van de run. Een run ouder dan 45 dagen, of geen benchmark voor een bron: meld het in de datakwaliteit.`,
-    werving: `**Geldt voor:** alleen de opzet HRM campagne.
+    werving: `**Geldt voor:** alleen de opzet HRM VDU. Ook: alleen de opzet HRM PGZ. Ook: alleen de opzet HRM campagne.
+
+## Twee weekrapporten: HRM VDU en HRM PGZ (besluit 08-12-2026)
+Sinds 8 december 2026 is werving twee aparte weekrapporten, elk met dezelfde opzet; de oude opzet HRM campagne (één maandrapport voor de hele groep) is niet meer actief.
+- **HRM VDU**: Van den Udenhout, Instra, Caromi en VELOO. Meta "Van den Udenhout" (met de Instra- en Caromi-campagnes) en Meta "Veloo"; Google Ads "Udenhout". Sollicitaties: udenhout.nl; veloo.nl meet ze niet.
+- **HRM PGZ**: Porsche Groep Zuid (Porsche Centrum Brabant en PGZ samen), Porsche Centrum Maastricht, Bentley Maastricht en PGZ. Meta "Porsche Groep Zuid", "Porsche centrum Maastricht", "Bentley Maastricht" en "PGZ"; Google Ads "Porsche Centrum Brabant B.V." en 383-831-5062 (Maastricht). Sollicitaties: pgz.nl; de Porsche-sites en Bentley meten ze niet.
+- Een rapport toont nooit cijfers van het andere bedrijf, ook niet als vergelijking of in een totaalregel "groep".
 
 ## Wat telt als wervingscampagne
 - Een campagne is werving als de naam "Vacature" of "Vacatures", "Werving" of "Meeloopdag" bevat, of begint met "LL14--" (hoofdletters tellen niet). Zo heten ze in Meta Ads ("4. Vacatures - Werkplaats - Leads") en Google Ads ("T | Vacature - Monteur", "T | Vacatures - Techniek").

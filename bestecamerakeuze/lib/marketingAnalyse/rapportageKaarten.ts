@@ -1,5 +1,5 @@
 /**
- * De scorekaartjes en de verloopgrafiek op de samenvatting van een rapportage (HRM campagne, E-mail VDU), in de
+ * De scorekaartjes en de verloopgrafiek op de samenvatting van een rapportage (HRM VDU, HRM PGZ, E-mail VDU), in de
  * opmaak van de samenvatting van een Campagne analyse (1 december 2026, op verzoek). Een rapportage heeft geen
  * doel, budget of campagnepagina; de kaartjes komen daarom uit de kerncijfers van de stappen zelf, en het mini
  * grafiekje uit een maand- of weekgrafiek van de analyse met dezelfde naam. Puur rekenwerk, zonder React.
@@ -30,6 +30,8 @@ export interface RapportageKaart {
   cijfer: Kerncijfer & { waarde: number };
   tab: AnalyseTab;
   reeks: Reeks | null;
+  /** De reeks per korrel (8 december 2026): de schakelaar Week / Maand op de samenvatting kiest er een. */
+  perKorrel: Record<Korrel, Reeks | null>;
 }
 
 const MAANDEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
@@ -48,11 +50,15 @@ export function kernwoorden(tekst: string): Set<string> {
   );
 }
 
-/** "Leads via social media oktober" → "Leads via social media"; "Uitgaven sinds 1 januari" blijft staan. */
+/**
+ * "Leads via social media oktober" → "Leads via social media"; sinds het weekrapport (8 december 2026) ook "Uitgaven
+ * week 49", "Uitgaven vorige week" en "Uitgaven wk 49" → "Uitgaven". "Uitgaven sinds 1 januari" blijft staan.
+ */
 export function zonderPeriode(label: string): string {
   if (/\bsinds\b|\bt\/m\b/i.test(label)) return label;
   const uit = label
     .replace(new RegExp(`\\s+(${MAANDEN.join("|")})(\\s+\\d{4})?$`, "i"), "")
+    .replace(/\s+(\(?(in\s+)?(de\s+)?(vorige\s+week|deze\s+week|focusweek|(week|wk)\.?\s*\d{1,2}(\s+\d{4})?)\)?)$/i, "")
     .trim();
   return uit || label;
 }
@@ -92,7 +98,7 @@ export function reeksUitGrafiek(g: Grafiek): Reeks | null {
  * weekreeks, want een rapportage loopt per maand. Het eerste woord moet gelijk zijn, zodat "Leads" niet bij
  * "Kosten per lead" terechtkomt.
  */
-export function reeksVoor(label: string, eigen: readonly Grafiek[], andere: readonly Grafiek[]): Reeks | null {
+export function reeksVoor(label: string, eigen: readonly Grafiek[], andere: readonly Grafiek[], alleen?: Korrel): Reeks | null {
   const woorden = kernwoorden(label);
   const eerste = label.toLowerCase().split(/\s+/)[0];
   if (woorden.size === 0) return null;
@@ -104,7 +110,7 @@ export function reeksVoor(label: string, eigen: readonly Grafiek[], andere: read
     const gedeeld = [...woorden].filter((w) => titel.has(w)).length;
     if (gedeeld === 0) continue;
     const reeks = reeksUitGrafiek(g);
-    if (!reeks) continue;
+    if (!reeks || (alleen && reeks.korrel !== alleen)) continue;
     const score = gedeeld / new Set([...woorden, ...titel]).size + (reeks.korrel === "maand" ? 0.5 : 0) + (inEigen ? 0.25 : 0);
     if (!beste || score > beste.score) beste = { reeks, score };
   }
@@ -134,7 +140,14 @@ export function rapportageKaarten(tabs: readonly AnalyseTab[]): RapportageKaart[
       .flatMap((s) => s.kerncijfers ?? [])
       .forEach((c, i) => {
         if (!metGetal(c)) return;
-        uit.push({ id: `${tab.sleutel}#${i}`, label: kaartLabel(c, tab, ti === 0), cijfer: c, tab, reeks: reeksVoor(c.label, eigen, andere) });
+        uit.push({
+          id: `${tab.sleutel}#${i}`,
+          label: kaartLabel(c, tab, ti === 0),
+          cijfer: c,
+          tab,
+          reeks: reeksVoor(c.label, eigen, andere),
+          perKorrel: { week: reeksVoor(c.label, eigen, andere, "week"), maand: reeksVoor(c.label, eigen, andere, "maand") },
+        });
       });
   });
   return uit;
@@ -195,31 +208,41 @@ export interface Verloop {
 
 const eenheidVan = (k: RapportageKaart): "euro" | "aantal" => (k.cijfer.eenheid === "euro" ? "euro" : "aantal");
 
+/** Welke korrels het verloop kan tonen: de schakelaar Week / Maand staat er alleen als het er twee zijn. */
+export function verloopKorrels(kaarten: readonly RapportageKaart[], standaard: readonly string[]): Korrel[] {
+  return (["week", "maand"] as const).filter((k) => verloopVan(kaarten, standaard, k) !== null);
+}
+
 /**
  * De verloopgrafiek onder de kaartjes: de eerste twee standaardcijfers met een optelbare reeks (een staafgrafiek)
  * in dezelfde korrel, met elk een eigen schaal, zoals sessies en leads bij een Campagne analyse. Bij HRM zijn
- * dat de uitgaven en de leads via social media per maand.
+ * dat de uitgaven en de leads via social media. Sinds 8 december 2026 (verzoek van de eigenaar) kies je de korrel
+ * met een schakelaar Week / Maand; standaard per week (`korrel` weglaten = eerst week, anders maand).
  */
-export function verloopVan(kaarten: readonly RapportageKaart[], standaard: readonly string[]): Verloop | null {
+export function verloopVan(kaarten: readonly RapportageKaart[], standaard: readonly string[], korrel?: Korrel): Verloop | null {
+  if (!korrel) return verloopVan(kaarten, standaard, "week") ?? verloopVan(kaarten, standaard, "maand");
+  const reeksVan = (k: RapportageKaart) => k.perKorrel?.[korrel] ?? (k.reeks?.korrel === korrel ? k.reeks : null);
   const opVolgorde = [...standaard.map((id) => kaarten.find((k) => k.id === id)), ...kaarten].filter(
-    (k): k is RapportageKaart => !!k && !!k.reeks && k.cijfer.eenheid !== "procent" && !/per\s/i.test(k.cijfer.label),
+    (k): k is RapportageKaart => !!k && !!reeksVan(k) && k.cijfer.eenheid !== "procent" && !/per\s/i.test(k.cijfer.label),
   );
-  const eerste = opVolgorde.find((k) => k.reeks!.korrel === "maand") ?? opVolgorde[0];
-  if (!eerste?.reeks) return null;
-  const tweede = opVolgorde.find(
-    (k) => k !== eerste && k.reeks!.korrel === eerste.reeks!.korrel && k.cijfer.eenheid !== eerste.cijfer.eenheid,
-  ) ?? opVolgorde.find((k) => k !== eerste && k.reeks!.korrel === eerste.reeks!.korrel && zonderPeriode(k.cijfer.label) !== zonderPeriode(eerste.cijfer.label));
-  const x = [...new Set([...eerste.reeks.x, ...(tweede?.reeks?.x ?? [])])].sort();
+  const eerste = opVolgorde[0];
+  const eersteReeks = eerste ? reeksVan(eerste) : null;
+  if (!eerste || !eersteReeks) return null;
+  const tweede =
+    opVolgorde.find((k) => k !== eerste && k.cijfer.eenheid !== eerste.cijfer.eenheid) ??
+    opVolgorde.find((k) => k !== eerste && zonderPeriode(k.cijfer.label) !== zonderPeriode(eerste.cijfer.label));
+  const tweedeReeks = tweede ? reeksVan(tweede) : null;
+  const x = [...new Set([...eersteReeks.x, ...(tweedeReeks?.x ?? [])])].sort();
   const waarde = (r: Reeks | null | undefined, d: string) => {
     if (!r) return null;
     const i = r.x.indexOf(d);
     return i < 0 ? null : (r.waarden[i] ?? null);
   };
   return {
-    korrel: eerste.reeks.korrel,
+    korrel,
     a: { naam: zonderPeriode(eerste.cijfer.label), eenheid: eenheidVan(eerste) },
     b: tweede ? { naam: zonderPeriode(tweede.cijfer.label), eenheid: eenheidVan(tweede) } : null,
-    punten: x.map((d) => ({ x: d, a: waarde(eerste.reeks, d), b: waarde(tweede?.reeks, d) })),
+    punten: x.map((d) => ({ x: d, a: waarde(eersteReeks, d), b: waarde(tweedeReeks, d) })),
   };
 }
 

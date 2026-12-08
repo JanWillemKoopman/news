@@ -167,8 +167,8 @@ group by 1, 2 order by orders desc;
 - Model kan in orders anders heten dan in leads (Audi A2 e-tron = "A2 e-tron (A1)" in de
   orders): zoek breed en noem de modelwaarden.
 
-## Rapportages met een eigen formaat (HRM campagne, E-mail VDU, Maandrapport Jana)
-De regels voor deze drie opzetten staan in `rapportages.md` in deze map. Maak je een van deze opzetten,
+## Rapportages met een eigen formaat (HRM VDU, HRM PGZ, E-mail VDU, Maandrapport Jana)
+De regels voor deze opzetten staan in `rapportages.md` in deze map. Maak je een van deze opzetten,
 lees dat bestand dan volledig na deze skill. **Bij een Campagne analyse lees je het niet**: het kost
 alleen tokens (besluit van de eigenaar, 5 december 2026, om het verbruik per analyse te verlagen).
 
@@ -458,7 +458,7 @@ Plan: `bestecamerakeuze/benchmark-cijfers-plan.md` §5–§7. De benchmarks staa
 steeds **geen historie** op (geen 12 maanden vóór de start, geen andere campagnes, posts of pagina's): lees de tabel.
 
 1. **Soort** van de campagne: actie, werving, branding, always-on, after-sales, verhuur of overig, met dezelfde regels
-   als `bestecamerakeuze/lib/benchmarks/indeling.ts` (werving wint altijd; een HRM campagne is altijd werving). Zet hem
+   als `bestecamerakeuze/lib/benchmarks/indeling.ts` (werving wint altijd; een HRM-rapport (HRM VDU, HRM PGZ) is altijd werving). Zet hem
    bovenaan het resultaat: `"soort": "actie"`.
 2. **Eén keer lezen**, na het ophalen van de campagnedata (een paar kB):
    ```sql
@@ -495,7 +495,7 @@ steeds **geen historie** op (geen 12 maanden vóór de start, geen andere campag
 5. **Datakwaliteit en bronnen**: valt de campagne zelf in de periode van de benchmark, zeg dan in `datakwaliteit` dat
    hij in de vergelijking zit. Geen benchmark voor een bron, of de laatste run ouder dan 45 dagen: meld het, met de tip
    om "benchmark cijfers ophalen" te draaien. Zet in `bronnen`: "Benchmarks: run van <datum>, periode <van–tot>".
-6. **Rapportages**: HRM campagne mag de werving-benchmarks gebruiken (CTR, kosten per klik, sollicitaties per 100
+6. **Rapportages**: HRM VDU en HRM PGZ mogen de werving-benchmarks gebruiken (CTR, kosten per klik, sollicitaties per 100
    sessies); de maand- en kwartaalrapporten blijven zonder benchmarks (besluit van de eigenaar).
 
 ## Stap 4 — Het resultaat (`MaResultaat`, `formaat: 3`)
