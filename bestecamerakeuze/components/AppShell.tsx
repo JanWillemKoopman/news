@@ -422,7 +422,7 @@ export default function AppShell({
 
   return (
     <ActieveWeergaveProvider value={actief}>
-      <div className="flex min-h-screen pagina-vlak">
+      <div className="relative flex min-h-screen pagina-vlak">
       {/* Hamburgermenu (30 november 2026, op verzoek, "veel cleaner"): de navigatie neemt
           geen vaste kolom meer in. De knop staat linksboven en opent de sidebar als lade over
           de pagina (z-50, boven de sticky tabelkoppen); een klik naast de lade, Escape of een
@@ -441,16 +441,19 @@ export default function AppShell({
       </button>
 
       {/* Rechtsboven op Campagne analyse en Campagne timeline: de schakelaar tussen die twee
-          (1 december 2026, op verzoek). Eén keer hier, zodat hij bij het wisselen blijft staan. */}
+          (1 december 2026, op verzoek). Eén keer hier, zodat hij bij het wisselen blijft staan.
+          Absoluut en niet fixed (8 december 2026, op verzoek): de knop Taken verdeling en de
+          schakelaar horen rechtsboven op de pagina te staan en scrollen dus met de pagina weg,
+          in plaats van in beeld te blijven kleven. De schil eromheen is daarvoor `relative`. */}
       {isCampagneWeergave(actief) && (
-        <div className="fixed right-16 top-4 z-30 flex items-center gap-2">
+        <div className="absolute right-16 top-4 z-30 flex items-center gap-2">
           <TaakVerdelingKnop onKlik={openTaakVerdeling} />
           <CampagneWeergaveSwitch actief={actief} onKies={navigeer} />
         </div>
       )}
       {/* De knop Taken verdeling ook op de resultatenpagina van een analyse (7 december 2026, op verzoek). */}
       {actief === "marketing-analyse" && analyseOpen && (
-        <div className="fixed right-16 top-4 z-30">
+        <div className="absolute right-16 top-4 z-30">
           <TaakVerdelingKnop onKlik={openTaakVerdeling} />
         </div>
       )}

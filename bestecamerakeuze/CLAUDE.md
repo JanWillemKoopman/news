@@ -428,7 +428,9 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     bewuste uitzondering op "geen gradients". Bij hover wordt de tekening iets donkerder, zonder beweging.
 - **Campagne analyse, schakelaar en Kolommen** (1 december 2026, op verzoek):
   - **Rechtsboven op Campagne analyse én Campagne timeline staat een schakelaar Overzicht / Timeline**
-    (`components/campagneAnalyse/CampagneWeergaveSwitch.tsx`), op dezelfde vaste plek (`right-16 top-4`). Hij staat
+    (`components/campagneAnalyse/CampagneWeergaveSwitch.tsx`), op dezelfde plek (`right-16 top-4`). **Sinds 8 december
+    2026 is dat blok `absolute` in plaats van `fixed`** (op verzoek): de knop Taken verdeling en de schakelaar horen
+    rechtsboven op de pagina en scrollen dus met de pagina weg; de schil in `AppShell` is daarvoor `relative`. Hij staat
     één keer in `AppShell` (zichtbaar als `isCampagneWeergave(actief)`), zodat het bolletje bij het wisselen
     meeschuift; wisselen gaat via `navigeer`, net als de sidebar. Campagne timeline staat daarom niet meer in
     `NAV_GROEPEN`; zolang hij open is, blijft Campagne analyse in de sidebar gemarkeerd (`actieveNavView` in
