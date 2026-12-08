@@ -113,6 +113,16 @@ export default function AnalyseWeergave({ campagne, opzet, isEigenaar, onBewerk,
     };
   }, [gekozen]);
 
+  // Welke versie er open staat, voor de knop PDF rechtsboven (8 december 2026, op verzoek): die staat in
+  // AppShell, naast Taken verdeling, en weet zelf niet welke analyse je bekijkt.
+  useEffect(() => {
+    const id = analyse?.id ?? null;
+    window.dispatchEvent(new CustomEvent("ma-analyse", { detail: id }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("ma-analyse", { detail: null }));
+    };
+  }, [analyse?.id]);
+
   // Een link naar een andere stap van dezelfde analyse (bv. Dataverantwoording vanuit Campagne analyse),
   // of terug/vooruit: de open stap volgt de URL.
   useEffect(() => luisterNaarNavigatie(() => setActieveTab(tabUitUrl())), []);

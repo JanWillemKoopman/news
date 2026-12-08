@@ -17,6 +17,7 @@ import { wisUrlStand } from "@/lib/kanalen/urlstand";
 import { useTeamData } from "@/lib/teamData";
 import { magTabbladOpenen, magTabbladZien } from "@/lib/beperkteTabbladen";
 import { interneUrl, luisterNaarNavigatie, navigeerIntern, terugOf, vervangZoek } from "@/lib/interneNavigatie";
+import PdfKnop from "@/components/marketingAnalyse/PdfKnop";
 import TaakVerdelingKnop from "@/components/taakverdeling/TaakVerdelingKnop";
 import { haalAnalyseVooraf } from "@/lib/marketingAnalyse/cache";
 import BezoekMeter from "@/components/activiteit/BezoekMeter";
@@ -311,6 +312,7 @@ export default function AppShell({
 
   // Een geopende marketinganalyse heeft zijn eigen kop (kruimelrij + titel); de pagina-header past dan niet.
   const [analyseOpen, setAnalyseOpen] = useState(false);
+  const [analyseVersieId, setAnalyseVersieId] = useState<string | null>(null);
 
   /**
    * Het open tabblad staat in de URL (`?tab=social-ads`), zodat een link naar een
@@ -415,8 +417,14 @@ export default function AppShell({
   const { title, subtitle } = TITLES[actief];
   useEffect(() => {
     const luister = (e: Event) => setAnalyseOpen(Boolean((e as CustomEvent<boolean>).detail));
+    // De open versie van de analyse, voor de knop PDF (AnalyseWeergave stuurt hem mee).
+    const versie = (e: Event) => setAnalyseVersieId((e as CustomEvent<string | null>).detail ?? null);
     window.addEventListener("ma-detail", luister);
-    return () => window.removeEventListener("ma-detail", luister);
+    window.addEventListener("ma-analyse", versie);
+    return () => {
+      window.removeEventListener("ma-detail", luister);
+      window.removeEventListener("ma-analyse", versie);
+    };
   }, []);
   const { zijbalkOpen, openZijbalk, melding, wisMelding } = useTeamData();
 
@@ -453,7 +461,9 @@ export default function AppShell({
       )}
       {/* De knop Taken verdeling ook op de resultatenpagina van een analyse (7 december 2026, op verzoek). */}
       {actief === "marketing-analyse" && analyseOpen && (
-        <div className="absolute right-16 top-4 z-30">
+        <div className="absolute right-16 top-4 z-30 flex items-center gap-2">
+          {/* De hele analyse als PDF (8 december 2026, op verzoek), alleen als er een versie open staat. */}
+          {analyseVersieId && <PdfKnop analyseId={analyseVersieId} />}
           <TaakVerdelingKnop onKlik={openTaakVerdeling} />
         </div>
       )}

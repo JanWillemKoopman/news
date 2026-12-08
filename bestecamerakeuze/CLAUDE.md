@@ -455,6 +455,47 @@ de grafiekkleuren in `lib/themes.ts`. De vertaling van dat systeem naar het dash
     uit de weekgrafieken van de stappen (kosten per week, sessies per week, de weekgrafiek van Conversies of Syntec) en
     "goed" en "beter" uit het oordeel en de kop van elke stap. CTR en CPC hebben dan geen weekgrafiekje (klikken en
     vertoningen per week staan er niet in); het kaartje toont dan een stippellijn.
+- **Knop "PDF" rechtsboven op een resultatenpagina** (8 december 2026, op verzoek): de hele analyse als één PDF, bedoeld
+  om in Claude te uploaden en er vragen over te stellen (de gebruiker heeft zelf ook de Windsor-data voor verdieping).
+  De knop staat in `AppShell` naast Taken verdeling (`PdfKnop.tsx`); welke versie open staat komt via het event
+  `ma-analyse` uit `AnalyseWeergave` (net als `ma-detail` voor de knop zelf). Hij werkt op elke resultatenpagina:
+  Campagne analyse, rapportage en het Maandrapport.
+  - **Inhoud, in deze volgorde** (`lib/marketingAnalyse/pdfInhoud.ts`, puur en getest): kop met versie, periode, prompt
+    en semantic layer plus een stukje "Over dit document" dat zegt wat het is en waar de cijfers vandaan komen;
+    **1. Dataverantwoording** (bronnen, filter per bron, alles wat is meegenomen én de touchpoints die bewust niet zijn
+    meegenomen, de verwerkte Data correctie, de kanttekeningen en de voorstellen voor de semantic layer);
+    **2. Briefing**; **3. Resultaten** met de samenvatting en daarna **elk tabblad**.
+  - **Ook alle tekst van de blokken, niet alleen de cijfers** (8 december 2026, tweede ronde op verzoek: "ik wil ook
+    ALLE tekst die wordt weergegeven in de campagne resultaten"). De samenvatting volgt de pagina van boven naar onder:
+    het **conclusieblok** (de contextregel "Tussentijdse evaluatie · looptijd · Geanalyseerd op …", de naam van de
+    campagne, de conclusie en de zes vaste regels, met de tekst die op de pagina achter "Lees toelichting" zit), de
+    stand van het doel en de kernpunten, de **scorekaartjes** (alle tien keuzes met waarde, "van € x" / "van n leads",
+    welke vijf standaard zijn, de uitleg per cijfer, en de beoordeling uit de hover van Uitgaven en Leads tegen de
+    verstreken looptijd), de hoofdcijfers met hun uitsplitsingen, de funnel, **Verloop per week** (de weekreeksen van de
+    grafiek via `weekReeksen`, dus ook bij een oudere analyse) met de genummerde lijst **Gebeurtenissen per week**
+    (`korteWeek`), **Wat ging goed, wat kan beter** (via `terugblikVan`, dus ook de terugval op het oordeel en de kop
+    van elke stap), alle gebeurtenissen, de inzichten, **Verbeteren en aanpassen** met de kolom Wanneer (Nu direct /
+    Volgende keer via `verbeterKolommen`), **Meer mogelijk** met zijn introzin en de inspanning in woorden, en de
+    **takenlijst**. Elke stap: kerncijfers (met vergelijking, benchmark en het oordeel in één woord — Goed, Gemiddeld,
+    Aandachtspunt), grafiekreeksen als tabel, de vaste tabellen, de hele dataset van de flexibele tabel, de
+    adviestabellen onder dezelfde koppen als het dashboard (`ADVIES_KOP`, `ADVIES_VOLGORDE`), Wat ging goed / wat kan
+    beter of Wat we zien, Verbeteren en aanpassen, en onderaan **Hoe is dit gemeten?** (`sectie.tekst`). Een stap zonder
+    sectie staat er met de reden. Voeg je een blok aan de resultatenpagina toe, zet de tekst er dan ook hier bij.
+  - **De takenlijst komt niet uit de analyse** maar uit `dataloket.marketing_analyse_taken` (`lib/marketingAnalyse/pdfTaken.ts`,
+    gelezen met de verbinding van de ingelogde gebruiker; de PDF schrijft nooit in de lijst), met de naam die Taken
+    verdeling erbij zet zolang Wie leeg is ("Jana Verhoeven (automatisch)"). Staat er nog niets in, dan staan de taken
+    die de analyse voorstelt er met de melding dat ze nog niet op de lijst staan; lukt het lezen niet, dan komt de rest
+    van de PDF er gewoon met de reden erbij.
+  - **Niets wordt afgekapt**: een cel die niet op de kolombreedte past, breekt af over meer regels, en een tabel die te
+    breed is wordt eerst een maat kleiner gezet (7,6 → 6,8 → 6 pt) en pas als laatste redmiddel per rij uitgeschreven
+    als "kolom: waarde". Dat is het hele punt van dit bestand: een vraag erover moet op de echte cijfers te
+    beantwoorden zijn.
+  - **De PDF-schrijver is eigen code zonder afhankelijkheid** (`lib/pdf/`: `metrics.ts`, `schrijf.ts`, `opmaak.ts`), met
+    de ingebouwde letters Helvetica, Helvetica-Bold en Courier (tabellen in Courier, zodat de kolommen ook als platte
+    tekst uitlijnen) en WinAnsi-codering. Alleen tekst, geen plaatjes: een taalmodel moet de cijfers kunnen lezen. De
+    route is `app/api/marketing-analyse/pdf?id=…` (`runtime = "nodejs"` vanwege zlib) en stuurt hem als download.
+    Verander je het formaat van een analyse (`types.ts`), vul dan `pdfInhoud.ts` in dezelfde wijziging bij; wat daar
+    niet in staat, komt niet in de PDF.
 - **Drie totaalkaarten (`Totaalkaarten.tsx`) staan sinds 30 november 2026 NIET meer op de pagina Campagne analyse (balk weggehaald op verzoek; component en definities bestaan nog)**. Oorspronkelijke opzet (30 november 2026, op verzoek): Totale uitgaven, Totaal
   aantal leads en Social impressies (onbetaald), over alle bedrijven en los van de campagnes en de filters
   (`Totaalkaarten.tsx`). Elke kaart: YTD, het verschil met dezelfde periode vorig jaar en de laatste 4 weken tegen de 4 weken
