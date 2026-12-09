@@ -6,6 +6,18 @@ import { isSupabaseGeconfigureerd } from "@/lib/config";
 import { veiligVerder } from "@/lib/toegang";
 
 /**
+ * Tijdelijke onderhoudsmelding (op verzoek, 9 december 2026): Supabase blokkeerde die ochtend
+ * elke inlog omdat de database over de limiet van het gratis plan zat. Staat alleen op de
+ * dag zelf in beeld (Nederlandse tijd) en verdwijnt daarna vanzelf; daarna mag dit blok weg.
+ */
+const ONDERHOUD_DAG = "2026-12-09";
+
+function isOnderhoudsdag(nu: Date = new Date()): boolean {
+  const vandaag = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(nu);
+  return vandaag === ONDERHOUD_DAG;
+}
+
+/**
  * Het inlogscherm: één formulier, gecentreerd op het warme paginavlak.
  *
  * Het formulier staat in een dragend paneel met een accentlijn erboven en een haarlijn
@@ -53,6 +65,19 @@ export default async function LoginPage({
         <div className="kaart-accent kaart-omlijst rounded-panel border border-line bg-card px-10 py-11 shadow-card">
           <p className="label-theme text-label text-ink-faint">Marketing dashboard</p>
           <h1 className="titel-theme mt-3 text-ink">Welkom terug</h1>
+
+          {isOnderhoudsdag() && (
+            <div
+              role="status"
+              className="mt-5 rounded-control border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink"
+            >
+              <p className="font-semibold">Tijdelijk onderhoud</p>
+              <p className="mt-1 text-ink-muted">
+                Vanochtend, 9 december, wordt er aan het dashboard gewerkt. Lukt inloggen
+                niet, probeer het later vandaag opnieuw. Je wachtwoord is niet veranderd.
+              </p>
+            </div>
+          )}
 
           {geconfigureerd ? (
             <>
