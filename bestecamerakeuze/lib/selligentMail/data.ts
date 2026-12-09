@@ -29,6 +29,11 @@ export interface MailRij {
   uniekeOpens: number;
   klikken: number;
   uniekeKlikken: number;
+  /**
+   * Afmelders: ontvangers die zich via deze mail afmeldden. Null als het bestand (nog) geen
+   * afmeldkolom heeft: dan is het onbekend, niet nul.
+   */
+  afmelders: number | null;
 }
 
 export interface MailBestand {
@@ -51,6 +56,17 @@ const KOLOMMEN = {
   klikken: "Klikken",
   uniekeKlikken: "UniekeKlikken",
 } as const;
+
+/**
+ * De afmeldkolom is later toegevoegd en is optioneel: oudere bestanden hebben hem niet. We
+ * zoeken hem op een deel van de naam ("Afmelders", "Afmeldingen", "UniekeAfmelders",
+ * "Unsubscribes"), zodat een kleine naamswijziging in de export de pagina niet breekt.
+ */
+const AFMELD_KOLOM = /afmeld|unsubscri|uitschrijv|opt-?out/i;
+
+export function afmeldKolom(kop: readonly string[]): number {
+  return kop.findIndex((k) => AFMELD_KOLOM.test(k));
+}
 
 /** `7/12/2026 0:00:00` (dag/maand/jaar) → `2026-12-07`. Null als het geen datum is. */
 export function leesDatum(waarde: string): string | null {
@@ -84,6 +100,7 @@ export function leesMailCsv(tekst: string): MailBestand {
     }
     index[sleutel as keyof typeof KOLOMMEN] = i;
   }
+  const afmeldIndex = afmeldKolom(kop);
 
   const rijen: MailRij[] = [];
   let overgeslagen = 0;
@@ -102,7 +119,11 @@ export function leesMailCsv(tekst: string): MailBestand {
       getal(v[index.klikken]),
       getal(v[index.uniekeKlikken]),
     ];
-    if (!datum || cijfers.some((c) => c === null)) {
+    // Een lege afmeldcel telt als nul; een cel die geen getal is maakt de regel kapot.
+    const afmeldWaarde = afmeldIndex >= 0 ? v[afmeldIndex].trim() : null;
+    const afmelders =
+      afmeldWaarde === null ? null : afmeldWaarde === "" ? 0 : getal(afmeldWaarde);
+    if (!datum || cijfers.some((c) => c === null) || (afmeldWaarde !== null && afmelders === null)) {
       overgeslagen++;
       continue;
     }
@@ -120,6 +141,7 @@ export function leesMailCsv(tekst: string): MailBestand {
       uniekeOpens,
       klikken,
       uniekeKlikken,
+      afmelders,
     });
   }
   return { rijen, overgeslagen };

@@ -38,7 +38,8 @@ export type StatistiekId =
   | "openRatio"
   | "ctr"
   | "ctor"
-  | "uniekeKlikken";
+  | "uniekeKlikken"
+  | "afmeldSignaal";
 
 export interface Statistiek {
   id: StatistiekId;
@@ -46,6 +47,10 @@ export interface Statistiek {
   kort: string;
   uitleg: string;
   soort: "aantal" | "ratio";
+  /** Decimalen bij een ratio (standaard 1). */
+  cijfers?: number;
+  /** Een daling is het goede nieuws (afmeldingen). */
+  lagerIsBeter?: boolean;
   waarde: (t: Totaal) => number | null;
 }
 
@@ -101,9 +106,20 @@ export const STATISTIEKEN: Statistiek[] = [
     soort: "aantal",
     waarde: (t) => t.uniekeKlikken,
   },
+  {
+    id: "afmeldSignaal",
+    label: "Afmeldsignaal",
+    kort: "Afmeldsignaal",
+    uitleg:
+      "Afmelders gedeeld door verzonden: welk deel van de ontvangers zich via deze mail afmeldde. Lager is beter; een stijging zegt dat een mail of de frequentie niet goed valt.",
+    soort: "ratio",
+    cijfers: 2,
+    lagerIsBeter: true,
+    waarde: (t) => t.afmeldSignaal,
+  },
 ];
 
 export function toonWaarde(s: Statistiek, t: Totaal): string {
   const w = s.waarde(t);
-  return s.soort === "ratio" ? procent(w) : w === null ? "–" : getal(w);
+  return s.soort === "ratio" ? procent(w, s.cijfers ?? 1) : w === null ? "–" : getal(w);
 }

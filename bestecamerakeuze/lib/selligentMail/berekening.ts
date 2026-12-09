@@ -13,6 +13,8 @@
  * - CTOR (click-to-open rate) = unieke klikken ÷ unieke opens. Zegt iets over de inhoud van
  *   de mail: van wie opende, hoeveel klikten er door.
  * - Klikken per klikker = klikken ÷ unieke klikken.
+ * - Afmeldsignaal = afmelders ÷ verzonden. Hoeveel ontvangers zich via deze mail afmeldden;
+ *   lager is beter. Onbekend (null) zolang het bestand geen afmeldkolom heeft.
  *
  * Een ratio over een selectie is altijd de som van de tellers gedeeld door de som van de
  * noemers, nooit het gemiddelde van de ratio's per mail: anders weegt een testmail met
@@ -41,6 +43,8 @@ export interface Telling {
   uniekeOpens: number;
   klikken: number;
   uniekeKlikken: number;
+  /** Null als geen enkele rij een afmeldcijfer heeft (kolom ontbreekt). */
+  afmelders: number | null;
 }
 
 export interface Ratios {
@@ -49,6 +53,7 @@ export interface Ratios {
   ctr: number | null;
   ctor: number | null;
   klikkenPerKlikker: number | null;
+  afmeldSignaal: number | null;
 }
 
 export type Totaal = Telling & Ratios;
@@ -60,6 +65,7 @@ export const LEGE_TELLING: Telling = {
   uniekeOpens: 0,
   klikken: 0,
   uniekeKlikken: 0,
+  afmelders: null,
 };
 
 function deel(teller: number, noemer: number): number | null {
@@ -73,6 +79,7 @@ export function ratiosVan(t: Telling): Ratios {
     ctr: deel(t.uniekeKlikken, t.verzonden),
     ctor: deel(t.uniekeKlikken, t.uniekeOpens),
     klikkenPerKlikker: deel(t.klikken, t.uniekeKlikken),
+    afmeldSignaal: t.afmelders === null ? null : deel(t.afmelders, t.verzonden),
   };
 }
 
@@ -85,6 +92,7 @@ export function telOp(rijen: readonly Telling[]): Totaal {
     t.uniekeOpens += r.uniekeOpens;
     t.klikken += r.klikken;
     t.uniekeKlikken += r.uniekeKlikken;
+    if (r.afmelders !== null) t.afmelders = (t.afmelders ?? 0) + r.afmelders;
   }
   return { ...t, ...ratiosVan(t) };
 }

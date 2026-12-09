@@ -13,7 +13,8 @@ type Kolom =
   | "openRatio"
   | "ctr"
   | "ctor"
-  | "uniekeKlikken";
+  | "uniekeKlikken"
+  | "afmeldSignaal";
 
 const KOLOMMEN: { id: Kolom; label: string; tip: string; ratio?: boolean }[] = [
   { id: "eerste", label: "Verzonden op", tip: "Eerste verzenddag in de selectie" },
@@ -23,6 +24,7 @@ const KOLOMMEN: { id: Kolom; label: string; tip: string; ratio?: boolean }[] = [
   { id: "ctr", label: "CTR", tip: "Unieke klikken ÷ verzonden", ratio: true },
   { id: "ctor", label: "CTOR", tip: "Unieke klikken ÷ unieke opens", ratio: true },
   { id: "uniekeKlikken", label: "Klikkers", tip: "Unieke klikken" },
+  { id: "afmeldSignaal", label: "Afmeldsignaal", tip: "Afmelders ÷ verzonden (lager is beter)", ratio: true },
 ];
 
 /** Onder dit aantal verzonden mails kleuren we een ratio niet: te weinig om iets te zeggen. */
@@ -32,7 +34,8 @@ const MINIMUM_VOOR_OORDEEL = 500;
  * Elke mail in de selectie op één regel, sorteerbaar op elke kolom.
  *
  * Een ratio krijgt groen of rood als hij een kwart boven of onder het gemiddelde van de
- * selectie ligt (de regel "Gemiddelde selectie" bovenaan), en alleen bij mails met minstens
+ * selectie ligt (de regel "Gemiddelde selectie" bovenaan; bij het Afmeldsignaal andersom: boven
+ * het gemiddelde is rood), en alleen bij mails met minstens
  * `MINIMUM_VOOR_OORDEEL` verzonden: een testmail naar twee collega's met 50% CTR is geen
  * topper. Een klik op de mailnaam filtert de hele pagina op die mail.
  */
@@ -81,10 +84,10 @@ export default function MailTabel({
   }
 
   function downloaden() {
-    const kop = ["Mail", "Campagne", "Soort", "Eerste verzenddag", "Laatste verzenddag", "Verzendregistraties", "Verzonden", "Unieke opens", "Opens", "Unieke klikken", "Klikken", "Afleverratio", "Open rate", "CTR", "CTOR"];
+    const kop = ["Mail", "Campagne", "Soort", "Eerste verzenddag", "Laatste verzenddag", "Verzendregistraties", "Verzonden", "Unieke opens", "Opens", "Unieke klikken", "Klikken", "Afmelders", "Afleverratio", "Open rate", "CTR", "CTOR", "Afmeldsignaal"];
     const r2 = (n: number | null) => (n === null ? "" : (n * 100).toFixed(2).replace(".", ","));
     const regelsCsv = zichtbaar.map((r) =>
-      [r.mail, r.campagnes.join(" | "), r.soort, r.eerste, r.laatste, r.registraties, r.verzonden, r.uniekeOpens, r.opens, r.uniekeKlikken, r.klikken, r2(r.afleverRatio), r2(r.openRatio), r2(r.ctr), r2(r.ctor)]
+      [r.mail, r.campagnes.join(" | "), r.soort, r.eerste, r.laatste, r.registraties, r.verzonden, r.uniekeOpens, r.opens, r.uniekeKlikken, r.klikken, r.afmelders ?? "", r2(r.afleverRatio), r2(r.openRatio), r2(r.ctr), r2(r.ctor), r2(r.afmeldSignaal)]
         .map((w) => `"${String(w).replace(/"/g, '""')}"`)
         .join(";"),
     );
@@ -156,7 +159,8 @@ export default function MailTabel({
               <td className="px-3 py-2 text-right font-medium text-ink">{procent(totaal.openRatio)}</td>
               <td className="px-3 py-2 text-right font-medium text-ink">{procent(totaal.ctr, 2)}</td>
               <td className="px-3 py-2 text-right font-medium text-ink">{procent(totaal.ctor)}</td>
-              <td className="px-5 py-2 text-right font-medium text-ink">{getal(totaal.uniekeKlikken)}</td>
+              <td className="px-3 py-2 text-right font-medium text-ink">{getal(totaal.uniekeKlikken)}</td>
+              <td className="px-5 py-2 text-right font-medium text-ink">{procent(totaal.afmeldSignaal, 2)}</td>
             </tr>
             {zichtbaar.map((r) => {
               const actief = gekozen.includes(r.mail);
@@ -192,13 +196,22 @@ export default function MailTabel({
                   <RatioCel waarde={r.openRatio} gemiddeld={totaal.openRatio} volume={r.verzonden} />
                   <RatioCel waarde={r.ctr} gemiddeld={totaal.ctr} volume={r.verzonden} cijfers={2} />
                   <RatioCel waarde={r.ctor} gemiddeld={totaal.ctor} volume={r.verzonden} />
-                  <td className="px-5 py-2 text-right text-ink">{getal(r.uniekeKlikken)}</td>
+                  <td className="px-3 py-2 text-right text-ink">{getal(r.uniekeKlikken)}</td>
+                  <RatioCel
+                    waarde={r.afmeldSignaal}
+                    gemiddeld={totaal.afmeldSignaal}
+                    volume={r.verzonden}
+                    cijfers={2}
+                    lagerIsBeter
+                    tip={r.afmelders !== null ? `${getal(r.afmelders)} afmelders` : undefined}
+                    laatste
+                  />
                 </tr>
               );
             })}
             {zichtbaar.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-5 py-6 text-center text-sm text-ink-muted">
+                <td colSpan={9} className="px-5 py-6 text-center text-sm text-ink-muted">
                   Geen mails gevonden.
                 </td>
               </tr>
@@ -236,7 +249,7 @@ function Kop({
   const actief = sorteer.kolom === kolom;
   return (
     <th
-      className={`whitespace-nowrap py-2 font-normal ${links ? "px-5 text-left" : kolom === "uniekeKlikken" ? "px-5 text-right" : "px-3 text-right"}`}
+      className={`whitespace-nowrap py-2 font-normal ${links ? "px-5 text-left" : kolom === "afmeldSignaal" ? "px-5 text-right" : "px-3 text-right"}`}
       aria-sort={actief ? (sorteer.op ? "ascending" : "descending") : undefined}
     >
       <button
@@ -257,16 +270,30 @@ function RatioCel({
   gemiddeld,
   volume,
   cijfers = 1,
+  lagerIsBeter = false,
+  tip,
+  laatste = false,
 }: {
   waarde: number | null;
   gemiddeld: number | null;
   volume: number;
   cijfers?: number;
+  /** Boven het gemiddelde is dan rood (afmeldingen). */
+  lagerIsBeter?: boolean;
+  tip?: string;
+  /** De laatste kolom krijgt de ruimere rechtermarge. */
+  laatste?: boolean;
 }) {
   let kleur = "text-ink";
   if (waarde !== null && gemiddeld && volume >= MINIMUM_VOOR_OORDEEL) {
-    if (waarde >= gemiddeld * 1.25) kleur = "text-positive";
-    else if (waarde <= gemiddeld * 0.75) kleur = "text-negative";
+    const hoog = waarde >= gemiddeld * 1.25;
+    const laag = waarde <= gemiddeld * 0.75;
+    if (hoog) kleur = lagerIsBeter ? "text-negative" : "text-positive";
+    else if (laag) kleur = lagerIsBeter ? "text-positive" : "text-negative";
   }
-  return <td className={`px-3 py-2 text-right ${kleur}`}>{procent(waarde, cijfers)}</td>;
+  return (
+    <td className={`${laatste ? "px-5" : "px-3"} py-2 text-right ${kleur}`} data-tip={tip}>
+      {procent(waarde, cijfers)}
+    </td>
+  );
 }

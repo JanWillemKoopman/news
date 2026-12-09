@@ -30,6 +30,7 @@ function rij(deel: Partial<MailRij>): MailRij {
     uniekeOpens: 0,
     klikken: 0,
     uniekeKlikken: 0,
+    afmelders: null,
     ...deel,
   };
 }
@@ -74,6 +75,27 @@ test("ratio's zijn som gedeeld door som, niet het gemiddelde per mail", () => {
   assert.equal(t.ctor, 12 / 52);
   assert.equal(t.klikkenPerKlikker, 22 / 12);
   assert.equal(telOp([]).ctr, null);
+});
+
+test("leest de afmeldkolom als hij er is, en laat hem onbekend als hij ontbreekt", () => {
+  const metKolom = leesMailCsv(
+    [
+      KOP + ";Afmelders",
+      "1;C;1;M;7/12/2026 0:00:00;100;100;50;40;10;8;3",
+      "1;C;2;N;7/12/2026 0:00:00;10;10;5;4;1;1;",
+      "1;C;3;O;7/12/2026 0:00:00;10;10;5;4;1;1;veel",
+    ].join("\n"),
+  );
+  assert.equal(metKolom.rijen.length, 2);
+  assert.equal(metKolom.overgeslagen, 1);
+  assert.equal(metKolom.rijen[0].afmelders, 3);
+  assert.equal(metKolom.rijen[1].afmelders, 0);
+  assert.equal(telOp(metKolom.rijen).afmeldSignaal, 3 / 110);
+
+  const zonder = leesMailCsv([KOP, "1;C;1;M;7/12/2026 0:00:00;100;100;50;40;10;8"].join("\n"));
+  assert.equal(zonder.rijen[0].afmelders, null);
+  assert.equal(telOp(zonder.rijen).afmelders, null);
+  assert.equal(telOp(zonder.rijen).afmeldSignaal, null);
 });
 
 test("weken beginnen op maandag en tellen volgens ISO", () => {

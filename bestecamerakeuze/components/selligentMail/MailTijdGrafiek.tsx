@@ -168,7 +168,7 @@ export default function MailTijdGrafiek({
                   tickLine={false}
                   axisLine={false}
                   width={48}
-                  tickFormatter={(v: number) => procent(v, 0)}
+                  tickFormatter={(v: number) => procent(v, (statistiek.cijfers ?? 1) - 1)}
                 />
               )}
               <Tooltip
@@ -190,6 +190,12 @@ export default function MailTijdGrafiek({
                         Open rate {procent(w.openRatio)} · CTR {procent(w.ctr, 2)} · CTOR{" "}
                         {procent(w.ctor)}
                       </p>
+                      {w.afmeldSignaal !== null && (
+                        <p className="text-ink-muted">
+                          Afmeldsignaal {procent(w.afmeldSignaal, 2)}
+                          {w.afmelders !== null && ` · ${getal(w.afmelders)} afmelders`}
+                        </p>
+                      )}
                     </div>
                   );
                 }}

@@ -1040,18 +1040,21 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   de klantenexport zoals altijd.
 - **De data**: één rij per mail per verzenddag (`;`-gescheiden, BOM, CRLF), kolommen CampagneId, CampagneNaam,
   MailId, MailNaam, Verzenddatum (d/m/jjjj), Verzendregistraties, Sends, Opens, UniekeOpens, Klikken,
-  UniekeKlikken. Opens en kliks tellen bij de verzenddag. Zo'n 130 kB zonder persoonsgegevens, dus
+  UniekeKlikken, plus (sinds 9 december 2026) een **afmeldkolom**. Die is optioneel en wordt op een deel
+  van de naam gevonden (`afmeld`, `unsubscri`, `uitschrijv`, `opt-out`; `afmeldKolom` in `data.ts`); ontbreekt
+  hij, dan zijn afmelders onbekend (null, "–" op het scherm), nooit nul. Opens en kliks tellen bij de verzenddag. Zo'n 130 kB zonder persoonsgegevens, dus
   `/api/selligent-mail` stuurt alle rijen en de pagina rekent in de browser. Kapotte regels worden
   overgeslagen en onderaan geteld.
 - **Rekenregels** (`lib/selligentMail/berekening.ts`, getest): open rate = unieke opens ÷ verzonden, CTR =
   unieke klikken ÷ verzonden, CTOR = unieke klikken ÷ unieke opens, afleverratio = verzonden ÷
-  registraties. Een ratio over een selectie is altijd som ÷ som. **CampagneId 0 = testverzending**
+  registraties, **Afmeldsignaal** = afmelders ÷ verzonden (9 december 2026, op verzoek; lager is beter, dus
+  een daling is groen en in de tabel is een kwart boven het gemiddelde rood). Een ratio over een selectie is altijd som ÷ som. **CampagneId 0 = testverzending**
   (proefmails, nooit opens of kliks), standaard uit met de knop "Testverzendingen meetellen". Een mail met
   echte verzendingen over meer dan 30 dagen is **Doorlopend** (APK-uitnodiging, Sunsetting,
   Klantenvertellen), anders **Eenmalig**; bepaald over het hele bestand, niet over de gekozen periode.
 - **Het scherm** (`components/selligentMail/`): filterbalk (periode 4 weken / 3 maanden (standaard) / 6
   maanden / Dit jaar / Alles plus van/tot, Campagne, Mail, Alle/Eenmalig/Doorlopend, testverzendingen);
-  zes kerncijfers met het verschil met de even lange periode ervoor (ratio's in procentpunten, Verzonden
+  zeven kerncijfers (sinds 9 december 2026 ook Afmeldsignaal, twee decimalen) met het verschil met de even lange periode ervoor (ratio's in procentpunten, Verzonden
   zonder oordeel); "Verzonden e-mails per maand" (staven) met de gekozen ratio als lijn (klik op een tegel,
   geen lijn in een vak onder 100 verzonden). **De grafiek staat standaard per maand** (7 december 2026, op
   verzoek), met knopjes Dag / Week / Maand rechtsboven (`perTijdvak` in `berekening.ts`, week = maandag t/m

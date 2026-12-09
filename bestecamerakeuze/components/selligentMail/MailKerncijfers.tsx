@@ -9,8 +9,8 @@ import { getal, STATISTIEKEN, toonWaarde, type Statistiek, type StatistiekId } f
  *
  * Bij een ratio staat het verschil in procentpunten en niet in procenten: een CTR van 1,5%
  * naar 1,8% is "+0,3 pt", niet "+20%". Dat laatste klinkt als een doorbraak en is het zelden.
- * Bij Verzonden geeft een stijging geen oordeel (grijs); bij de ratio's en de klikkers is
- * hoger beter.
+ * Bij Verzonden geeft een stijging geen oordeel (grijs); bij het Afmeldsignaal is lager
+ * beter; bij de andere ratio's en de klikkers is hoger beter.
  *
  * Een klik op een tegel zet die statistiek als lijn in de weekgrafiek eronder.
  */
@@ -31,7 +31,7 @@ export default function MailKerncijfers({
   return (
     <section
       aria-label="Kerncijfers"
-      className="grid grid-cols-6 gap-px overflow-hidden rounded-panel border border-line bg-line"
+      className="grid grid-cols-7 gap-px overflow-hidden rounded-panel border border-line bg-line"
     >
       {STATISTIEKEN.map((s) => {
         const actief = s.id === gekozen;
@@ -88,14 +88,15 @@ function Verschil({
   let tekst: string;
   let richting: number;
   if (statistiek.soort === "ratio") {
+    const cijfers = statistiek.cijfers ?? 1;
     const punten = (a - b) * 100;
-    richting = Math.abs(punten) < 0.05 ? 0 : Math.sign(punten);
+    richting = Math.abs(punten) < 0.5 / 10 ** cijfers ? 0 : Math.sign(punten);
     tekst =
       richting === 0
         ? "gelijk"
         : `${punten > 0 ? "+" : "−"}${Math.abs(punten).toLocaleString("nl-NL", {
-            maximumFractionDigits: 1,
-            minimumFractionDigits: 1,
+            maximumFractionDigits: cijfers,
+            minimumFractionDigits: cijfers,
           })} pt`;
   } else {
     const rel = b > 0 ? (a - b) / b : null;
@@ -110,7 +111,8 @@ function Verschil({
           : `${rel > 0 ? "+" : "−"}${Math.round(Math.abs(rel) * 100).toLocaleString("nl-NL")}%`;
   }
 
-  const oordeel = statistiek.id === "verzonden" ? 0 : richting;
+  const oordeel =
+    statistiek.id === "verzonden" ? 0 : statistiek.lagerIsBeter ? -richting : richting;
   const kleur = oordeel > 0 ? "text-positive" : oordeel < 0 ? "text-negative" : "text-ink-faint";
   const toen = statistiek.soort === "ratio" ? toonWaarde(statistiek, vorige!) : getal(b);
 
