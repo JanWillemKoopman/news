@@ -1456,6 +1456,31 @@ export async function syncGa4Paginas(
   return { onderdeel: "ga4-paginas", gelezen: rijen.length, geschreven, duurMs: Date.now() - start };
 }
 
+/**
+ * Hoeveel dagen `windsor_ga4_paginas` en `windsor_ga4_landingspaginas` bewaren (vandaag
+ * meegeteld als dag 0). Besluit van de eigenaar, 9 december 2026: de database zat op het
+ * gratis Supabase-plan ruim over de 500 MB en Supabase weigerde daarop elke inlog (HTTP 402).
+ * Deze twee tabellen waren samen 330 MB; met vijf dagen zijn ze een paar MB.
+ */
+export const GA4_PAGINAS_BEWAARDAGEN = 5;
+
+/**
+ * Snoeit de twee paginatabellen terug tot de laatste `GA4_PAGINAS_BEWAARDAGEN` dagen. Draait
+ * na de website-sync, ook na "Data ophalen": wat die eerder ophaalt, verdwijnt hier weer.
+ */
+export async function ruimGa4PaginasOp(client: Client): Promise<SyncResultaat> {
+  const start = Date.now();
+  let verwijderd = 0;
+  for (const tabel of ["windsor_ga4_paginas", "windsor_ga4_landingspaginas"]) {
+    const res = await client.query(
+      `delete from dataloket.${tabel} where datum < current_date - $1::int`,
+      [GA4_PAGINAS_BEWAARDAGEN],
+    );
+    verwijderd += res.rowCount ?? 0;
+  }
+  return { onderdeel: "ga4-paginas-opruimen", gelezen: 0, geschreven: verwijderd, duurMs: Date.now() - start };
+}
+
 const GA4_EVENT_KOLOMMEN = [
   "datum",
   "account_id",

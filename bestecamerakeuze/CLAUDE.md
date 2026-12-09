@@ -909,6 +909,15 @@ niet uit af te lezen zijn:
     session_start en user_engagement. Per pagina staat er dus wél hoeveel key events er
     vuurden, maar niet welke — de tabel Conversies geeft de namen over de hele site. Zie
     de kop van `supabase/migrations/0025_windsor_ga4.sql`.
+  - **Landingspagina's en Pagina's bewaren maar 5 dagen** (9 december 2026, besluit van de
+    eigenaar). De database zat op het gratis Supabase-plan op 882 MB (limiet 500 MB) en Supabase
+    weigerde daarop elke inlog met HTTP 402. `ruimGa4PaginasOp` (`GA4_PAGINAS_BEWAARDAGEN` in
+    `lib/windsor/sync.ts`) snoeit beide tabellen na elke website-sync terug, ook na "Data ophalen".
+    Bij een langere periode tonen die twee tabellen dus alleen de laatste dagen; grafiek,
+    kerncijfers en events komen uit `windsor_ga4_verkeer`/`_events` en blijven volledig. Ook
+    `windsor_ga4_event_paginas` (GA-conversies per campagne, alleen voor de verborgen tabbladen
+    Campagnes en Campagnebeheer) is geleegd en wordt niet meer gesynct. Terugzetten kan alleen
+    met een groter Supabase-plan.
   - **Hier staat wél een limiet op de detailquery** (`GA4_DETAIL_LIMIET`, 3.000 regels),
     terwijl die bij de advertenties juist is weggehaald. Andere schaal: een dealergroep
     heeft een paar duizend advertenties per jaar en tienduizenden verschillende paden per

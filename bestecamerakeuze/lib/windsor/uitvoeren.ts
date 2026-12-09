@@ -4,12 +4,12 @@ import {
   STUK_DAGEN,
   VENSTER_DAGEN,
   koppelPostsAanAdvertenties,
+  ruimGa4PaginasOp,
   splitsPeriode,
   standaardVenster,
   syncConversieActies,
   syncFacebookPagina,
   syncFacebookPosts,
-  syncGa4EventPaginas,
   syncGa4Events,
   syncGa4Landingspaginas,
   syncGa4Leads,
@@ -246,14 +246,10 @@ async function draai(
         verzameld,
         await probeer(() => syncGa4Events(client, stuk.van, stuk.tot, alleenAanvullen), "ga4-events"),
       );
-      // De vijfde: events × pagina, voor de GA-conversies per campagne (migratie 0031).
-      tel(
-        verzameld,
-        await probeer(
-          () => syncGa4EventPaginas(client, stuk.van, stuk.tot, alleenAanvullen),
-          "ga4-event-paginas",
-        ),
-      );
+      // De vijfde, events × pagina (`syncGa4EventPaginas`, voor de GA-conversies per campagne,
+      // migratie 0031), staat sinds 9 december 2026 uit: hij las alleen voor de verborgen
+      // tabbladen Campagnes en Campagnebeheer en was met 287 MB de grootste tabel, terwijl de
+      // database op het gratis Supabase-plan ruim over de 500 MB zat. De tabel is geleegd.
     }
 
     if (account) {
@@ -278,6 +274,11 @@ async function draai(
 
     gedaanVan = stuk.van;
     if (!gedaanTot) gedaanTot = stuk.tot;
+  }
+
+  // De paginatabellen van Website bewaren maar een paar dagen (`GA4_PAGINAS_BEWAARDAGEN`).
+  if (website) {
+    tel(verzameld, await probeer(() => ruimGa4PaginasOp(client), "ga4-paginas-opruimen"));
   }
 
   // De leads van udenhout.nl (tabblad Leads, migratie 0033). Staan buiten de stukken: het
