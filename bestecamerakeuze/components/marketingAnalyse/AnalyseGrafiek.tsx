@@ -20,6 +20,7 @@ import {
 import { useGrafiekKleuren } from "@/components/ThemeProvider";
 import { AS_GROOTTE } from "@/components/chat/chartTheme";
 import { formatWaarde } from "@/lib/marketingAnalyse/rekenen";
+import { reeksPlekken, vastePlek } from "@/lib/marketingAnalyse/reeksKleuren";
 import type { Gebeurtenis, Grafiek } from "@/lib/marketingAnalyse/types";
 
 /** Hoogstens zes reeksen: een zevende kleur bestaat niet in het palet (zie CLAUDE.md). */
@@ -45,31 +46,10 @@ function langLabel(x: string, opties: { week: boolean; maanden: number }): strin
   return kortLabel(x, opties);
 }
 
-/**
- * H1: één vaste kleur per bedrijf, cluster en platform, in elke grafiek van elke analyse. Eerst
- * kreeg een reeks de kleur van zijn plek in de grafiek, waardoor oranje op één pagina "Google
- * Ads", "PGZ" en "Van den Udenhout" kon betekenen. De nummers wijzen in het palet van het theme
- * (`categorieen`), zodat het in elk theme klopt; plek 1 (oranje in de huisstijl) blijft vrij, want
- * oranje is ook "Aandacht". "Groep" en "Totaal" krijgen het neutrale grijs van de as.
- */
-const VASTE_KLEUR: { patroon: RegExp; plek: number | "neutraal" }[] = [
-  { patroon: /^(hele )?groep$|^totaal|^alle |^overig|^rest\b|^doel/i, plek: "neutraal" },
-  { patroon: /udenhout|^vdu\b/i, plek: 0 },
-  { patroon: /^pgz|pgz\.nl|porsche|bentley/i, plek: 4 },
-  { patroon: /veloo/i, plek: 2 },
-  // C5: platforms herkenbaar: Meta en Facebook blauw, Google groen, LinkedIn paars, Instagram rood,
-  // e-mail goud. Eerst waren Meta goud en Google donkerrood, en dat rood las als "probleem".
-  { patroon: /^meta|^facebook/i, plek: 0 },
-  { patroon: /^google/i, plek: 2 },
-  { patroon: /^linkedin/i, plek: 4 },
-  { patroon: /^instagram/i, plek: 3 },
-  { patroon: /^e-?mail/i, plek: 5 },
-];
-
-/** C12: de kleur van een platform of kanaal buiten een grafiek (het stipje in een tabel). */
+/** C12: de kleur van een bedrijf, website, platform of kanaal buiten een grafiek (het stipje in een tabel). */
 export function vasteKleur(naam: string, palet: readonly string[]): string | null {
-  const vast = VASTE_KLEUR.find((k) => k.patroon.test(naam.trim()));
-  return vast && vast.plek !== "neutraal" ? palet[vast.plek % palet.length] : null;
+  const plek = vastePlek(naam);
+  return typeof plek === "number" ? palet[plek % palet.length] : null;
 }
 
 const IS_DATUM = /^\d{4}-\d{2}-\d{2}$/;
@@ -102,15 +82,6 @@ function onvolledig(voetnoot: string | undefined): { eerste: boolean; laatste: b
   return { eerste, laatste: laatste || (!eerste && /loopt t\/m/i.test(v)) };
 }
 
-function kleurVoor(naam: string, j: number, palet: readonly string[], neutraal: string, bezet: Set<number>): string {
-  const vast = VASTE_KLEUR.find((k) => k.patroon.test(naam.trim()));
-  if (vast) return vast.plek === "neutraal" ? neutraal : palet[vast.plek % palet.length];
-  // Onbekende reeks: de eerste vrije plek, oranje (1) als laatste.
-  const volgorde = [0, 2, 4, 5, 3, 1].filter((i) => !bezet.has(i));
-  const plek = volgorde[j % Math.max(1, volgorde.length)] ?? j;
-  return palet[plek % palet.length];
-}
-
 /** Vanaf zoveel punten worden staven gestapeld (H24): anders zijn het streepjes van een paar pixels. */
 const STAPELEN_VANAF = 20;
 
@@ -139,12 +110,11 @@ export default function AnalyseGrafiek({
     return punt;
   });
   const metLegenda = reeksen.length > 1;
-  const bezet = new Set(
-    reeksen
-      .map((r) => VASTE_KLEUR.find((k) => k.patroon.test(r.naam.trim()))?.plek)
-      .filter((p): p is number => typeof p === "number"),
-  );
-  const kleur = reeksen.map((r, j) => kleurVoor(r.naam, j, kleuren.categorieen, kleuren.as, bezet));
+  // H1: vaste kleur per bedrijf, website en platform; in één grafiek nooit twee reeksen met dezelfde kleur.
+  const kleur = reeksPlekken(
+    reeksen.map((r) => r.naam),
+    kleuren.categorieen.length,
+  ).map((plek) => (plek === "neutraal" ? kleuren.as : kleuren.categorieen[plek % kleuren.categorieen.length]));
   const gestapeld = grafiek.type === "staaf" && reeksen.length > 1 && (stapel || data.length >= STAPELEN_VANAF);
 
   // C3: gebeurtenissen die binnen de grafiek vallen, één lijn per punt (labels samengevoegd).

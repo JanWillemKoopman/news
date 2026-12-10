@@ -28,6 +28,9 @@ rapport hoort en welke events sollicitaties zijn. Wat hier staat gaat vóór de 
 - **Week en maand**: op de samenvatting kiest de lezer met een knop tussen het verloop per week (standaard) en per
   maand. Lever daarom elke grafiek die bij een kerncijfer hoort **per week én per maand**, met dezelfde titel op "per
   week"/"per maand" na, en noem de kerncijfers "<wat> week <nummer>" ("Uitgaven week 49") of "<wat> sinds 1 januari".
+- **Stap 5 Vacaturepagina's** (prompt versie 2, 10 december 2026): kerncijfers **sinds 1 januari** (totaal en per website,
+  gemiddelde per week in de toelichting), geen focusweek en geen `vergelijking`. Neem de totalen uit de maandgrafiek van
+  dezelfde stap (som van de maanden). Vergelijk niet met 2025: de vacaturesite van udenhout.nl veranderde in juli 2025.
 - **Vergelijking**: elk kerncijfer van de focusweek krijgt `vergelijking` met de vergelijkingsweek (`label` =
   "week 48", `hogerIsBeter`: true bij leads, sollicitaties en sessies, false bij kosten per lead, weglaten bij
   uitgaven). Het dashboard rekent het verschil in procenten zelf uit; in tabellen staat het als tekstkolom "Verschil".

@@ -2130,6 +2130,11 @@ lees dat eerst voordat je hier iets verandert.
   taak in Claude Code ze automatisch** (nieuwe sessie per keer, elk rapport in een eigen subagent). Prompt versie 1 per
   opzet, semantic layer versie 26 (blok Werving: welke accounts bij welk rapport). De oude opzet HRM campagne (hieronder)
   is niet-actief en staat op planning Uit; zijn analyses blijven te openen. Regels voor de skill: `rapportages.md`.
+  **Stap 5 Vacaturepagina's op jaarbasis** (10 december 2026, op verzoek, prompt versie 2 per opzet, migratie 0075): de
+  kaartjes zijn de sessies **sinds 1 januari**, totaal en per website, met het gemiddelde per week in de toelichting, zonder
+  vergelijking. Bewust niet tegen 2025 (besluit van de eigenaar): udenhout.nl telde 1 jan t/m 6 dec 2025 53.430 sessies tegen
+  27.915 in 2026, maar sinds juli 2025 bestaan de bladerpagina's (/vacatures/p:2 …) en losse vacaturepagina's niet meer;
+  /vacatures zelf steeg van 20.623 naar 23.636. De analyses van week 49 zijn met de hand bijgewerkt.
 - **HRM campagne** (tot 8 december 2026; eerst "HRM analyse", 26 november 2026, migratie 0053; sinds 27 november 2026 een
   maandrapport, migratie 0054, verzoek van de eigenaar): een opzet `rapportage` (vast id `...0006`) voor
   werving bij alle bedrijven, **maandelijks**: 1 januari t/m de afgelopen maand, elke vergelijking tegen
@@ -2507,9 +2512,12 @@ lees dat eerst voordat je hier iets verandert.
 
 - **Resultatenpagina, afwerking** (28 november 2026, op verzoek, H1–H24 uit de designronde op de HRM-analyse;
   geldt voor elke analyse, want alle analyses delen deze onderdelen):
-  - **Grafieken** (`AnalyseGrafiek.tsx`): vaste kleur per bedrijf/cluster/platform (`VASTE_KLEUR`: Van den
-    Udenhout plek 0, PGZ/Porsche/Bentley 4, VELOO 2, Meta 5, Google 3, Groep/Totaal neutraal grijs; plek 1 =
-    oranje blijft vrij, want oranje is "Aandacht"); maanden "2026-10" op de as als "okt", in de tooltip
+  - **Grafieken** (`AnalyseGrafiek.tsx`): vaste kleur per bedrijf, website en platform (`lib/marketingAnalyse/reeksKleuren.ts`,
+    getest; Groep/Totaal neutraal grijs; plek 1 = oranje blijft vrij, want oranje is "Aandacht"). **Sinds 10 december 2026
+    (op verzoek: "uitsplitsingen moeten altijd andere kleuren hebben") heeft elk bedrijf een eigen kleur**, niet meer één per
+    cluster: HRM VDU Van den Udenhout 0, VELOO 2, Instra 3, Caromi 5; HRM PGZ PGZ 4, Bentley 2, Porsche Centrum Maastricht 3,
+    Porsche Centrum Brabant 5; websites volgen hun bedrijf. Twee reeksen met dezelfde vaste plek in één grafiek: de eerste
+    houdt hem, de volgende krijgt de eerste vrije plek (`reeksPlekken`), dus nooit twee keer dezelfde kleur in één grafiek; maanden "2026-10" op de as als "okt", in de tooltip
     "oktober 2026"; vanaf 20 punten worden staven gestapeld; de figuur vult zijn kaart (even hoge grafieken).
   - **Kerncijfers** (`KerncijferRij`): rijen zonder gaten (5–6 tegels per drie, 7–8 per vier, laatste rij rekt op);
     een cijfer dat tekst is staat in een kleinere letter, en begint de toelichting met een bedrag dan staat dat
