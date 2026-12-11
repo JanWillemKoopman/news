@@ -109,7 +109,7 @@ export const NAV_GROEPEN: NavGroep[] = [
  * kant van Campagne analyse (schakelaar rechtsboven), dus dan blijft Campagne analyse gemarkeerd.
  */
 export function actieveNavView(actief: DashboardView): DashboardView {
-  return actief === "campagne-timeline" || actief === "taakverdeling" ? "campagne-analyse" : actief;
+  return actief === "campagne-timeline" || actief === "taakverdeling" || actief === "analyse-status" ? "campagne-analyse" : actief;
 }
 
 /** De pagina's uit een groep die deze gebruiker mag zien — voor de sidebar. */

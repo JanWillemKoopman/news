@@ -136,11 +136,12 @@ export default function CampagneSamenvatting({
       o,
       k,
       u: leesUitsplitsing(k),
-      dataTot: tijdVoortgang(campagne.startdatum, campagne.einddatum, dagErvoor(analyse.geanalyseerdOp)),
+      dataTot: tijdVoortgang(campagne.startdatum, campagne.einddatum, analyse.cijferUpdate?.tot ?? dagErvoor(analyse.geanalyseerdOp)),
       analyseDatum: analyseDatumLabel(analyse.geanalyseerdOp),
+      cijfersTot: analyse.cijferUpdate ? datumKort(analyse.cijferUpdate.tot) : null,
       benchmarks: benchmarkTabel && benchmarkAnalyse ? { ...benchmarkTabel, ...benchmarkAnalyse } : null,
     }),
-    [campagne, o, k, analyse.geanalyseerdOp, benchmarkTabel, benchmarkAnalyse],
+    [campagne, o, k, analyse.geanalyseerdOp, analyse.cijferUpdate, benchmarkTabel, benchmarkAnalyse],
   );
   const terugblik = useMemo(() => terugblikVan(r), [r]);
   const looptijd = looptijdLabel(campagne.startdatum, campagne.einddatum);
@@ -240,6 +241,8 @@ export default function CampagneSamenvatting({
         />
       </section>
 
+      {analyse.cijferUpdate && <CijferUpdateRegel update={analyse.cijferUpdate} />}
+
       {/* 3. Verloop per week: sessies op de campagnepagina en leads. */}
       <section>
         <Kop
@@ -283,5 +286,20 @@ export default function CampagneSamenvatting({
           voorstelt uit de samenvatting en alle stappen. Vervangt "Verbeteren en aanpassen" met vinkjes. */}
       <TakenLijst campagneId={analyse.campagneId} campagne={campagne} ideeen={r.ideeen ?? []} />
     </div>
+  );
+}
+
+/**
+ * De nachtelijke cijferupdate (11 december 2026): de kaartjes en het verloop per week gaan verder dan de analyse.
+ * Zeg dat, want de conclusie en de stappen zijn nog van de analyse.
+ */
+function CijferUpdateRegel({ update }: { update: NonNullable<MaAnalyse["cijferUpdate"]> }) {
+  const welke = update.ga4 ? "uitgaven, vertoningen, klikken, sessies en GA4-leads" : "uitgaven, vertoningen en klikken";
+  return (
+    <p className="-mt-4 text-meta leading-snug text-ink-muted">
+      Cijfers bijgewerkt t/m {datumKort(update.tot)}: de {welke} zijn &apos;s nachts aangevuld met de dagen na de analyse.
+      De conclusie, de tekst en de stappen zijn van de analyse t/m {datumKort(update.basisTot)}; Syntec-leads en -orders
+      ook.
+    </p>
   );
 }

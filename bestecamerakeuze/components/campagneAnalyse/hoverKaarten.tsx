@@ -36,6 +36,8 @@ export type KaartBron = {
   dataTot: TijdVoortgang | null;
   /** De dag van de analyse, "27 nov 2026". */
   analyseDatum: string | null;
+  /** Vanaf 11 december 2026: t/m welke dag de nachtelijke cijferupdate de cijfers heeft bijgewerkt ("15 dec 2026"). */
+  cijfersTot?: string | null;
   /** Vanaf 4 december 2026: de benchmarktabel met bedrijf en soort van de campagne, voor "Benchmark per platform". */
   benchmarks?: KaartBenchmarks | null;
 };
@@ -139,7 +141,11 @@ function Voet({ b, extra }: { b: KaartBron; extra?: string | null }) {
   return (
     <p className="mt-3 text-meta leading-snug text-ink-faint">
       {extra ? `${extra} ` : ""}
-      {b.analyseDatum ? `Cijfers uit de analyse van ${b.analyseDatum}.` : ""}
+      {b.cijfersTot
+        ? `Cijfers t/m ${b.cijfersTot}: de analyse van ${b.analyseDatum ?? "—"}, 's nachts aangevuld met de dagen erna.`
+        : b.analyseDatum
+          ? `Cijfers uit de analyse van ${b.analyseDatum}.`
+          : ""}
     </p>
   );
 }

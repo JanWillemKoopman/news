@@ -21,6 +21,10 @@
       "schedule": "10 5 * * *"
     },
     {
+      "path": "/api/marketing-analyse/cijfers-bijwerken",
+      "schedule": "45 4 * * *"
+    },
+    {
       "path": "/api/windsor-sync?deel=advertenties&dagen=60",
       "schedule": "30 1 * * 0"
     },

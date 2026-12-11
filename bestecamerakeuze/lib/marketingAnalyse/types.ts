@@ -908,6 +908,21 @@ export interface MaIdee {
   effect?: string;
 }
 
+/**
+ * De nachtelijke cijferupdate van een live Campagne analyse (11 december 2026; `cijferUpdate.ts`): de kerncijfers en
+ * weekcijfers zijn die van de analyse plus de dagen erna t/m `tot`. Tekst, conclusie en stappen blijven van de analyse.
+ */
+export interface MaCijferUpdate {
+  /** T/m welke dag de cijfers nu gaan. */
+  tot: string;
+  /** T/m welke dag de analyse zelf ging. */
+  basisTot: string;
+  bijgewerktOp: string;
+  /** Of de GA4-cijfers (sessies, leads) zijn bijgewerkt; anders alleen de advertenties. */
+  ga4: boolean;
+  advertenties: boolean;
+}
+
 export interface MaOverzichtRegel extends MaCampagne {
   laatsteAnalyse: {
     id: string;
@@ -920,6 +935,8 @@ export interface MaOverzichtRegel extends MaCampagne {
     kernpunten: unknown;
     /** De acties voor de campagne als geheel (`resultaat.aanbevelingen`), voor de terugval van de min. */
     aanbevelingen: Aanbeveling[];
+    /** Staat er een nachtelijke cijferupdate op, dan zijn `kerncijfers` al bijgewerkt. */
+    cijferUpdate?: MaCijferUpdate | null;
   } | null;
   aantalAnalyses: number;
   /** Hoeveel adressen een mail krijgen bij een nieuwe versie. */
@@ -971,6 +988,8 @@ export interface MaAnalyse {
   model: string | null;
   kerncijfers: MaKerncijfers;
   resultaat: MaResultaat;
+  /** Staat er een nachtelijke cijferupdate op, dan zijn `kerncijfers` en `resultaat.weekcijfers` al bijgewerkt. */
+  cijferUpdate?: MaCijferUpdate | null;
 }
 
 export interface MaPrompt {

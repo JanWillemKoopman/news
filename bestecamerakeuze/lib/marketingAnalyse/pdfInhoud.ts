@@ -888,6 +888,18 @@ export function pdfOnderdelen(analyse: MaAnalyse, opties: PdfOpties = {}): Onder
         "Wie dezelfde bronnen zelf kan opvragen, kan verder inzoomen dan dit document gaat; " +
         "wat de analyse bewust niet heeft meegenomen staat onder “Mogelijke touchpoints, niet meegenomen”.",
     },
+    ...(analyse.cijferUpdate
+      ? [
+          {
+            soort: "alinea" as const,
+            tekst:
+              `Let op: de hoofdcijfers en de weekcijfers in de samenvatting zijn 's nachts bijgewerkt t/m ${analyse.cijferUpdate.tot} ` +
+              `(de analyse zelf ging t/m ${analyse.cijferUpdate.basisTot}): de uitgaven, vertoningen en klikken van de advertenties` +
+              `${analyse.cijferUpdate.ga4 ? " en de sessies en GA4-leads op de campagnepagina" : ""} zijn aangevuld met de dagen erna. ` +
+              "De conclusie, de tekst, de stappen en de Syntec-cijfers zijn van de analyse.",
+          },
+        ]
+      : []),
     {
       soort: "meta",
       tekst:

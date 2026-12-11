@@ -11,6 +11,7 @@ import {
   type MaAnalyse,
   type MaCampagne,
   type MaCampagneInvoer,
+  type MaCijferUpdate,
   type MaKerncijfers,
   type MaOpzet,
   type MaOverzichtRegel,
@@ -35,6 +36,47 @@ const VERSIES = "marketing_analyse_versies";
 const PROMPTS = "marketing_analyse_prompts";
 const SEMANTIEK = "marketing_analyse_semantiek";
 const OPZETTEN = "marketing_analyse_opzetten";
+const CIJFERUPDATES = "marketing_analyse_cijferupdates";
+
+interface CijferUpdateRij {
+  versieId: string;
+  kerncijfers: MaKerncijfers;
+  weekcijfers: unknown;
+  info: MaCijferUpdate;
+}
+
+function naarCijferUpdate(r: Record<string, unknown>): CijferUpdateRij {
+  const bronnen = (r.bronnen ?? {}) as { ga4?: unknown; advertenties?: unknown };
+  return {
+    versieId: r.versie_id as string,
+    kerncijfers: (r.kerncijfers as MaKerncijfers) ?? {},
+    weekcijfers: r.weekcijfers,
+    info: {
+      tot: r.tot as string,
+      basisTot: r.basis_tot as string,
+      bijgewerktOp: r.bijgewerkt_op as string,
+      ga4: Boolean(bronnen.ga4),
+      advertenties: Boolean(bronnen.advertenties),
+    },
+  };
+}
+
+/**
+ * De nachtelijke cijferupdates (migratie 0076), per campagne. Een fout (de tabel bestaat nog niet) is geen fout voor
+ * de pagina: dan tonen we gewoon de cijfers van de analyse.
+ */
+async function leesCijferUpdates(supabase: SupabaseClient, campagneId?: string): Promise<Map<string, CijferUpdateRij>> {
+  let q = supabase
+    .schema(SCHEMA)
+    .from(CIJFERUPDATES)
+    .select(campagneId ? "campagne_id, versie_id, basis_tot, tot, kerncijfers, weekcijfers, bronnen, bijgewerkt_op" : "campagne_id, versie_id, basis_tot, tot, kerncijfers, bronnen, bijgewerkt_op");
+  if (campagneId) q = q.eq("campagne_id", campagneId);
+  const { data, error } = await q;
+  const uit = new Map<string, CijferUpdateRij>();
+  if (error) return uit;
+  for (const r of (data ?? []) as unknown as Record<string, unknown>[]) uit.set(r.campagne_id as string, naarCijferUpdate(r));
+  return uit;
+}
 
 const CAMPAGNE_KOLOMMEN =
   "id, opzet_id, naam, bedrijven, merk, modellen, startdatum, einddatum, periode_tekst, doel, budget, omschrijving, campagnepaginas, data_correctie, data_correctie_bijgewerkt_op, planning, analyse_ronde, voorstel_id, aangemaakt_op, bijgewerkt_op";
@@ -106,6 +148,7 @@ export async function lijstOverzicht(supabase: SupabaseClient): Promise<MaOverzi
     // Alleen tellen; het afmeldtoken is voor ingelogde gebruikers niet eens leesbaar (0043).
     supabase.schema(SCHEMA).from("marketing_analyse_volgers").select("campagne_id"),
   ]);
+  const updates = await leesCijferUpdates(supabase);
   if (campagnes.error) throw new Error(campagnes.error.message);
   if (versies.error) throw new Error(versies.error.message);
   const aantalVolgers = new Map<string, number>();
@@ -125,6 +168,8 @@ export async function lijstOverzicht(supabase: SupabaseClient): Promise<MaOverzi
     const campagne = naarCampagne(r);
     const lijst = perCampagne.get(campagne.id) ?? [];
     const laatste = lijst[0];
+    const update = laatste ? updates.get(campagne.id) : undefined;
+    const bijgewerkt = update && update.versieId === laatste?.id ? update : null;
     return {
       ...campagne,
       aantalAnalyses: lijst.length,
@@ -135,9 +180,10 @@ export async function lijstOverzicht(supabase: SupabaseClient): Promise<MaOverzi
             versie: laatste.versie as number,
             label: (laatste.label as Label | null) ?? null,
             geanalyseerdOp: laatste.geanalyseerd_op as string,
-            kerncijfers: (laatste.kerncijfers as MaKerncijfers) ?? {},
+            kerncijfers: bijgewerkt ? bijgewerkt.kerncijfers : ((laatste.kerncijfers as MaKerncijfers) ?? {}),
             kernpunten: laatste.kernpunten ?? null,
             aanbevelingen: Array.isArray(laatste.aanbevelingen) ? (laatste.aanbevelingen as Aanbeveling[]) : [],
+            cijferUpdate: bijgewerkt ? bijgewerkt.info : null,
           }
         : null,
     };
@@ -239,6 +285,11 @@ export async function haalAnalyse(supabase: SupabaseClient, id: string): Promise
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
+  // De nachtelijke cijferupdate geldt alleen voor de versie waarop hij is berekend (de laatste).
+  const update = (await leesCijferUpdates(supabase, data.campagne_id as string)).get(data.campagne_id as string);
+  const bijgewerkt = update && update.versieId === data.id ? update : null;
+  const resultaat = normaliseerResultaat(data.resultaat);
+  if (bijgewerkt && Array.isArray(bijgewerkt.weekcijfers)) resultaat.weekcijfers = bijgewerkt.weekcijfers as typeof resultaat.weekcijfers;
   return {
     id: data.id as string,
     campagneId: data.campagne_id as string,
@@ -251,8 +302,9 @@ export async function haalAnalyse(supabase: SupabaseClient, id: string): Promise
     promptVersie: eersteVersie(data.prompt),
     semantiekVersie: eersteVersie(data.semantiek),
     model: tekst(data.model),
-    kerncijfers: (data.kerncijfers as MaKerncijfers) ?? {},
-    resultaat: normaliseerResultaat(data.resultaat),
+    kerncijfers: bijgewerkt ? bijgewerkt.kerncijfers : ((data.kerncijfers as MaKerncijfers) ?? {}),
+    resultaat,
+    cijferUpdate: bijgewerkt ? bijgewerkt.info : null,
   };
 }
 

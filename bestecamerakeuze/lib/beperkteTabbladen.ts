@@ -37,7 +37,7 @@ export const BEPERKTE_TABBLADEN_EMAILS = ["koopman.janwillem@gmail.com", "jkoopm
 export const VERBORGEN_TABBLADEN = ["scores", "kennisacties", "budget-beheer", "koppeltabel", "kosten", "landingspagina", "kpi-overzicht", "campagnes", "tijdlijn", "campagnebeheer"] as const;
 
 /** Tabbladen die alleen voor de accounts van de eigenaar bestaan. */
-export const BEPERKTE_TABBLADEN = ["instellingen", "activiteit"] as const;
+export const BEPERKTE_TABBLADEN = ["instellingen", "activiteit", "analyse-status"] as const;
 
 export function magBeperkteTabbladenZien(email: string | null | undefined): boolean {
   if (!email) return false;

@@ -229,9 +229,9 @@ from dataloket.marketing_analyse_campagnes c
 join dataloket.marketing_analyse_opzetten o on o.id = c.opzet_id
 where c.naam ilike '%<deel van de naam>%';
 ```
-- **Analyseronde** ("voer de analyseronde uit"; migratie 0049, plan §17). Sinds 2 december 2026 start de
-  eigenaar de ronde zelf (er is geen geplande taak meer). Vraag de ronde op; die bepaalt wat er aan de beurt
-  is, niet jij:
+- **Analyseronde** ("voer de analyseronde uit"; migratie 0049, plan §17). Sinds 11 december 2026 draait de ronde
+  vanzelf als **analysereeks** op zondag (zie "Analysereeks" hieronder); met de hand starten kan nog steeds. Vraag
+  de ronde op; die bepaalt wat er aan de beurt is, niet jij:
   ```sql
   select * from dataloket.marketing_analyse_ronde();   -- standaard vandaag, Nederlandse kalender
   ```
@@ -266,6 +266,28 @@ where c.naam ilike '%<deel van de naam>%';
   3. Loopt een subagent vast of meldt hij een fout, ga dan door met de rest en neem het op in de
      terugmelding. Start hem niet zelf opnieuw in dit gesprek; noem hem als overgeslagen.
   4. Sluit af met Stap 6, uit de terugmeldingen van de subagents.
+- **Analysereeks** (automatisch, 11 december 2026, op verzoek van de eigenaar; migratie 0076). Een geplande taak
+  start een nieuwe sessie met "voer de analysereeks uit, moment <moment>". Er kijkt niemand mee: vraag niets en
+  maak zelf geen analyse; je bent de coördinator zoals bij de analyseronde hierboven. Schema (Nederlandse tijd):
+  **zondag 12:00, 17:30 en 23:00** (soort `zondag`: alles wat de ronde voor die week aan de beurt vindt, zonder
+  HRM VDU en HRM PGZ) en **maandag 06:00** (soort `hrm`: HRM VDU en HRM PGZ, periode 1 januari t/m de zondag
+  ervoor). Elke analyse loopt één keer per reeks; een volgend moment pakt op wat het vorige niet afkreeg (het
+  5-uurslimiet van het abonnement). Het script praat met de database; gebruik geen `execute_sql` hiervoor.
+  1. `node bestecamerakeuze/scripts/analyse-reeks.mjs open zondag <12:00|17:30|23:00>` (HRM:
+     `open hrm hrm`). Dat maakt bij het eerste moment de lijst van de reeks en geeft `run_id` en `open`: de
+     regels die nog gedaan moeten worden, elk met `id`, `campagne_id`, `naam`, `opzet`, `reden`, `periode_van`
+     en `periode_tot`. Een regel die bij een eerder moment bleef hangen ("bezig" langer dan twee uur) staat er
+     weer tussen; na drie pogingen is hij mislukt en staat hij er niet meer in. Is `open` leeg: meteen naar 4.
+  2. Per regel, **vlak voordat** je de subagent start: `analyse-reeks.mjs start <id>`. Start de subagents zoals
+     in de analyseronde (hoogstens drie tegelijk, dezelfde opdracht), met de periode en reden van de regel.
+  3. Meldt een subagent een fout of loopt hij vast: `analyse-reeks.mjs mislukt <id> "<korte reden>"` (de regel
+     gaat terug naar gepland voor het volgende moment). Klaar zet je niet zelf: de database zet de regel op
+     klaar zodra `bewaar-analyse.mjs` een versie van die campagne bewaart.
+  4. Altijd als laatste: `analyse-reeks.mjs afsluiten <run_id> "<terugmelding van Stap 6, hoogstens 300 woorden>"`.
+     Na 23:00 en na HRM worden regels die nog open staan rood (mislukt) op de pagina Status.
+  Raak je zelf aan het limiet, dan stopt de sessie gewoon; het volgende moment ziet de regels die op "bezig"
+  bleven staan en doet ze opnieuw. De pagina Status in het dashboard (alleen de eigenaar) toont per analyse een
+  grijs (gepland), groen (klaar) of rood (mislukt) bolletje.
 - Bestaat hij niet en geeft de gebruiker de gegevens in de chat: maak hem aan met
   `insert into dataloket.marketing_analyse_campagnes (opzet_id, naam, bedrijven, merk, modellen, startdatum, einddatum, periode_tekst, doel, budget, omschrijving) values (…) returning id;`
   Naam en minstens één bedrijf (`bedrijven`, een lijst) zijn verplicht; een opzet met vaste

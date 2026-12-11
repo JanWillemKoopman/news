@@ -52,7 +52,8 @@ export type DashboardView =
   | "instellingen"
   | "changelog"
   | "activiteit"
-  | "taakverdeling";
+  | "taakverdeling"
+  | "analyse-status";
 
 /**
  * De pagina waarop het dashboard opent (zonder `?tab=`) en waar een klik op de titel bovenaan

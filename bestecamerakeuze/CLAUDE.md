@@ -126,6 +126,32 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
     naam gaat voor.
   - **Opslag** `dataloket.taakverdeling` (migratie 0072, één rij per profiel, met de beginverdeling van de eigenaar), route
     `app/api/taakverdeling`, gedeelde hook `components/taakverdeling/useTaakVerdeling.ts`.
+- **Automatische analyses en de pagina Status** (11 december 2026, op verzoek; migratie 0076). Doel: de analyses
+  verdelen over de tijd, zodat ze binnen het 5-uurslimiet van het Claude-abonnement passen.
+  - **Schema** (geplande taken in Claude Code, Nederlandse tijd): **zondag 12:00, 17:30 en 23:00** de analyses die de
+    ronde aan de beurt vindt (zonder HRM), **maandag 06:00** HRM VDU en HRM PGZ (1 januari t/m de zondag ervoor),
+    **woensdag en vrijdag 07:00** nieuwe campagnes zoeken (skill campagne-voorstellen), en **elke nacht 05:45** (cron
+    04:45 UTC) de cijfers van live analyses bijwerken, zonder Claude.
+  - **Analysereeks** (`dataloket.marketing_analyse_reeks`, `_reeks_runs`): het eerste zondagmoment zet de lijst vast,
+    elk volgend moment pakt op wat open staat; elke analyse één keer per reeks, hoogstens drie pogingen. Klaar zet de
+    trigger op `marketing_analyse_versies` zodra een versie bewaard wordt. Na 23:00 (en na HRM) wordt wat open staat
+    mislukt. De sessie gebruikt `scripts/analyse-reeks.mjs`; de werkwijze staat in de skill marketing-analyse
+    ("Analysereeks").
+  - **Nachtelijke cijferupdate** (`/api/marketing-analyse/cijfers-bijwerken`, `lib/marketingAnalyse/cijferUpdateBron.ts`,
+    rekenwerk in `cijferUpdate.ts`, getest). Live = planning niet Uit, gestart, einddatum hoogstens 7 dagen geleden. Het
+    script telt de dagen ná de periode van de laatste versie op bij die versie: Google Ads, Meta en LinkedIn uit
+    `windsor_advertenties` (dezelfde campagnes en advertenties als de herkenning, Meta op linkklikken) en GA4 live bij
+    Windsor (sessies en lead-events op de campagnepagina's). Het resultaat staat apart in
+    `marketing_analyse_cijferupdates` (geen nieuwe versie, geen mail) en wordt bij het lezen over de kerncijfers en
+    weekcijfers gelegd (`opslag.ts`); een nieuwe versie gooit hem weg. **Niet** bijgewerkt: Syntec-leads en -orders,
+    organische impressies, kanaalkosten en de teksten. De hovers en de PDF zeggen "cijfers t/m …, 's nachts aangevuld".
+    Elke nacht één regel per campagne in `marketing_analyse_cijferupdate_log` (klaar, deels als GA4 faalde, mislukt,
+    niet-nodig).
+  - **Pagina Status** (view `analyse-status`, **alleen de eigenaar**, `BEPERKTE_TABBLADEN`): knop **Status** rechtsboven
+    op AI analyses naast Taken verdeling (`StatusKnop`), met Terug zoals Taken verdeling. Per analyse een bolletje:
+    grijs = gepland, groen = gelukt, rood = mislukt (regels in `lib/marketingAnalyse/analyseStatus.ts`, getest; een
+    zondagregel die maandag 08:00 nog niet klaar is wordt rood). Blokken: Analyses op zondag (met per moment of de sessie
+    afsloot), HRM op maandag, Cijfers elke nacht, Nieuwe campagnes zoeken. Route `app/api/marketing-analyse/status`.
 - **Page header**: paginatitel + korte subtitel links; rechts contextuele status (bv.
   "N campagnes live", "Laatst bijgewerkt HH:MM") en een subtiele update-actie — geen
   grote primaire knop voor een routinehandeling.

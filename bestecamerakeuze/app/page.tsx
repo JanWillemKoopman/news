@@ -17,6 +17,7 @@ import ChangelogPaneel from "@/components/changelog/ChangelogPaneel";
 import TaakVerdelingPaneel from "@/components/taakverdeling/TaakVerdelingPaneel";
 import InstellingenPaneel from "@/components/instellingen/InstellingenPaneel";
 import ActiviteitPaneel from "@/components/activiteit/ActiviteitPaneel";
+import AnalyseStatus from "@/components/analyseStatus/AnalyseStatus";
 import KennisEnActies from "@/components/kennisacties/KennisEnActies";
 import ScorePaneel from "@/components/scores/ScorePaneel";
 import KennisPaneel from "@/components/kennis/KennisPaneel";
@@ -163,6 +164,7 @@ export default async function DashboardPage() {
         changelog={<ChangelogPaneel ingelogd={ingelogd} magBewerken={magBeperkteTabbladenZien(gebruiker.email)} />}
         activiteit={zie("activiteit") ? <ActiviteitPaneel /> : null}
         taakverdeling={<TaakVerdelingPaneel magBewerken />}
+        analyseStatus={zie("analyse-status") ? <AnalyseStatus /> : null}
         />
       </TeamDataProvider>
       </Ga4KoppelingProvider>

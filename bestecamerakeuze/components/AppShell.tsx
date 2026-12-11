@@ -19,6 +19,7 @@ import { magTabbladOpenen, magTabbladZien } from "@/lib/beperkteTabbladen";
 import { interneUrl, luisterNaarNavigatie, navigeerIntern, terugOf, vervangZoek } from "@/lib/interneNavigatie";
 import PdfKnop from "@/components/marketingAnalyse/PdfKnop";
 import TaakVerdelingKnop from "@/components/taakverdeling/TaakVerdelingKnop";
+import StatusKnop from "@/components/analyseStatus/StatusKnop";
 import { haalAnalyseVooraf } from "@/lib/marketingAnalyse/cache";
 import BezoekMeter from "@/components/activiteit/BezoekMeter";
 
@@ -61,6 +62,7 @@ type Props = {
   changelog: React.ReactNode;
   activiteit: React.ReactNode;
   taakverdeling: React.ReactNode;
+  analyseStatus: React.ReactNode;
 };
 
 /** Tabbladen uit de sidebargroep "Campagnes" — hier blijft het ronde "+"-knopje zichtbaar. */
@@ -236,6 +238,10 @@ export const TITLES: Record<DashboardView, { title: string; subtitle: string }> 
     title: "Taken verdeling",
     subtitle: "Wie welke taken krijgt, per automerk en stap in de funnel.",
   },
+  "analyse-status": {
+    title: "Status",
+    subtitle: "Of de automatische analyses, de nachtelijke cijfers en het zoeken naar campagnes gelukt zijn.",
+  },
 };
 
 /**
@@ -286,6 +292,7 @@ export default function AppShell({
   changelog,
   activiteit,
   taakverdeling,
+  analyseStatus,
 }: Props) {
   const [actief, setActief] = useState<DashboardView>(STARTPAGINA);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -414,6 +421,11 @@ export default function AppShell({
   function openTaakVerdeling() {
     navigeerIntern("/?tab=taakverdeling");
   }
+  /** Naar Status (11 december 2026, alleen de eigenaar), net als Taken verdeling met een eigen regel in de geschiedenis. */
+  function openStatus() {
+    navigeerIntern("/?tab=analyse-status");
+  }
+  const magStatusZien = magTabbladZien("analyse-status", gebruikerEmail);
   const { title, subtitle } = TITLES[actief];
   useEffect(() => {
     const luister = (e: Event) => setAnalyseOpen(Boolean((e as CustomEvent<boolean>).detail));
@@ -455,6 +467,7 @@ export default function AppShell({
           in plaats van in beeld te blijven kleven. De schil eromheen is daarvoor `relative`. */}
       {isCampagneWeergave(actief) && (
         <div className="absolute right-16 top-4 z-30 flex items-center gap-2">
+          {magStatusZien && <StatusKnop onKlik={openStatus} />}
           <TaakVerdelingKnop onKlik={openTaakVerdeling} />
           <CampagneWeergaveSwitch actief={actief} onKies={navigeer} />
         </div>
@@ -614,6 +627,17 @@ export default function AppShell({
             Terug
           </button>
           {bezocht.has("taakverdeling") ? taakverdeling : null}
+        </div>
+        <div className="mt-6" role="tabpanel" hidden={actief !== "analyse-status"}>
+          <button
+            type="button"
+            onClick={() => terugOf("/")}
+            className="mb-6 inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:text-ink"
+          >
+            <IconArrowLeft className="h-4 w-4" />
+            Terug
+          </button>
+          {bezocht.has("analyse-status") ? analyseStatus : null}
         </div>
       </main>
 

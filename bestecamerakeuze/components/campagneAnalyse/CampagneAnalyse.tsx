@@ -76,6 +76,7 @@ import { bedrijfOpties, filterTimeline, merkOpties } from "@/lib/campagneTimelin
 import {
   bedrijvenLabel,
   budgetTempo,
+  datumKort,
   formatWaarde,
   isLive,
   looptijdLabel,
@@ -1591,8 +1592,10 @@ export default function CampagneAnalyse({ ingelogd }: { ingelogd: boolean }) {
             k,
             u: leesUitsplitsing(k),
             // De analyse heeft cijfers tot en met de dag vóór haar eigen dag, net als de rest van het dashboard.
-            dataTot: op ? tijdVoortgang(c.startdatum, c.einddatum, dagErvoor(op)) : null,
+            // Met een nachtelijke cijferupdate gaan de cijfers verder: t/m de dag van de update.
+            dataTot: op ? tijdVoortgang(c.startdatum, c.einddatum, c.laatsteAnalyse?.cijferUpdate?.tot ?? dagErvoor(op)) : null,
             analyseDatum: analyseDatumLabel(op),
+            cijfersTot: c.laatsteAnalyse?.cijferUpdate ? datumKort(c.laatsteAnalyse.cijferUpdate.tot) : null,
             benchmarks: benchmarkTabel
               ? { ...benchmarkTabel, ...analyseContext(c.bedrijven, c.naam, null, opzetten.find((x) => x.id === c.opzetId)?.naam) }
               : null,
