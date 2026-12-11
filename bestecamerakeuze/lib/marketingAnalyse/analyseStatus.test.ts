@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cijferKleur, dagenRond, isoDag, reeksKleur, reeksUitleg, voorstelKleur } from "./analyseStatus";
+import { cijferKleur, dagenRond, dataKleur, dataUitleg, isoDag, reeksKleur, reeksUitleg, samenvattingKleur, voorstelKleur } from "./analyseStatus";
 
 test("dagenRond: de laatste zondagen en de volgende", () => {
   assert.equal(isoDag("2026-12-13"), 7);
@@ -41,4 +41,34 @@ test("cijferKleur en voorstelKleur", () => {
   assert.equal(voorstelKleur(false, "2026-12-11", "2026-12-11", "09:00"), "grijs");
   assert.equal(voorstelKleur(false, "2026-12-11", "2026-12-11", "12:30"), "rood");
   assert.equal(voorstelKleur(true, "2026-12-09", "2026-12-11", "12:30"), "groen");
+});
+
+test("dataKleur: per bron per nacht", () => {
+  const nu = new Date("2026-12-11T09:00:00Z");
+  const ok = { gestartOp: "2026-12-11T02:50:00Z", geeindigdOp: "2026-12-11T02:51:00Z", gelukt: true, rijen: 1200, fout: null };
+  const fout = { gestartOp: "2026-12-11T05:28:00Z", geeindigdOp: null, gelukt: false, rijen: null, fout: "time-out" };
+  assert.equal(dataKleur([ok], "2026-12-11", "2026-12-11", "10:00", nu), "groen");
+  // Eén mislukte en één gelukte run: de data is er, dus groen (de uitleg noemt de mislukte).
+  assert.equal(dataKleur([fout, ok], "2026-12-11", "2026-12-11", "10:00", nu), "groen");
+  assert.match(dataUitleg([fout, ok], "groen", nu), /1 van 2 runs mislukt/);
+  assert.equal(dataKleur([fout], "2026-12-11", "2026-12-11", "10:00", nu), "rood");
+  // Gelukt maar niets binnengehaald telt als niet goed aangevuld.
+  assert.equal(dataKleur([{ ...ok, rijen: 0 }], "2026-12-11", "2026-12-11", "10:00", nu), "rood");
+  // Nog geen run: vóór 09:00 en voor morgen grijs, daarna rood.
+  assert.equal(dataKleur([], "2026-12-11", "2026-12-11", "08:59", nu), "grijs");
+  assert.equal(dataKleur([], "2026-12-11", "2026-12-11", "09:00", nu), "rood");
+  assert.equal(dataKleur([], "2026-12-12", "2026-12-11", "10:00", nu), "grijs");
+  // Bezig: grijs, tenzij al twee uur zonder einde.
+  const bezig = { gestartOp: "2026-12-11T08:00:00Z", geeindigdOp: null, gelukt: null, rijen: null, fout: null };
+  assert.equal(dataKleur([bezig], "2026-12-11", "2026-12-11", "10:00", nu), "grijs");
+  assert.equal(dataKleur([{ ...bezig, gestartOp: "2026-12-11T06:00:00Z" }], "2026-12-11", "2026-12-11", "10:00", nu), "rood");
+  // Een bron die toen nog niet bestond, krijgt geen bolletje.
+  assert.equal(dataKleur([], "2026-12-10", "2026-12-11", "10:00", nu, "2026-12-12"), null);
+});
+
+test("samenvattingKleur: rood zodra één bron rood is", () => {
+  assert.equal(samenvattingKleur(["groen", "groen", null]), "groen");
+  assert.equal(samenvattingKleur(["groen", "grijs"]), "grijs");
+  assert.equal(samenvattingKleur(["groen", "rood", "grijs"]), "rood");
+  assert.equal(samenvattingKleur([null, null]), null);
 });

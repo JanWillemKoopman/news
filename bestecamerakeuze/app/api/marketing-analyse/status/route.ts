@@ -3,9 +3,14 @@ import { getGebruiker } from "@/lib/auth";
 import { magBeperkteTabbladenZien } from "@/lib/beperkteTabbladen";
 import { createClient } from "@/lib/supabase/server";
 import { datumInNederland } from "@/lib/kpi2027/rekenen";
+import { metVerbinding } from "@/lib/kanalen/bron";
 import {
   cijferKleur,
   cijferUitleg,
+  DATA_BRONNEN,
+  dataKleur,
+  dataUitleg,
+  samenvattingKleur,
   dagenRond,
   plusDagen,
   reeksKleur,
@@ -19,6 +24,7 @@ import {
   type StatusCel,
   type StatusRegel,
   type StatusRun,
+  type SyncRun,
 } from "@/lib/marketingAnalyse/analyseStatus";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +58,7 @@ export async function GET() {
   const supabase = await createClient();
   const db = supabase.schema("dataloket");
   const vanaf = [zondagen[0], maandagen[0], nachten[0]].sort()[0];
-  const [reeks, runs, log, rondes, campagnes, verwacht] = await Promise.all([
+  const [reeks, runs, log, rondes, campagnes, verwacht, syncs] = await Promise.all([
     db.from("marketing_analyse_reeks").select("reeks_datum, soort, campagne_id, naam, opzet, status, pogingen, fout, versie").gte("reeks_datum", vanaf),
     db.from("marketing_analyse_reeks_runs").select("reeks_datum, soort, moment, gestart_op, klaar_op, open_bij_start").gte("reeks_datum", vanaf).order("gestart_op"),
     db.from("marketing_analyse_cijferupdate_log").select("datum, campagne_id, status, tot, melding").gte("datum", nachten[0]),
@@ -60,8 +66,20 @@ export async function GET() {
     db.from("marketing_analyse_campagnes").select("id, naam, opzet:opzet_id(naam)"),
     // Wat er de volgende zondag aan de beurt is (grijs), volgens dezelfde planning als de reeks.
     supabase.schema("dataloket").rpc("marketing_analyse_ronde", { p_datum: volgendeZondag }),
+    // sync_runs is niet leesbaar voor ingelogde gebruikers (geen grant), dus via de leesverbinding, net als de
+    // versheid op Kanalen en KPI's Syntec. Deze route is alleen voor de eigenaar.
+    metVerbinding(async (client) => {
+      const res = await client.query(
+        `select bron, gestart_op, geeindigd_op, gelukt, rijen_geplaatst, fout
+           from dataloket.sync_runs
+          where bron = any($1) and gestart_op >= $2
+          order by gestart_op`,
+        [DATA_BRONNEN.map((b) => b.bron), `${plusDagen(nachten[0], -1)}T22:00:00Z`],
+      );
+      return { data: res.rows as Rij[], error: null as { message: string } | null };
+    }).catch((e: unknown) => ({ data: null as Rij[] | null, error: { message: e instanceof Error ? e.message : String(e) } })),
   ]);
-  for (const [naam, r] of Object.entries({ reeks, runs, log, rondes, campagnes, verwacht })) {
+  for (const [naam, r] of Object.entries({ reeks, runs, log, rondes, campagnes, verwacht, syncs })) {
     if (r.error) fouten.push(`${naam}: ${r.error.message}`);
   }
 
@@ -142,6 +160,40 @@ export async function GET() {
     }
   }
 
+  // --- Data elke nacht (sync_runs) ----------------------------------------------------------------------------
+  const runsPerBronDag = new Map<string, SyncRun[]>();
+  for (const r of syncs.data ?? []) {
+    const gestart = new Date(r.gestart_op as string | Date).toISOString();
+    const dag = datumInNederland(new Date(gestart));
+    const sleutel = `${r.bron}|${dag}`;
+    if (!runsPerBronDag.has(sleutel)) runsPerBronDag.set(sleutel, []);
+    runsPerBronDag.get(sleutel)!.push({
+      gestartOp: gestart,
+      geeindigdOp: r.geeindigd_op ? new Date(r.geeindigd_op as string | Date).toISOString() : null,
+      gelukt: (r.gelukt as boolean | null) ?? null,
+      rijen: r.rijen_geplaatst === null || r.rijen_geplaatst === undefined ? null : Number(r.rijen_geplaatst),
+      fout: (r.fout as string) ?? null,
+    });
+  }
+  const dataRegels: StatusRegel[] = DATA_BRONNEN.map((b) => ({ id: b.bron, naam: b.naam, opzet: b.uitleg, cellen: {} }));
+  const alles: StatusRegel = { id: "alles", naam: "Alle data", opzet: null, cellen: {}, samenvatting: true };
+  for (const d of nachten) {
+    const kleuren: (Kleur | null)[] = [];
+    const rood: string[] = [];
+    DATA_BRONNEN.forEach((b, i) => {
+      const lijst = runsPerBronDag.get(`${b.bron}|${d}`) ?? [];
+      const kleur = dataKleur(lijst, d, vandaag, tijd, nu, b.vanaf);
+      kleuren.push(kleur);
+      if (kleur === "rood") rood.push(b.naam);
+      dataRegels[i].cellen[d] = { kleur, uitleg: dataUitleg(lijst, kleur, nu) };
+    });
+    const kleur = samenvattingKleur(kleuren);
+    alles.cellen[d] = {
+      kleur,
+      uitleg: kleur === "groen" ? "Alle data is goed aangevuld." : kleur === "rood" ? `Niet gelukt: ${rood.join(", ")}.` : "Nog niet alles binnen (gepland of bezig).",
+    };
+  }
+
   // --- Campagnevoorstellen -----------------------------------------------------------------------------------
   const gezocht = new Set(((rondes.data ?? []) as Rij[]).map((r) => datumInNederland(new Date(r.gezocht_op as string))));
   const voorstelCellen: Record<string, StatusCel> = {};
@@ -159,6 +211,7 @@ export async function GET() {
     zondag: reeksDeel("zondag", zondagen, verwachtZondag),
     hrm: reeksDeel("hrm", maandagen, verwachtHrm),
     cijfers: { dagen: nachten, regels: [...cijferRegels.values()].sort((a, b) => a.naam.localeCompare(b.naam, "nl")) },
+    data: { dagen: nachten, regels: [alles, ...dataRegels] },
     voorstellen: { dagen: voorstelDagen, cellen: voorstelCellen },
     fouten,
   };

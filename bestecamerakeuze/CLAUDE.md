@@ -150,8 +150,12 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   - **Pagina Status** (view `analyse-status`, **alleen de eigenaar**, `BEPERKTE_TABBLADEN`): knop **Status** rechtsboven
     op AI analyses naast Taken verdeling (`StatusKnop`), met Terug zoals Taken verdeling. Per analyse een bolletje:
     grijs = gepland, groen = gelukt, rood = mislukt (regels in `lib/marketingAnalyse/analyseStatus.ts`, getest; een
-    zondagregel die maandag 08:00 nog niet klaar is wordt rood). Blokken: Analyses op zondag (met per moment of de sessie
-    afsloot), HRM op maandag, Cijfers elke nacht, Nieuwe campagnes zoeken. Route `app/api/marketing-analyse/status`.
+    zondagregel die maandag 08:00 nog niet klaar is wordt rood). Blokken: **Data elke nacht** (bovenaan, 11 december 2026 op verzoek:
+    per nachtelijke ophaalactie uit `sync_runs` een bolletje per dag, `DATA_BRONNEN`; groen = gelukt met meer dan 0 regels,
+    rood = mislukt, 0 regels, vastgelopen of om 09:00 nog niet gedraaid; de regel "Alle data" is rood zodra één bron rood
+    is; `sync_runs` wordt via `metVerbinding` gelezen, ingelogde gebruikers hebben er geen leesrecht op), Analyses op
+    zondag (met per moment of de sessie afsloot), HRM op maandag, Cijfers elke nacht, Nieuwe campagnes zoeken. Route
+    `app/api/marketing-analyse/status`. Een nieuwe nachtelijke cron die in `sync_runs` logt: zet hem in `DATA_BRONNEN`.
 - **Page header**: paginatitel + korte subtitel links; rechts contextuele status (bv.
   "N campagnes live", "Laatst bijgewerkt HH:MM") en een subtiele update-actie — geen
   grote primaire knop voor een routinehandeling.
