@@ -110,21 +110,30 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
   de schakelaar Overzicht / Timeline) en op de resultatenpagina van een analyse (`TaakVerdelingKnop`, in `AppShell`). De knop
   opent met `navigeerIntern`, zodat "Terug" bovenaan de pagina (`terugOf`) weer op de vorige pagina uitkomt; de sidebar
   markeert dan AI analyses (`actieveNavView`).
-  - **Elke rij is één persoon** (iedereen met een profiel) met **automerken** (Volkswagen, VW Bedrijfswagens, Audi, Škoda,
-    SEAT, CUPRA, Porsche, Bentley, plus **HRM en vacatures** en **Alle**) en **stappen in de funnel** (Google Ads, Meta,
-    LinkedIn, Organische social, E-mail, Campagnepagina, Conversies, Vervolg op de website, Leads in Syntec, Orders in
-    Syntec, Algemeen). Daaronder de controletabel "Wie krijgt wat" per automerk.
+  - **Elke rij is een regel**: een persoon (iedereen met een profiel) met **automerken** (Volkswagen, VW Bedrijfswagens (LKW), Audi, Škoda,
+    SEAT, CUPRA, **Multimerk**, Porsche, Bentley, plus **HRM en vacatures**, **Aftersales** en **Alle**) en **stappen in de funnel** (Google Ads, Meta,
+    LinkedIn, Organische social, E-mail/eDM/Apostle, **Grafisch**, Campagnepagina, Conversies, Vervolg op de website, Leads in Syntec, Orders in
+    Syntec, Algemeen). **Sinds 14 december 2026 kan iemand meer regels hebben** (migratie 0077 haalde de unieke sleutel op
+    profiel_id weg), omdat merk × stap per persoon niet altijd een rechthoek is (Martijn: Audi, HRM, Aftersales × alles
+    behalve ads, plus HRM × Grafisch). Daaronder de controletabel "Wie krijgt wat" per automerk.
+  - **De verdeling van 14 december 2026** (migratie 0077, besluit van de eigenaar): advertenties Stephanie, behalve Meta bij
+    Porsche en Bentley (Jana); social, eDM, e-mail en Apostle Martijn bij Audi, HRM en Aftersales en Philine bij de rest;
+    grafisch Esther, behalve HRM (Martijn); verder Audi, HRM en Aftersales Martijn, Škoda en LKW Philine, Volkswagen, SEAT,
+    CUPRA en Multimerk Esther. Porsche en Bentley (behalve ads) blijven bij Floor en Moise, ook grafisch.
   - **Toewijzen** (`lib/taakverdeling/regels.ts`, getest): het onderwerp van de campagne is HRM (opzet HRM VDU, HRM PGZ of de oude HRM campagne, of werving,
     vacature, meeloopdagen in naam of omschrijving), anders de merken uit het merkveld, anders het bedrijf (Porsche Centrum en PGZ
-    = Porsche, Bentley Maastricht = Bentley); "Alle merken" of geen merk = alleen regels met Alle. De stap komt uit het tabblad
+    = Porsche, Bentley Maastricht = Bentley). Porsche en Bentley houden hun merk; anders is service, APK, werkplaats of banden
+    in naam of omschrijving **Aftersales**, en twee of meer merken van Van den Udenhout of "Alle (merken)" **Multimerk**. Geen
+    merk = alleen regels met Alle. De stap komt uit het tabblad
     in de herkomst van de taak; bij advertenties bepaalt de tekst het kanaal (geen kanaal = alle drie); Nu direct, Volgende keer,
-    Meer mogelijk en eigen taken op trefwoorden, anders Algemeen. Passen er meerdere personen, dan **wint de smalste regel**
-    (minste combinaties merk × stap); zo gaat Jana (Porsche, Bentley × Meta, LinkedIn) voor Stephanie (Alle × drie kanalen)
+    Meer mogelijk en eigen taken op trefwoorden, anders Algemeen; beelden, banners of opmaak in de tekst zetten **Grafisch**
+    erbij. Passen er meerdere personen, dan **wint de smalste regel**
+    (minste combinaties merk × stap); zo gaat Jana (Porsche, Bentley × Meta) voor Stephanie (Alle × drie kanalen)
     zonder aparte uitzondering.
   - **In de takenlijst** (`TakenLijst.tsx`, campagne én rapportage): zolang Wie leeg is, staan daar fotootje en naam van de
     automatische toewijzing (niet opgeslagen, dus een gewijzigde verdeling geldt meteen). Een klik opent het veld; een getypte
     naam gaat voor.
-  - **Opslag** `dataloket.taakverdeling` (migratie 0072, één rij per profiel, met de beginverdeling van de eigenaar), route
+  - **Opslag** `dataloket.taakverdeling` (migratie 0072, sinds 0077 meer rijen per profiel), route
     `app/api/taakverdeling`, gedeelde hook `components/taakverdeling/useTaakVerdeling.ts`.
 - **Automatische analyses en de pagina Status** (11 december 2026, op verzoek; migratie 0076). Doel: de analyses
   verdelen over de tijd, zodat ze binnen het 5-uurslimiet van het Claude-abonnement passen.

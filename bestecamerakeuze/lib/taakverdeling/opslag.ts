@@ -43,7 +43,7 @@ export async function voegRegelToe(supabase: SupabaseClient, gebruikerId: string
     .schema(SCHEMA)
     .from(TABEL)
     .insert({ profiel_id: profielId, volgorde, bijgewerkt_door: gebruikerId });
-  if (error) throw new Error(error.code === "23505" ? "Deze persoon staat er al in." : error.message);
+  if (error) throw new Error(error.message);
 }
 
 export async function wijzigRegel(

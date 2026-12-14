@@ -20,13 +20,14 @@ import {
 /**
  * Taken verdeling (7 december 2026, op verzoek van de eigenaar): per persoon de automerken en de stappen in de funnel
  * die hij of zij oppakt. De takenlijst onderaan de samenvatting van een analyse vult hiermee Wie automatisch in.
- * Elke rij is één persoon. Iedereen ziet en past de verdeling aan (7 december 2026, op verzoek).
+ * Elke rij is een regel; iemand kan meer regels hebben (14 december 2026). Iedereen ziet en past de verdeling aan.
  * Daaronder een controletabel per automerk: wie krijgt wat.
  */
 
 const ONDERWERP_NAAM = Object.fromEntries(ONDERWERPEN.map((o) => [o.sleutel, o.naam])) as Record<OnderwerpSleutel, string>;
 const STAP_NAAM = Object.fromEntries(STAPPEN.map((s) => [s.sleutel, s.naam])) as Record<StapSleutel, string>;
-const OVERIGE_STAPPEN = STAPPEN.map((s) => s.sleutel).filter((s) => !ADVERTENTIE_STAPPEN.includes(s));
+const APARTE_STAPPEN: readonly StapSleutel[] = [...ADVERTENTIE_STAPPEN, "organisch", "email", "grafisch"];
+const OVERIGE_STAPPEN = STAPPEN.map((s) => s.sleutel).filter((s) => !APARTE_STAPPEN.includes(s));
 
 async function stuur(methode: "POST" | "PATCH" | "DELETE", body?: object, query = ""): Promise<TaakVerdelingData> {
   const res = await fetch(`/api/taakverdeling${query}`, {
@@ -175,19 +176,21 @@ function Personen({ ids, personen }: { ids: string[]; personen: Map<string, Pers
 function Controle({ regels, personen }: { regels: TaakRegel[]; personen: Map<string, Persoon> }) {
   const rijen: { naam: string; onderwerpen: OnderwerpSleutel[] }[] = [
     ...ONDERWERPEN.filter((o) => o.sleutel !== ALLE).map((o) => ({ naam: o.naam, onderwerpen: [o.sleutel] as OnderwerpSleutel[] })),
-    { naam: "Geen merk of alle merken", onderwerpen: [] },
+    { naam: "Geen merk", onderwerpen: [] },
   ];
   const kolommen: { naam: string; stappen: StapSleutel[] }[] = [
     { naam: "Google Ads", stappen: ["ads-google"] },
     { naam: "Meta", stappen: ["ads-meta"] },
     { naam: "LinkedIn", stappen: ["ads-linkedin"] },
+    { naam: "Social en e-mail", stappen: ["organisch", "email"] },
+    { naam: "Grafisch", stappen: ["grafisch"] },
     { naam: "Rest van de funnel", stappen: OVERIGE_STAPPEN },
   ];
   return (
     <section className="mt-10">
       <Kop
         titel="Wie krijgt wat"
-        uitleg="Zo vult de takenlijst Wie in. Passen er meerdere personen, dan wint de smalste regel: wie minder merken en stappen heeft, gaat voor. Daarom krijgt Jana de social advertenties van Porsche en Bentley en Stephanie de rest."
+        uitleg="Zo vult de takenlijst Wie in. Passen er meerdere personen, dan wint de smalste regel: wie minder merken en stappen heeft, gaat voor. Daarom krijgt Jana de Meta-advertenties van Porsche en Bentley en Stephanie de rest, en Martijn het grafische werk van HRM en Esther de rest."
       />
       <div className={`${KAART} mt-4 overflow-hidden`}>
         <table className="w-full border-separate border-spacing-0 text-left">
@@ -230,7 +233,8 @@ export default function TaakVerdeling({ magBewerken }: { magBewerken: boolean })
   const [nieuw, setNieuw] = useState("");
 
   const personen = useMemo(() => new Map((data?.personen ?? []).map((p) => [p.id, p])), [data]);
-  const beschikbaar = (data?.personen ?? []).filter((p) => !data?.regels.some((r) => r.profielId === p.id));
+  // Iemand kan meer regels hebben (bijvoorbeeld grafisch alleen bij HRM), dus iedereen blijft te kiezen.
+  const beschikbaar = data?.personen ?? [];
 
   async function voer(actie: () => Promise<TaakVerdelingData>) {
     setFout(null);
@@ -258,7 +262,7 @@ export default function TaakVerdeling({ magBewerken }: { magBewerken: boolean })
         titel="Per persoon"
         uitleg={
           magBewerken
-            ? "Koppel aan elke persoon de automerken en de stappen in de funnel die hij of zij oppakt. Wijzigingen gelden meteen voor alle takenlijsten; een naam die iemand zelf bij een taak invult, blijft staan."
+            ? "Koppel aan elke persoon de automerken en de stappen in de funnel die hij of zij oppakt. Geldt iets maar voor een deel van de merken, voeg dezelfde persoon dan nog een keer toe. Wijzigingen gelden meteen voor alle takenlijsten; een naam die iemand zelf bij een taak invult, blijft staan."
             : "Wie welke automerken en stappen in de funnel oppakt. Alleen de beheerder past dit aan."
         }
       />
@@ -389,8 +393,10 @@ export default function TaakVerdeling({ magBewerken }: { magBewerken: boolean })
         Hoe een taak aan een stap komt: uit het tabblad van de analyse waar hij vandaan komt ({STAP_NAAM["campagnepagina"]},{" "}
         {STAP_NAAM["conversies"]}, enzovoort). Bij advertenties bepaalt de tekst het kanaal; staat er geen kanaal in, dan hoort de taak
         bij alle drie. Taken uit Nu direct, Volgende keer en Meer mogelijk gaan op trefwoorden; zonder herkenbaar onderwerp vallen
-        ze onder {STAP_NAAM["algemeen"]}. HRM-campagnes (werving, vacatures, meeloopdagen) tellen als {ONDERWERP_NAAM["hrm"]}, ongeacht
-        het merk.
+        ze onder {STAP_NAAM["algemeen"]}. Gaat een taak over beelden, banners of opmaak, dan komt {STAP_NAAM["grafisch"]} erbij.
+        HRM-campagnes (werving, vacatures, meeloopdagen) tellen als {ONDERWERP_NAAM["hrm"]}, ongeacht het merk. Service, APK,
+        werkplaats of banden in de naam is {ONDERWERP_NAAM["aftersales"]} (behalve bij Porsche en Bentley). Twee of meer merken
+        van Van den Udenhout, of Alle merken, is {ONDERWERP_NAAM["multimerk"]}.
       </p>
     </div>
   );
