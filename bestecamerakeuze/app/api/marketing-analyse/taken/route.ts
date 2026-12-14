@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
  * DELETE ?campagne=…&id=…                              → weghalen (een AI-taak komt dan niet terug)
  *
  * Iedere ingelogde collega mag alles: het is een gedeelde takenlijst. Schrijft via de dienstverbinding.
- * Elk antwoord geeft de hele lijst terug (`{ taken, nieuwsteVersie }`).
+ * Elk antwoord geeft de hele lijst terug (`{ taken, verwijderd, nieuwsteVersie }`): `taken` zijn de open en afgevinkte
+ * taken, `verwijderd` de weggehaalde (14 december 2026, op verzoek: het tabblad Verwijderd, nieuwste eerst).
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,7 +42,10 @@ interface Rij {
   volgorde: number;
   aangemaakt_op: Date;
   klaar: boolean;
+  klaar_op: Date | null;
   impact_rang: number | null;
+  verwijderd_op: Date | null;
+  dubbel: boolean;
 }
 
 function fout(tekst: string, status: number) {
@@ -120,9 +124,12 @@ async function vulAan(client: Client, campagne: string): Promise<void> {
       throw err;
     }
   }
+  // Wat iemand zelf weghaalde blijft staan, zodat het op het tabblad Verwijderd te zien en terug te zetten is
+  // (14 december 2026); alleen onaangeroerde open taken en de dubbelingen die de ordening weghaalde vervallen.
   await client.query(
     `delete from dataloket.marketing_analyse_taken
-      where campagne_id = $1 and bron = 'ai' and ai_versie < $2 and not aangepast`,
+      where campagne_id = $1 and bron = 'ai' and ai_versie < $2 and not aangepast
+        and (verwijderd_op is null or dubbel_van is not null)`,
     [campagne, versie.versie],
   );
 }
@@ -200,32 +207,45 @@ async function logGebruik(client: Client, usage: Anthropic.Usage, gebruiker: str
     .catch(() => {});
 }
 
-async function leesTaken(client: Client, campagne: string): Promise<{ taken: MaTaak[]; nieuwsteVersie: number | null }> {
+async function leesTaken(
+  client: Client,
+  campagne: string,
+): Promise<{ taken: MaTaak[]; verwijderd: MaTaak[]; nieuwsteVersie: number | null }> {
   const rijen = (
     await client.query<Rij>(
-      `select id, taak, wie, to_char(deadline, 'YYYY-MM-DD') as deadline, bron, herkomst, toelichting, ai_versie, volgorde, aangemaakt_op, klaar_op is not null as klaar, impact_rang
+      `select id, taak, wie, to_char(deadline, 'YYYY-MM-DD') as deadline, bron, herkomst, toelichting, ai_versie, volgorde, aangemaakt_op,
+              klaar_op is not null as klaar, klaar_op, impact_rang, verwijderd_op, dubbel_van is not null as dubbel
          from dataloket.marketing_analyse_taken
-        where campagne_id = $1 and verwijderd_op is null
+        where campagne_id = $1
         order by aangemaakt_op, volgorde`,
       [campagne],
     )
   ).rows;
+  const naarTaak = (r: Rij): MaTaak => ({
+    id: r.id,
+    taak: r.taak,
+    wie: r.wie,
+    deadline: r.deadline,
+    bron: r.bron,
+    herkomst: r.herkomst,
+    toelichting: r.toelichting,
+    aiVersie: r.ai_versie,
+    volgorde: r.volgorde,
+    aangemaaktOp: r.aangemaakt_op.toISOString(),
+    klaar: r.klaar,
+    klaarOp: r.klaar_op ? r.klaar_op.toISOString() : null,
+    impactRang: r.impact_rang,
+    verwijderdOp: r.verwijderd_op ? r.verwijderd_op.toISOString() : null,
+    dubbel: r.dubbel,
+  });
   return {
     nieuwsteVersie: await nieuwsteVersie(client, campagne),
-    taken: rijen.map((r) => ({
-      id: r.id,
-      taak: r.taak,
-      wie: r.wie,
-      deadline: r.deadline,
-      bron: r.bron,
-      herkomst: r.herkomst,
-      toelichting: r.toelichting,
-      aiVersie: r.ai_versie,
-      volgorde: r.volgorde,
-      aangemaaktOp: r.aangemaakt_op.toISOString(),
-      klaar: r.klaar,
-      impactRang: r.impact_rang,
-    })),
+    taken: rijen.filter((r) => !r.verwijderd_op).map(naarTaak),
+    // Een lege taak die weggehaald is, is geen taak: die staat niet op het tabblad Verwijderd.
+    verwijderd: rijen
+      .filter((r) => r.verwijderd_op && r.taak.trim() !== "")
+      .sort((a, b) => b.verwijderd_op!.getTime() - a.verwijderd_op!.getTime())
+      .map(naarTaak),
   };
 }
 

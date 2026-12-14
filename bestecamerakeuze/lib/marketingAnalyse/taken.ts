@@ -38,8 +38,14 @@ export interface MaTaak {
   aiVersie: number | null;
   volgorde: number;
   aangemaaktOp: string;
-  /** Afgevinkt als voltooid (migratie 0067); de tekst staat dan doorgestreept. */
+  /** Afgevinkt als voltooid (migratie 0067); de taak staat dan op het tabblad Voltooid. */
   klaar: boolean;
+  /** Wanneer hij is afgevinkt (ISO), anders null. Optioneel: niet elke bron van taken kent hem. */
+  klaarOp?: string | null;
+  /** Wanneer hij is weggehaald (ISO): dan staat hij op het tabblad Verwijderd. */
+  verwijderdOp?: string | null;
+  /** Weggehaald door de ordening omdat hij dubbel was (dubbel_van, migratie 0072). */
+  dubbel?: boolean;
   /**
    * Plek op volgorde van verwachte impact (0 = meeste impact, migratie 0072). Gezet door de ordening na een nieuwe
    * versie (`takenOrdenen.ts`); null bij een taak die er later bij kwam: die staat onderaan.

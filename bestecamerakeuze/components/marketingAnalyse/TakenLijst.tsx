@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { IconCalendar, IconCheck, IconMinus, IconPlus } from "@/components/icons";
+import { toonMelding } from "@/lib/meldingen";
 import { useTaakVerdeling } from "@/components/taakverdeling/useTaakVerdeling";
 import type { Persoon } from "@/lib/taakverdeling/opslag";
 import { toewijzing, type CampagneVoorVerdeling } from "@/lib/taakverdeling/regels";
@@ -18,14 +19,20 @@ import type { MaIdee } from "@/lib/marketingAnalyse/types";
  * voorstelt (eerst die van de samenvatting, dan die van alle stappen), daaronder wat het team zelf toevoegt.
  * De lijst hoort bij de campagne en geldt voor het hele team; zie `lib/marketingAnalyse/taken.ts` en de route
  * `/api/marketing-analyse/taken` (migratie 0065). Opslaan gebeurt bij het verlaten van een veld.
+ *
+ * Drie tabbladen (14 december 2026, op verzoek): To-do (open taken), Voltooid (afgevinkt) en Verwijderd (weggehaald,
+ * terug te zetten). Afvinken verplaatst een taak naar Voltooid, het vinkje uitzetten zet hem terug op To-do.
  */
+
+type Tab = "todo" | "voltooid" | "verwijderd";
 
 type Wijziging = { taak?: string; toelichting?: string; wie?: string; deadline?: string | null; klaar?: boolean };
 
-type Antwoord = { taken?: MaTaak[]; nieuwsteVersie?: number | null; fout?: string };
+type Antwoord = { taken?: MaTaak[]; verwijderd?: MaTaak[]; nieuwsteVersie?: number | null; fout?: string };
 
 function useTaken(campagneId: string) {
   const [taken, setTaken] = useState<MaTaak[] | null>(null);
+  const [verwijderd, setVerwijderd] = useState<MaTaak[]>([]);
   const [nieuwste, setNieuwste] = useState<number | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const basis = `/api/marketing-analyse/taken?campagne=${encodeURIComponent(campagneId)}`;
@@ -38,6 +45,7 @@ function useTaken(campagneId: string) {
     }
     setFout(null);
     setTaken(data.taken ?? []);
+    setVerwijderd(data.verwijderd ?? []);
     setNieuwste(data.nieuwsteVersie ?? null);
     return data.taken ?? [];
   }, []);
@@ -50,6 +58,7 @@ function useTaken(campagneId: string) {
         if (!res.ok) throw new Error(data.fout ?? "Kon de takenlijst niet laden.");
         if (!actief) return;
         setTaken(data.taken ?? []);
+        setVerwijderd(data.verwijderd ?? []);
         setNieuwste(data.nieuwsteVersie ?? null);
       })
       .catch((err) => actief && setFout(err instanceof Error ? err.message : String(err)));
@@ -75,6 +84,7 @@ function useTaken(campagneId: string) {
 
   return {
     taken,
+    verwijderd,
     nieuwste,
     fout,
     voegToe: (velden: { taak?: string; toelichting?: string } = {}) => stuur("POST", velden),
@@ -83,16 +93,28 @@ function useTaken(campagneId: string) {
       setTaken(
         (lijst) =>
           lijst?.map((t) =>
-            t.id === id ? { ...t, ...velden, toelichting: velden.toelichting !== undefined ? velden.toelichting || null : t.toelichting } : t,
+            t.id === id
+              ? {
+                  ...t,
+                  ...velden,
+                  toelichting: velden.toelichting !== undefined ? velden.toelichting || null : t.toelichting,
+                  klaarOp: velden.klaar === undefined ? t.klaarOp : velden.klaar ? new Date().toISOString() : null,
+                }
+              : t,
           ) ?? lijst,
       );
       return stuur("PATCH", { id, ...velden });
     },
     haalWeg: (id: string) => {
+      const weg = taken?.find((t) => t.id === id);
       setTaken((lijst) => lijst?.filter((t) => t.id !== id) ?? lijst);
+      if (weg?.taak.trim()) setVerwijderd((lijst) => [{ ...weg, verwijderdOp: new Date().toISOString(), dubbel: false }, ...lijst]);
       return stuur("DELETE", undefined, `&id=${encodeURIComponent(id)}`);
     },
-    zetTerug: (id: string) => stuur("PATCH", { id, terugzetten: true }),
+    zetTerug: (id: string) => {
+      setVerwijderd((lijst) => lijst.filter((t) => t.id !== id));
+      return stuur("PATCH", { id, terugzetten: true });
+    },
   };
 }
 
@@ -387,6 +409,80 @@ function GroepKop({ titel, uitleg }: { titel: string; uitleg: string }) {
   );
 }
 
+function tijdstipKort(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Amsterdam" });
+}
+
+/** Een weggehaalde taak: alleen te lezen, met een knop om hem terug te zetten (op To-do, of op Voltooid als hij afgevinkt was). */
+function VerwijderdRegel({ t, auto, onTerug }: { t: MaTaak; auto: Persoon[]; onTerug: () => void }) {
+  const wie = t.wie || auto.map((p) => p.naam ?? "Onbekend").join(", ");
+  return (
+    <tr className="align-top [&>td]:border-t [&>td]:border-line-soft">
+      <td className="py-3 pl-5 pr-3">
+        <p className="text-sm font-medium leading-snug text-ink-muted">{t.taak}</p>
+        {t.toelichting && <p className="mt-0.5 text-meta leading-snug text-ink-faint">{t.toelichting}</p>}
+        {t.herkomst && (
+          <span className="mt-1 inline-flex items-center rounded-control bg-surface px-1.5 py-px text-[11px] font-medium text-ink-muted">{t.herkomst}</span>
+        )}
+      </td>
+      <td className="w-[180px] py-3 pr-3 text-sm text-ink-muted">{wie || "–"}</td>
+      <td className="w-[170px] py-3 pr-3 text-sm text-ink-muted">
+        {tijdstipKort(t.verwijderdOp)}
+        {t.dubbel && <span className="block text-meta text-ink-faint">Dubbel, automatisch weggehaald</span>}
+      </td>
+      <td className="w-[130px] py-2.5 pr-4 text-right">
+        <button
+          type="button"
+          onClick={onTerug}
+          data-tip={t.klaar ? "Terug op het tabblad Voltooid" : "Terug op het tabblad To-do"}
+          className="rounded-button border border-line px-3 py-1 text-meta font-medium text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:border-ink-faint hover:text-ink"
+        >
+          Terugzetten
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function LegeRegel({ tekst, kolommen }: { tekst: string; kolommen: number }) {
+  return (
+    <tr>
+      <td colSpan={kolommen} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
+        {tekst}
+      </td>
+    </tr>
+  );
+}
+
+const TABS: { id: Tab; naam: string }[] = [
+  { id: "todo", naam: "To-do" },
+  { id: "voltooid", naam: "Voltooid" },
+  { id: "verwijderd", naam: "Verwijderd" },
+];
+
+function TabKeuze({ tab, aantallen, onKies }: { tab: Tab; aantallen: Record<Tab, number>; onKies: (t: Tab) => void }) {
+  return (
+    <div role="tablist" aria-label="Taken" className="mt-4 inline-flex items-center gap-0.5 rounded-control bg-surface p-0.5">
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={t.id === tab}
+          onClick={() => onKies(t.id)}
+          className={`rounded-[8px] px-3 py-1 text-sm font-medium transition-colors duration-[var(--duur-snel)] ease-merk ${
+            t.id === tab ? "bg-card text-ink shadow-subtle vdu:bg-ink vdu:text-card" : "text-ink-muted hover:text-ink"
+          }`}
+        >
+          {t.naam}
+          <span className="ml-1.5 tabular-nums opacity-70">{aantallen[t.id]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const INSPANNING_NAAM = { laag: "Weinig werk", middel: "Gemiddeld werk", hoog: "Veel werk" } as const;
 
 /**
@@ -451,7 +547,8 @@ export default function TakenLijst({
   campagne?: CampagneVoorVerdeling;
   ideeen?: MaIdee[];
 }) {
-  const { taken, nieuwste, fout, voegToe, wijzig, haalWeg, zetTerug } = useTaken(campagneId);
+  const { taken, verwijderd, nieuwste, fout, voegToe, wijzig, haalWeg, zetTerug } = useTaken(campagneId);
+  const [tab, setTab] = useState<Tab>("todo");
   const { data: verdeling } = useTaakVerdeling();
   const personen = useMemo(() => new Map((verdeling?.personen ?? []).map((p) => [p.id, p])), [verdeling]);
   const autoWie = (t: MaTaak): Persoon[] =>
@@ -465,6 +562,7 @@ export default function TakenLijst({
   const [bezig, setBezig] = useState(false);
 
   async function nieuweRegel() {
+    setTab("todo");
     setBezig(true);
     const voor = new Set((taken ?? []).map((t) => t.id));
     const lijst = await voegToe();
@@ -474,13 +572,39 @@ export default function TakenLijst({
   }
 
   const gesorteerd = taken ? sorteerTaken(taken) : [];
+  const open = gesorteerd.filter((t) => !t.klaar);
+  // Voltooid: het laatst afgevinkte bovenaan.
+  const voltooid = gesorteerd.filter((t) => t.klaar).sort((a, b) => (b.klaarOp ?? "").localeCompare(a.klaarOp ?? ""));
   // Op verwachte impact (7 december 2026, op verzoek): eerst alles met een impactplek, ook eigen en aangepaste taken;
   // wat er na de ordening bij kwam staat daaronder, in de volgorde waarin het erbij kwam.
-  const voorgesteld = gesorteerd.filter((t) => t.impactRang !== null);
-  const overig = gesorteerd.filter((t) => t.impactRang === null);
-  const metDeadline = gesorteerd.filter((t) => t.deadline).length;
-  const metWie = gesorteerd.filter((t) => t.wie || autoWie(t).length > 0).length;
-  const aantalKlaar = gesorteerd.filter((t) => t.klaar).length;
+  const voorgesteld = open.filter((t) => t.impactRang !== null);
+  const overig = open.filter((t) => t.impactRang === null);
+  const metDeadline = open.filter((t) => t.deadline).length;
+  const metWie = open.filter((t) => t.wie || autoWie(t).length > 0).length;
+  const aantallen: Record<Tab, number> = { todo: open.length, voltooid: voltooid.length, verwijderd: verwijderd.length };
+
+  function wissel(t: MaTaak, klaar: boolean) {
+    wijzig(t.id, { klaar });
+    toonMelding({
+      titel: klaar ? "Taak voltooid" : "Taak staat weer bij To-do",
+      regel: t.taak || undefined,
+      actie: { label: "Ongedaan maken", onClick: () => wijzig(t.id, { klaar: !klaar }) },
+    });
+  }
+  const regel = (t: MaTaak, nr: number) => (
+    <Regel
+      key={t.id}
+      t={t}
+      nr={nr}
+      focus={focusId === t.id}
+      auto={autoWie(t)}
+      onWijzig={(v) => (v.klaar !== undefined ? wissel(t, v.klaar) : wijzig(t.id, v))}
+      onWeg={() => {
+        setWeg(t);
+        haalWeg(t.id);
+      }}
+    />
+  );
 
   const opLijst = (idee: MaIdee) => (taken ?? []).some((t) => taakSleutel(t.taak) === taakSleutel(idee.titel));
 
@@ -494,106 +618,131 @@ export default function TakenLijst({
         titel="Takenlijst"
         uitleg={
           taken && taken.length > 0
-            ? `${taken.length} ${taken.length === 1 ? "taak" : "taken"}, ${aantalKlaar} voltooid, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Op volgorde van verwachte impact, de grootste bovenaan; vul aan, pas aan of haal weg. Wat je hier invult, ziet het hele team.`
+            ? `${open.length} open ${open.length === 1 ? "taak" : "taken"}, ${metWie} met iemand erbij, ${metDeadline} met een deadline. Op volgorde van verwachte impact, de grootste bovenaan; vink af wat klaar is, vul aan, pas aan of haal weg. Wat je hier invult, ziet het hele team.`
             : "Vul aan wat er moet gebeuren. Wat je hier invult, ziet het hele team."
         }
       />
       {fout && <p className="mt-2 text-meta text-negative">{fout}</p>}
-      <div className={`${KAART} mt-4 overflow-hidden`}>
+      <TabKeuze tab={tab} aantallen={aantallen} onKies={setTab} />
+      <div className={`${KAART} mt-3 overflow-hidden`}>
         <table className="w-full border-separate border-spacing-0 text-left">
           <thead>
-            <tr className="text-label text-ink-faint">
-              <th scope="col" className="w-10 py-3 pl-5 pr-0">
-                <span className="sr-only">Voltooid</span>
-              </th>
-              <th scope="col" className="w-8 py-3 pl-1 pr-1">
-                <span className="sr-only">Nummer</span>
-              </th>
-              <th scope="col" className="label-theme px-3 py-3 font-normal">
-                Taak
-              </th>
-              <th scope="col" className="label-theme w-[180px] px-2 py-3 font-normal">
-                Wie
-              </th>
-              <th scope="col" className="label-theme w-[170px] px-2 py-3 font-normal">
-                Deadline
-              </th>
-              <th scope="col" className="w-12 py-3 pr-4">
-                <span className="sr-only">Weghalen</span>
-              </th>
-            </tr>
+            {tab === "verwijderd" ? (
+              <tr className="text-label text-ink-faint">
+                <th scope="col" className="label-theme py-3 pl-5 pr-3 font-normal">
+                  Taak
+                </th>
+                <th scope="col" className="label-theme w-[180px] py-3 pr-3 font-normal">
+                  Wie
+                </th>
+                <th scope="col" className="label-theme w-[170px] py-3 pr-3 font-normal">
+                  Weggehaald op
+                </th>
+                <th scope="col" className="w-[130px] py-3 pr-4">
+                  <span className="sr-only">Terugzetten</span>
+                </th>
+              </tr>
+            ) : (
+              <tr className="text-label text-ink-faint">
+                <th scope="col" className="w-10 py-3 pl-5 pr-0">
+                  <span className="sr-only">Voltooid</span>
+                </th>
+                <th scope="col" className="w-8 py-3 pl-1 pr-1">
+                  <span className="sr-only">Nummer</span>
+                </th>
+                <th scope="col" className="label-theme px-3 py-3 font-normal">
+                  Taak
+                </th>
+                <th scope="col" className="label-theme w-[180px] px-2 py-3 font-normal">
+                  Wie
+                </th>
+                <th scope="col" className="label-theme w-[170px] px-2 py-3 font-normal">
+                  Deadline
+                </th>
+                <th scope="col" className="w-12 py-3 pr-4">
+                  <span className="sr-only">Weghalen</span>
+                </th>
+              </tr>
+            )}
           </thead>
           <tbody>
             {taken === null ? (
-              <tr>
-                <td colSpan={6} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
-                  {fout ? "De takenlijst kon niet worden geladen." : "Takenlijst laden…"}
-                </td>
-              </tr>
-            ) : (
+              <LegeRegel kolommen={6} tekst={fout ? "De takenlijst kon niet worden geladen." : "Takenlijst laden…"} />
+            ) : tab === "todo" ? (
               <>
                 {voorgesteld.length > 0 && overig.length > 0 && (
                   <GroepKop titel="Op verwachte impact" uitleg={nieuwste ? `geordend na analyse v${nieuwste}` : ""} />
                 )}
-                {voorgesteld.map((t, i) => (
-                  <Regel key={t.id} t={t} nr={i + 1} focus={focusId === t.id} auto={autoWie(t)} onWijzig={(v) => wijzig(t.id, v)} onWeg={() => { setWeg(t); haalWeg(t.id); }} />
-                ))}
+                {voorgesteld.map((t, i) => regel(t, i + 1))}
                 {voorgesteld.length > 0 && overig.length > 0 && (
                   <GroepKop titel="Later toegevoegd" uitleg="komt bij de volgende analyse op zijn plek" />
                 )}
-                {overig.map((t, i) => (
-                  <Regel
+                {overig.map((t, i) => regel(t, voorgesteld.length + i + 1))}
+                {open.length === 0 && (
+                  <LegeRegel
+                    kolommen={6}
+                    tekst={voltooid.length > 0 ? "Alles is afgevinkt. Zet er een nieuwe taak bij met de plusknop." : "Nog geen taken. Zet er een bij met de plusknop."}
+                  />
+                )}
+              </>
+            ) : tab === "voltooid" ? (
+              <>
+                {voltooid.map((t, i) => regel(t, i + 1))}
+                {voltooid.length === 0 && <LegeRegel kolommen={6} tekst="Nog niets afgevinkt. Een afgevinkte taak komt hier te staan." />}
+              </>
+            ) : (
+              <>
+                {verwijderd.map((t) => (
+                  <VerwijderdRegel
                     key={t.id}
                     t={t}
-                    nr={voorgesteld.length + i + 1}
-                    focus={focusId === t.id}
                     auto={autoWie(t)}
-                    onWijzig={(v) => wijzig(t.id, v)}
-                    onWeg={() => {
-                      setWeg(t);
-                      haalWeg(t.id);
+                    onTerug={() => {
+                      zetTerug(t.id);
+                      if (weg?.id === t.id) setWeg(null);
+                      toonMelding({ titel: "Taak teruggezet", regel: t.klaar ? "Staat weer bij Voltooid" : "Staat weer bij To-do" });
                     }}
                   />
                 ))}
-                {taken.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="border-t border-line-soft px-5 py-6 text-sm text-ink-muted">
-                      Nog geen taken. Zet er een bij met de plusknop.
-                    </td>
-                  </tr>
-                )}
+                {verwijderd.length === 0 && <LegeRegel kolommen={4} tekst="Geen weggehaalde taken." />}
               </>
             )}
           </tbody>
         </table>
-        <div className="flex items-center justify-between gap-3 border-t border-line-soft px-5 py-3">
-          <button
-            type="button"
-            onClick={nieuweRegel}
-            disabled={bezig || taken === null}
-            className="inline-flex items-center gap-2 rounded-button px-2 py-1 -ml-2 text-sm font-medium text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface hover:text-ink disabled:opacity-60"
-          >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-on-primary">
-              <IconPlus className="h-3.5 w-3.5" />
-            </span>
-            Taak toevoegen
-          </button>
-          {weg && (
-            <p className="text-meta text-ink-muted" role="status">
-              “{weg.taak || "Lege taak"}” weggehaald ·{" "}
+        {(tab === "todo" || weg) && (
+          <div className="flex items-center justify-between gap-3 border-t border-line-soft px-5 py-3">
+            {tab === "todo" ? (
               <button
                 type="button"
-                onClick={() => {
-                  zetTerug(weg.id);
-                  setWeg(null);
-                }}
-                className="font-medium text-primary underline-offset-2 hover:underline"
+                onClick={nieuweRegel}
+                disabled={bezig || taken === null}
+                className="inline-flex items-center gap-2 rounded-button px-2 py-1 -ml-2 text-sm font-medium text-ink-muted transition-colors duration-[var(--duur-snel)] ease-merk hover:bg-surface hover:text-ink disabled:opacity-60"
               >
-                Ongedaan maken
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-on-primary">
+                  <IconPlus className="h-3.5 w-3.5" />
+                </span>
+                Taak toevoegen
               </button>
-            </p>
-          )}
-        </div>
+            ) : (
+              <span />
+            )}
+            {weg && (
+              <p className="text-meta text-ink-muted" role="status">
+                “{weg.taak || "Lege taak"}” weggehaald ·{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    zetTerug(weg.id);
+                    setWeg(null);
+                  }}
+                  className="font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Ongedaan maken
+                </button>
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
     </>

@@ -2604,6 +2604,14 @@ lees dat eerst voordat je hier iets verandert.
   De tabel toont één lijst op impact ("Op verwachte impact"), met wat later bij kwam onderaan ("Later toegevoegd").
   Een AI-taak krijgt bij het invoegen een deadline van precies 7 dagen later (Europe/Amsterdam). Een idee uit Meer
   mogelijk dat al op de lijst staat, komt er niet nog een keer bij.
+  **Drie tabbladen: To-do, Voltooid, Verwijderd** (14 december 2026, op verzoek; `TabKeuze` in `TakenLijst.tsx`, het
+  segment met aantallen zoals in `FlexTabel`). To-do = open taken (op impact, zoals hierboven), Voltooid = afgevinkt
+  (laatst afgevinkt bovenaan; vinkje uit zet hem terug op To-do), Verwijderd = weggehaald, alleen te lezen met de datum
+  en een knop Terugzetten (terug op To-do of Voltooid, afhankelijk van het vinkje). Afvinken en terugzetten geven een
+  `toonMelding` met Ongedaan maken. Daarmee is "blijft op zijn plek staan" bij Afvinken vervallen. De route geeft
+  daarvoor naast `taken` ook `verwijderd` terug (nieuwste eerst, lege taken niet; `dubbel` = door de ordening
+  weggehaald). Wat iemand zelf weghaalde, vervalt niet meer bij een nieuwere versie (alleen onaangeroerde open taken en
+  dubbelingen), zodat het op Verwijderd blijft staan. Taak toevoegen staat alleen op To-do.
 - **Meer mogelijk** (2 december 2026, op verzoek): `resultaat.ideeen` (`MaIdee`: titel, toelichting, middel, inspanning,
   effect; `leesIdeeen`) staat op de samenvatting van een Campagne analyse boven de takenlijst: wat de analyse als
   marketeer aanraadt buiten de huidige campagne. Elk idee met één klik op de takenlijst (herkomst "Meer mogelijk").
