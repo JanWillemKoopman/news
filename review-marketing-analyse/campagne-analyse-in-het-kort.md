@@ -165,7 +165,7 @@ De samenvatting staat **in gewone taal, zonder vaktermen** (geen CTR, sessies, f
 
 - **Meer mogelijk**: drie tot zes ideeën voor middelen die de campagne nu niet gebruikt, maar die de groep wel heeft. Bijvoorbeeld een mailing naar eigen klanten, leads nabellen, het Google Bedrijfsprofiel, reels met eigen medewerkers, autoportals, een open dag of de werkplaats. Elk idee wordt onderbouwd met een cijfer, de inspanning (laag, middel of hoog) en het verwachte effect.
 - **Acties voor de campagne als geheel**: drie tot zes acties die je pas ziet als je de stappen combineert, zoals budget weghalen bij een kanaal dat veel klikken maar weinig bezoek oplevert.
-- Bij **Porsche** en **Bentley** komt er geen advies over iets waar het team volgens hun blok in de semantic layer geen invloed op heeft.
+- Bij **Porsche** en **Bentley** komt er geen advies over iets waar het team volgens hun blok in de semantic layer geen invloed op heeft. Die twee blokken hebben de **hoogste prioriteit**: zeggen ze iets anders dan de prompt of de rest van de semantic layer, dan wint het blok. Alleen "niets verzinnen" blijft altijd gelden.
 
 # Wat de analyse bewust níet doet
 
