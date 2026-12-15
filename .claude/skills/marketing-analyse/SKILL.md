@@ -318,6 +318,12 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
   voor een andere opzet zeggen (bij een Campagne analyse: maandrapport, maandrapport_kirsten en
   werving) en het blok verdieping (dat is voor de knoppen ChatGPT en Claude, niet voor de analyse).
   Haal de hele `inhoud` niet op. Het `semantiek_id` blijft het id van de versie.
+- **Blokken Porsche en Bentley** (besluit van de eigenaar, 15 december 2026): die vullen Floor en Jana in het
+  dashboard in (knop Semantic layer op AI analyses). Ze zeggen waar het team van dat bedrijf wel en geen invloed
+  op heeft. Staat Porsche Centrum Brabant, Porsche Centrum Maastricht of PGZ in de briefing, volg dan het blok
+  Porsche; staat Bentley Maastricht erin, het blok Bentley. Geef bij dat bedrijf geen actie, taak, advies of idee
+  (ook niet in `ideeen`, `acties`, `adviezen` of `taken`) over iets buiten hun invloed; noem het hoogstens als
+  bevinding. Bij andere bedrijven sla je deze blokken over. Zijn ze nog leeg (alleen de kopjes), dan gelden ze nog niet.
 - **Geen voorkennis** (besluit van de eigenaar): lees **geen** eerdere versies van de analyse
   (`marketing_analyse_versies`), ook niet bij een nieuwe versie van een bestaande analyse.
   Maak elke analyse zelfstandig en vergelijk niet met een vorige versie. Volgt een vergelijking

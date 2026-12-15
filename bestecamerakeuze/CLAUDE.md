@@ -165,6 +165,18 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
     is; `sync_runs` wordt via `metVerbinding` gelezen, ingelogde gebruikers hebben er geen leesrecht op), Analyses op
     zondag (met per moment of de sessie afsloot), HRM op maandag, Cijfers elke nacht, Nieuwe campagnes zoeken. Route
     `app/api/marketing-analyse/status`. Een nieuwe nachtelijke cron die in `sync_runs` logt: zet hem in `DATA_BRONNEN`.
+- **Semantic layer per bedrijf: Porsche en Bentley** (15 december 2026, op verzoek). Twee blokken `porsche` en
+  `bentley` in de semantic layer: wat het team van dat bedrijf meegeeft over advies (waar ze wel en geen invloed op
+  hebben; aanleiding: de analyse adviseerde een WhatsApp-knop die Porsche niet kan plaatsen). Hoofdprompt en skill
+  zeggen: bij dat bedrijf geen actie, taak of idee buiten hun invloed. **Toegang** (`lib/marketingAnalyse/semantiekToegang.ts`,
+  getest): de eigenaar ziet en bewerkt alles; **Floor en Jana zien en bewerken alleen Porsche en Bentley**; ieder ander
+  ziet geen blok. De API (`/api/marketing-analyse/semantiek`) stuurt alleen de zichtbare blokken mee, plus altijd de
+  bedrijvenlijst en het blok Verdieping (knoppen ChatGPT en Claude). Floor en Jana slaan alleen hun twee blokken op; de
+  server neemt de rest over uit de nieuwste versie (`bewaarSemantiekBlokken`). De knop **Semantic layer** staat
+  rechtsboven op AI analyses, alleen voor die drie (`SemantiekKnop.tsx`). Let op: de tabel zelf is voor elke ingelogde
+  gebruiker leesbaar (RLS, migratie 0042); de afscherming zit in de API en het scherm. Daarbij kwam het blok
+  `maandrapport_kirsten` in `SEMANTIEK_BLOKKEN`: het stond alleen in de database en zou bij opslaan uit het dashboard
+  wegvallen.
 - **Page header**: paginatitel + korte subtitel links; rechts contextuele status (bv.
   "N campagnes live", "Laatst bijgewerkt HH:MM") en een subtiele update-actie — geen
   grote primaire knop voor een routinehandeling.

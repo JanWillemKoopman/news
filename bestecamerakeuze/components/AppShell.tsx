@@ -20,6 +20,8 @@ import { interneUrl, luisterNaarNavigatie, navigeerIntern, terugOf, vervangZoek 
 import PdfKnop from "@/components/marketingAnalyse/PdfKnop";
 import TaakVerdelingKnop from "@/components/taakverdeling/TaakVerdelingKnop";
 import StatusKnop from "@/components/analyseStatus/StatusKnop";
+import SemantiekKnop from "@/components/marketingAnalyse/SemantiekKnop";
+import { magBedrijfsblokkenBewerken } from "@/lib/marketingAnalyse/semantiekToegang";
 import { haalAnalyseVooraf } from "@/lib/marketingAnalyse/cache";
 import BezoekMeter from "@/components/activiteit/BezoekMeter";
 
@@ -426,6 +428,7 @@ export default function AppShell({
     navigeerIntern("/?tab=analyse-status");
   }
   const magStatusZien = magTabbladZien("analyse-status", gebruikerEmail);
+  const magSemantiekZien = magBedrijfsblokkenBewerken(gebruikerEmail);
   const { title, subtitle } = TITLES[actief];
   useEffect(() => {
     const luister = (e: Event) => setAnalyseOpen(Boolean((e as CustomEvent<boolean>).detail));
@@ -467,6 +470,7 @@ export default function AppShell({
           in plaats van in beeld te blijven kleven. De schil eromheen is daarvoor `relative`. */}
       {isCampagneWeergave(actief) && (
         <div className="absolute right-16 top-4 z-30 flex items-center gap-2">
+          {magSemantiekZien && <SemantiekKnop />}
           {magStatusZien && <StatusKnop onKlik={openStatus} />}
           <TaakVerdelingKnop onKlik={openTaakVerdeling} />
           <CampagneWeergaveSwitch actief={actief} onKies={navigeer} />

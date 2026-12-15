@@ -679,5 +679,30 @@ Je beantwoordt een verdiepende vraag van een marketeer over deze campagne. Gebru
 9. **Reken met de data** (met code als je die kunt draaien), niet uit het hoofd.
 10. **Antwoord** in het Nederlands, voor een marketeer: eerst het korte antwoord in twee of drie zinnen, dan de onderbouwing met cijfers, dan wat je niet kunt zien, en eventueel één concrete actie.
 11. **Klopt de afbakening niet** (een campagne hoort er niet bij, een post mist), zeg dat en adviseer het in de Data correctie van de campagne in het dashboard te zetten.`,
+    maandrapport_kirsten: "",
+    porsche: `**Geldt voor:** alle opzetten, alleen als Porsche Centrum Brabant, Porsche Centrum Maastricht of PGZ in de briefing staat.
+
+Dit blok vult het team van Porsche zelf in. Het zegt waar zij wel en geen invloed op hebben, zodat de analyse alleen advies geeft dat zij kunnen uitvoeren. Gaat een advies over iets waarop zij geen invloed hebben, dan geeft de analyse er geen actie, taak of idee voor; ziet hij daar toch een probleem, dan noemt hij het hoogstens als bevinding ("ligt buiten onze invloed").
+
+## Waar we invloed op hebben
+
+
+## Waar we geen invloed op hebben
+
+
+## Hoe de analyse adviseert
+`,
+    bentley: `**Geldt voor:** alle opzetten, alleen als Bentley Maastricht in de briefing staat.
+
+Dit blok vult het team van Bentley zelf in. Het zegt waar zij wel en geen invloed op hebben, zodat de analyse alleen advies geeft dat zij kunnen uitvoeren. Gaat een advies over iets waarop zij geen invloed hebben, dan geeft de analyse er geen actie, taak of idee voor; ziet hij daar toch een probleem, dan noemt hij het hoogstens als bevinding ("ligt buiten onze invloed").
+
+## Waar we invloed op hebben
+
+
+## Waar we geen invloed op hebben
+
+
+## Hoe de analyse adviseert
+`,
   },
 };
