@@ -168,7 +168,8 @@ duidelijke hiërarchie, niet meer kleur/schaduw/badges dan nodig.
 - **Semantic layer per bedrijf: Porsche en Bentley** (15 december 2026, op verzoek). Twee blokken `porsche` en
   `bentley` in de semantic layer: wat het team van dat bedrijf meegeeft over advies (waar ze wel en geen invloed op
   hebben; aanleiding: de analyse adviseerde een WhatsApp-knop die Porsche niet kan plaatsen). Hoofdprompt en skill
-  zeggen: bij dat bedrijf geen actie, taak of idee buiten hun invloed. **Toegang** (`lib/marketingAnalyse/semantiekToegang.ts`,
+  zeggen: bij dat bedrijf geen actie, taak of idee buiten hun invloed, en de blokken hebben de **hoogste prioriteit**: bij
+  tegenspraak met de prompt, de skill of een ander blok wint het blok (alleen "niets verzinnen" blijft altijd gelden). **Toegang** (`lib/marketingAnalyse/semantiekToegang.ts`,
   getest): de eigenaar ziet en bewerkt alles; **Floor en Jana zien en bewerken alleen Porsche en Bentley**; ieder ander
   ziet geen blok. De API (`/api/marketing-analyse/semantiek`) stuurt alleen de zichtbare blokken mee, plus altijd de
   bedrijvenlijst en het blok Verdieping (knoppen ChatGPT en Claude). Floor en Jana slaan alleen hun twee blokken op; de

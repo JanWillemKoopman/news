@@ -324,6 +324,9 @@ from dataloket.marketing_analyse_semantiek s order by s.versie desc limit 1;
   Porsche; staat Bentley Maastricht erin, het blok Bentley. Geef bij dat bedrijf geen actie, taak, advies of idee
   (ook niet in `ideeen`, `acties`, `adviezen` of `taken`) over iets buiten hun invloed; noem het hoogstens als
   bevinding. Bij andere bedrijven sla je deze blokken over. Zijn ze nog leeg (alleen de kopjes), dan gelden ze nog niet.
+  **Hoogste prioriteit** (besluit van de eigenaar, 15 december 2026): zegt het blok Porsche of Bentley iets anders
+  dan de prompt, deze skill of een ander blok van de semantic layer, dan volg je het blok. Alleen "niets verzinnen"
+  blijft altijd gelden. Noem in `datakwaliteit` waar je het blok boven een andere regel volgde.
 - **Geen voorkennis** (besluit van de eigenaar): lees **geen** eerdere versies van de analyse
   (`marketing_analyse_versies`), ook niet bij een nieuwe versie van een bestaande analyse.
   Maak elke analyse zelfstandig en vergelijk niet met een vorige versie. Volgt een vergelijking

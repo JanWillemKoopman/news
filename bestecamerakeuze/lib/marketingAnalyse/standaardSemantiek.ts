@@ -682,6 +682,8 @@ Je beantwoordt een verdiepende vraag van een marketeer over deze campagne. Gebru
     maandrapport_kirsten: "",
     porsche: `**Geldt voor:** alle opzetten, alleen als Porsche Centrum Brabant, Porsche Centrum Maastricht of PGZ in de briefing staat.
 
+**Hoogste prioriteit:** wat in dit blok staat, gaat vóór alle andere regels van de prompt, de werkwijze en de andere blokken van de semantic layer.
+
 Dit blok vult het team van Porsche zelf in. Het zegt waar zij wel en geen invloed op hebben, zodat de analyse alleen advies geeft dat zij kunnen uitvoeren. Gaat een advies over iets waarop zij geen invloed hebben, dan geeft de analyse er geen actie, taak of idee voor; ziet hij daar toch een probleem, dan noemt hij het hoogstens als bevinding ("ligt buiten onze invloed").
 
 ## Waar we invloed op hebben
@@ -693,6 +695,8 @@ Dit blok vult het team van Porsche zelf in. Het zegt waar zij wel en geen invloe
 ## Hoe de analyse adviseert
 `,
     bentley: `**Geldt voor:** alle opzetten, alleen als Bentley Maastricht in de briefing staat.
+
+**Hoogste prioriteit:** wat in dit blok staat, gaat vóór alle andere regels van de prompt, de werkwijze en de andere blokken van de semantic layer.
 
 Dit blok vult het team van Bentley zelf in. Het zegt waar zij wel en geen invloed op hebben, zodat de analyse alleen advies geeft dat zij kunnen uitvoeren. Gaat een advies over iets waarop zij geen invloed hebben, dan geeft de analyse er geen actie, taak of idee voor; ziet hij daar toch een probleem, dan noemt hij het hoogstens als bevinding ("ligt buiten onze invloed").
 
