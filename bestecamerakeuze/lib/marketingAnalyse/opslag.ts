@@ -512,6 +512,19 @@ export function bewaarSemantiek(supabase: SupabaseClient, inhoud: SemantiekInhou
   );
 }
 
+/**
+ * Slaat alleen de gegeven blokken op (Floor en Jana: Porsche en Bentley) als nieuwe versie: de rest komt uit de
+ * nieuwste versie, zodat niemand met een oude kopie andermans blokken overschrijft.
+ */
+export async function bewaarSemantiekBlokken(
+  supabase: SupabaseClient,
+  blokken: Partial<SemantiekInhoud["blokken"]>,
+  gebruikerId: string,
+) {
+  const nu = await haalSemantiek(supabase);
+  return bewaarSemantiek(supabase, { bedrijven: nu.inhoud.bedrijven, blokken: { ...nu.inhoud.blokken, ...blokken } }, gebruikerId);
+}
+
 // ---------------------------------------------------------------------------
 // Voorgestelde campagne analyses (migratie 0046). Nieuwe voorstellen schrijft alleen Claude
 // Code (marketing_analyse_voorstellen_bewaar); hier lezen, toevoegen, negeren en terugzetten.

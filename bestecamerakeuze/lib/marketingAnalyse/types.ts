@@ -1020,7 +1020,12 @@ export const SEMANTIEK_BLOKKEN = [
   { sleutel: "benchmarks", naam: "Benchmarks" },
   { sleutel: "werving", naam: "Werving (HRM VDU en HRM PGZ)" },
   { sleutel: "maandrapport", naam: "Maandrapport Jana" },
+  { sleutel: "maandrapport_kirsten", naam: "Maandrapport Kirsten" },
   { sleutel: "verdieping", naam: "Verdieping (ChatGPT en Claude)" },
+  // Per bedrijf (15 december 2026, op verzoek): wat het team van dat bedrijf meegeeft over advies — waar ze
+  // wel en geen invloed op hebben. Floor en Jana zien en bewerken alleen deze twee (semantiekToegang.ts).
+  { sleutel: "porsche", naam: "Porsche" },
+  { sleutel: "bentley", naam: "Bentley" },
 ] as const;
 
 export type SemantiekSleutel = (typeof SEMANTIEK_BLOKKEN)[number]["sleutel"];
