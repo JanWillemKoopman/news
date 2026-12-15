@@ -227,25 +227,18 @@ export const POST_STATISTIEKEN: Statistiek[] = [
     id: "vertoningen",
     label: "Vertoningen",
     uitleg:
-      "Hoe vaak de post op iemands scherm verscheen, organisch en betaald bij elkaar. Staat hier " +
-      "sinds bereik van de pagina af is: de interactieratio moet ergens op delen, en dit is het " +
-      "cijfer dat het platform wél per periode kan reproduceren.",
+      "Hoe vaak de post op iemands scherm verscheen, organisch en betaald bij elkaar.",
     eenheid: "aantal",
     standaard: false,
-  },
-  {
-    id: "interacties",
-    label: "Interacties",
-    uitleg: "Likes, reacties, opslagen en delen bij elkaar opgeteld.",
-    eenheid: "aantal",
-    standaard: true,
   },
   {
     id: "likes",
     label: "Likes",
-    uitleg: "Het aantal likes en andere reacties op de post.",
+    uitleg:
+      "Het aantal likes op de post. Bij Facebook alleen de duim (geen hartje of andere " +
+      "reactie), ook de likes op gedeelde versies van de post.",
     eenheid: "aantal",
-    standaard: false,
+    standaard: true,
   },
   {
     id: "reacties",
@@ -263,10 +256,12 @@ export const POST_STATISTIEKEN: Statistiek[] = [
   },
   {
     id: "gedeeld",
-    label: "Gedeeld",
-    uitleg: "Hoe vaak de post is doorgestuurd of gedeeld.",
+    label: "Doorgestuurd",
+    uitleg:
+      "Hoe vaak de post is doorgestuurd of gedeeld. LinkedIn levert dit niet per post: " +
+      "daar staat altijd nul.",
     eenheid: "aantal",
-    standaard: false,
+    standaard: true,
   },
   {
     id: "klikken",
@@ -274,13 +269,6 @@ export const POST_STATISTIEKEN: Statistiek[] = [
     uitleg: "Klikken op de post, inclusief op een link of op 'meer weergeven'.",
     eenheid: "aantal",
     standaard: false,
-  },
-  {
-    id: "nieuwe_volgers",
-    label: "Nieuwe volgers",
-    uitleg: "Hoeveel mensen het account gingen volgen na het zien van deze post.",
-    eenheid: "aantal",
-    standaard: true,
   },
   {
     id: "videoweergaven",
@@ -304,18 +292,6 @@ export const POST_STATISTIEKEN: Statistiek[] = [
     standaard: false,
   },
 
-  {
-    id: "interactieratio",
-    label: "Interactieratio",
-    uitleg:
-      "Van elke honderd vertoningen deed dit percentage er iets mee. Deelde eerder op bereik; dat " +
-      "cijfer staat niet meer op deze pagina omdat het over een periode niet te reproduceren is. " +
-      "De verhouding is daardoor lager dan je gewend was — het is dezelfde teller op een grotere " +
-      "noemer, geen gedaalde betrokkenheid.",
-    eenheid: "procent",
-    standaard: true,
-    afgeleid: { teller: "interacties", noemer: "vertoningen", maal: 100 },
-  },
   {
     id: "gemiddelde_kijktijd",
     label: "Gemiddelde kijktijd",
@@ -635,6 +611,8 @@ export const OPHAALVELDEN: Record<Connector, string[]> = {
     "post_impressions_paid",
     "post_impressions_unique",
     "post_engagements",
+    "post_reactions_like_total",
+    "post_activity_by_action_type_share",
     "post_video_views_organic",
     "post_video_followers",
   ],
@@ -671,6 +649,7 @@ export const OPHAALVELDEN: Record<Connector, string[]> = {
     "share_impression_count",
     "share_unique_impressions_count",
     "share_total_engagements",
+    "share_like_count",
   ],
 
   // Google Analytics 4 doet vier opvragingen op vier korrels; dit record kent er maar

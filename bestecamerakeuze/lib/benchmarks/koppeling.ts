@@ -2,8 +2,7 @@
  * Benchmarks: welk cijfer in het dashboard bij welke benchmark hoort (plan §7.2–§7.4).
  *
  * Regel (§7.3): alleen koppelen als teller en noemer precies gelijk zijn. Kanalen rekent CTR en kosten per klik op
- * álle klikken (ctr_alle, cpc_alle), de analyse bij Meta op linkklikken (ctr_link, cpc_link); de interactieratio op
- * Social organisch deelt op vertoningen (interacties_per_vertoning), niet op bereik; de conversieratio op Website is
+ * álle klikken (ctr_alle, cpc_alle), de analyse bij Meta op linkklikken (ctr_link, cpc_link); de conversieratio op Website is
  * alle key events per sessie (key_events_per_100), niet het leadcijfer. `koppeling.test.ts` legt de formules naast
  * die van `lib/windsor/velden.ts`.
  */
@@ -27,9 +26,11 @@ export const KANAAL_METRIC: Partial<Record<Bron, Record<string, string>>> = {
   meta_ads: { ctr: "ctr_alle", cpc: "cpc_alle", cpm: "cpm" },
   linkedin_ads: { ctr: "ctr", cpc: "cpc", cpm: "cpm" },
   google_ads: { ctr: "ctr", cpc: "cpc", cpm: "cpm" },
-  facebook: { interactieratio: "interacties_per_vertoning", vertoningen: "vertoningen_per_post", interacties: "interacties_per_post", klikken: "klikken_per_post" },
-  instagram: { interactieratio: "interacties_per_vertoning", vertoningen: "vertoningen_per_post", interacties: "interacties_per_post" },
-  linkedin_organisch: { interactieratio: "interacties_per_vertoning", vertoningen: "vertoningen_per_post", interacties: "interacties_per_post", klikken: "klikken_per_post" },
+  // Interacties en de interactieratio staan sinds december 2026 niet meer op Social organisch (likes en
+  // doorgestuurd apart); hun benchmarks blijven in de catalogus voor de analyses.
+  facebook: { vertoningen: "vertoningen_per_post", klikken: "klikken_per_post" },
+  instagram: { vertoningen: "vertoningen_per_post" },
+  linkedin_organisch: { vertoningen: "vertoningen_per_post", klikken: "klikken_per_post" },
   ga4: { engagementratio: "betrokken_pct", conversieratio: "key_events_per_100", sessieduur: "tijd_per_sessie", weergaven_per_sessie: "weergaven_per_sessie" },
 };
 

@@ -802,6 +802,13 @@ niet uit af te lezen zijn:
   plaats van op bereik — dezelfde teller op een grotere noemer, dus lagere percentages dan
   vroeger. Terugzetten kan alleen samen met een aparte opvraging van het periodebereik bij
   het platform zelf.
+- **Social organisch toont Likes en Doorgestuurd, geen Interacties** (15 december 2026, op
+  verzoek): Interacties, Interactieratio en Nieuwe volgers zijn van de pagina gehaald
+  (`POST_STATISTIEKEN`), Likes en Doorgestuurd (id `gedeeld`) staan standaard aan. De sync
+  vult likes nu ook voor Facebook (`post_reactions_like_total`) en LinkedIn
+  (`share_like_count`, negatief = 0) en doorgestuurd voor Facebook
+  (`post_activity_by_action_type_share`); LinkedIn levert doorsturen niet per post (nul).
+  De sync schrijft interacties en nieuwe volgers nog wel weg.
 - **De periode loopt tot en met gisteren** (`periodeGrenzen`) omdat de sync 's nachts
   draait, en de korrel volgt de lengte van die periode (`bruikbareKorrels` en
   `standaardKorrel` in `lib/kanalen/kubus.ts`) — nooit het aantal dagen waarop er

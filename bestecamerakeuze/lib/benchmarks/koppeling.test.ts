@@ -58,7 +58,7 @@ test("kanaalVraag: bedrijf, soort en subtype uit de regel", () => {
   });
   assert.equal(kanaalVraag("social-ads", { platform: "linkedin", account: "Van den Udenhout Groep", campagne: "Vacature monteur" }, "cpc")?.bron, "linkedin_ads");
   assert.equal(kanaalVraag("social-ads", { platform: "facebook", account: "Van den Udenhout", campagne: "x" }, "uitgaven"), null, "geen benchmark voor uitgaven");
-  assert.equal(kanaalVraag("organisch", { platform: "instagram", account: "veloonl", post_type: "reels" }, "interactieratio", "Mooie rit")?.subtype, "Reel");
+  assert.equal(kanaalVraag("organisch", { platform: "instagram", account: "veloonl", post_type: "reels" }, "vertoningen", "Mooie rit")?.subtype, "Reel");
   assert.equal(kanaalVraag("website", { website: "www.pgz.nl", landingspagina: "/" }, "engagementratio"), null, "geen campagnepagina");
   assert.equal(kanaalVraag("website", { website: "www.pgz.nl", landingspagina: "/acties/zomer" }, "conversieratio")?.metric, "key_events_per_100");
 });

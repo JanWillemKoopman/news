@@ -33,7 +33,7 @@ export default function OrganischPaneel({ ingelogd }: { ingelogd: boolean }) {
       tabellen={[
         {
           titel: "Posts",
-          toelichting: "elke post met zijn lifetime-cijfers, en hoe de interactieratio zich verhoudt tot het account",
+          toelichting: "elke post met zijn lifetime-cijfers",
           bron: "detail",
           groepeerOp: "post_id",
           groepLabel: "Post",
@@ -41,12 +41,6 @@ export default function OrganischPaneel({ ingelogd }: { ingelogd: boolean }) {
           labelVeld: "tekst",
           toonBeeld: true,
           toonDatum: true,
-          // "4,1%" zegt niets zonder te weten wat dit account normaal haalt.
-          benchmark: {
-            dimensie: "account",
-            statistiekId: "interactieratio",
-            waarmee: "dit account",
-          },
         },
         {
           titel: "Per account",
@@ -63,7 +57,7 @@ export default function OrganischPaneel({ ingelogd }: { ingelogd: boolean }) {
           groepLabel: "Type post",
         },
       ]}
-      leeswijzer="Een post draagt zijn lifetime-cijfers op zijn publicatiedatum: een post van vorige maand die nu nog vertoningen oppikt, telt mee op de dag dat hij geplaatst is. Zo blijft 'wat leverde die post op' bij elkaar staan in plaats van uitgesmeerd over de weken erna. Bereik staat niet in de tabel: per post is dat een uniek aantal mensen, maar zodra je posts optelt tel je dezelfde volger opnieuw — de interactieratio deelt daarom op vertoningen."
+      leeswijzer="Een post draagt zijn lifetime-cijfers op zijn publicatiedatum: een post van vorige maand die nu nog vertoningen oppikt, telt mee op de dag dat hij geplaatst is. Zo blijft 'wat leverde die post op' bij elkaar staan in plaats van uitgesmeerd over de weken erna. Bereik staat niet in de tabel: per post is dat een uniek aantal mensen, maar zodra je posts optelt tel je dezelfde volger opnieuw. Likes en doorgestuurd staan apart in plaats van opgeteld als interacties; LinkedIn levert het aantal keer doorgestuurd niet per post."
     />
   );
 }

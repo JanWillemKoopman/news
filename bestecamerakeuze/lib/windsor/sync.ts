@@ -715,10 +715,10 @@ export async function syncFacebookPosts(
       getal(r.post_impressions_paid),
       getal(r.post_impressions_unique),
       getal(r.post_engagements),
-      0, // Facebook splitst likes/reacties/opslagen niet per post in deze connector;
-      0, // post_engagements is het totaal dat de UI ook toont.
+      getal(r.post_reactions_like_total),
+      0, // Reacties en opslagen levert deze connector niet per post.
       0,
-      0,
+      getal(r.post_activity_by_action_type_share),
       0,
       getal(r.post_video_followers),
       getal(r.post_video_views_organic),
@@ -819,10 +819,12 @@ export async function syncLinkedInPosts(
       0,
       getal(r.share_unique_impressions_count),
       getal(r.share_total_engagements),
+      // Een unlike op een gesponsorde post telt LinkedIn als organisch: dan kan dit
+      // negatief worden. Negatieve likes bestaan niet, dus nul.
+      Math.max(0, getal(r.share_like_count)),
       0,
       0,
-      0,
-      0,
+      0, // Doorsturen levert LinkedIn niet per post.
       0,
       0,
       0,
