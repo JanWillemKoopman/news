@@ -74,7 +74,6 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
   const [periodeId, setPeriodeId] = useState<PeriodeId>("3m");
   const [eigen, setEigen] = useState<Periode | null>(null);
   const [mails, setMails] = useState<string[]>([]);
-  const [campagnes, setCampagnes] = useState<string[]>([]);
   const [soort, setSoort] = useState<Soort | "alle">("alle");
   const [metTests, setMetTests] = useState(false);
   const [lijn, setLijn] = useState<StatistiekId>("ctr");
@@ -126,11 +125,11 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
     () => ({
       periode,
       mails,
-      campagnes,
+      campagnes: [],
       soorten: soort === "alle" ? [] : [soort],
       metTests,
     }),
-    [periode, mails, campagnes, soort, metTests],
+    [periode, mails, soort, metTests],
   );
 
   const berekend = useMemo(() => {
@@ -149,9 +148,6 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
     const mailOpties = [...new Set(opties({ mails: [] }).map((r) => r.mail))].sort((a, b) =>
       a.localeCompare(b, "nl"),
     );
-    const campagneOpties = [
-      ...new Set(opties({ campagnes: [] }).map((r) => r.campagne).filter((c) => c.trim())),
-    ].sort((a, b) => a.localeCompare(b, "nl"));
 
     return {
       selectie,
@@ -162,9 +158,8 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
       dagen: perWeekdag(selectie),
       perMail: perMail(selectie, soorten),
       mailOpties: [...new Set([...mailOpties, ...mails])],
-      campagneOpties: [...new Set([...campagneOpties, ...campagnes])],
     };
-  }, [rijen, periode, periodeId, filter, soorten, mails, campagnes, korrel]);
+  }, [rijen, periode, periodeId, filter, soorten, mails, korrel]);
 
   if (!ingelogd) return <Inlogprompt tekst="Selligent mail staat achter de inlog." />;
 
@@ -207,16 +202,12 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
         mails={berekend?.mailOpties ?? []}
         gekozenMails={mails}
         onMails={setMails}
-        campagnes={berekend?.campagneOpties ?? []}
-        gekozenCampagnes={campagnes}
-        onCampagnes={setCampagnes}
         soort={soort}
         onSoort={setSoort}
         metTests={metTests}
         onTests={setMetTests}
         onWis={() => {
           setMails([]);
-          setCampagnes([]);
           setSoort("alle");
           setMetTests(false);
         }}

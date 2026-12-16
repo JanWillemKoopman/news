@@ -27,7 +27,7 @@ const SOORTEN: { id: Soort | "alle"; label: string; tip: string }[] = [
 ];
 
 /**
- * De filterbalk van Selligent mail: periode, mail, campagne, soort en testverzendingen,
+ * De filterbalk van Selligent mail: periode, mail, soort en testverzendingen,
  * in één kaart zoals op de Kanalen-pagina's. De chips onderaan zeggen wat er actief is.
  */
 export default function MailFilterBalk({
@@ -41,9 +41,6 @@ export default function MailFilterBalk({
   mails,
   gekozenMails,
   onMails,
-  campagnes,
-  gekozenCampagnes,
-  onCampagnes,
   soort,
   onSoort,
   metTests,
@@ -64,9 +61,6 @@ export default function MailFilterBalk({
   mails: string[];
   gekozenMails: string[];
   onMails: (m: string[]) => void;
-  campagnes: string[];
-  gekozenCampagnes: string[];
-  onCampagnes: (c: string[]) => void;
   soort: Soort | "alle";
   onSoort: (s: Soort | "alle") => void;
   metTests: boolean;
@@ -78,11 +72,6 @@ export default function MailFilterBalk({
   bezig: boolean;
 }) {
   const chips = [
-    ...gekozenCampagnes.map((w) => ({
-      soort: "Campagne",
-      waarde: w,
-      weg: () => onCampagnes(gekozenCampagnes.filter((c) => c !== w)),
-    })),
     ...gekozenMails.map((w) => ({
       soort: "Mail",
       waarde: w,
@@ -141,13 +130,6 @@ export default function MailFilterBalk({
           </div>
 
           <div className="ml-auto flex flex-wrap items-center divide-x divide-line">
-            <FilterSelect
-              label="Campagne"
-              options={campagnes}
-              selected={gekozenCampagnes}
-              onChange={onCampagnes}
-              zoekbaar
-            />
             <FilterSelect
               label="Mail"
               options={mails}

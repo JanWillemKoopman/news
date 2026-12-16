@@ -1112,7 +1112,7 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   echte verzendingen over meer dan 30 dagen is **Doorlopend** (APK-uitnodiging, Sunsetting,
   Klantenvertellen), anders **Eenmalig**; bepaald over het hele bestand, niet over de gekozen periode.
 - **Het scherm** (`components/selligentMail/`): filterbalk (periode 4 weken / 3 maanden (standaard) / 6
-  maanden / Dit jaar / Alles plus van/tot, Campagne, Mail, Alle/Eenmalig/Doorlopend, testverzendingen);
+  maanden / Dit jaar / Alles plus van/tot, Mail (het filter Campagne is op 16 december 2026 op verzoek weggehaald), Alle/Eenmalig/Doorlopend, testverzendingen);
   zeven kerncijfers (sinds 9 december 2026 ook Afmeldsignaal, twee decimalen) met het verschil met de even lange periode ervoor (ratio's in procentpunten, Verzonden
   zonder oordeel); "Verzonden e-mails per maand" (staven) met de gekozen ratio als lijn (klik op een tegel,
   geen lijn in een vak onder 100 verzonden). **De grafiek staat standaard per maand** (7 december 2026, op
