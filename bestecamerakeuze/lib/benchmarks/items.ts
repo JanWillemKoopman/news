@@ -17,7 +17,7 @@ import {
   type Soort,
 } from "./indeling";
 import type { Veld } from "./metrics";
-import { isMetaPixelEvent } from "@/lib/windsor/velden";
+import { isMetaPixelLead } from "@/lib/windsor/velden";
 
 export interface Item {
   bron: Bron;
@@ -168,11 +168,11 @@ export function naarItems(bron: Bron, rijen: WindsorRij[]): ItemsUitkomst {
         }
       }
     }
-    // Meta: alle eigen pixel-events (`conversions_offsite_conversion_fb_pixel_custom_*`) tellen als lead bovenop
+    // Meta: de eigen pixel-events (`conversions_offsite_conversion_fb_pixel_custom_*`, behalve contactLink en PageView4Plus) tellen als lead bovenop
     // `actions_lead`, net als op Social ads en in de analyse.
     if (bron === "meta_ads") {
       for (const [n, x] of Object.entries(r)) {
-        if (!isMetaPixelEvent(n)) continue;
+        if (!isMetaPixelLead(n)) continue;
         const w = getal(x);
         if (w) item.v.leads = (item.v.leads ?? 0) + w;
       }

@@ -43,7 +43,7 @@ test("lead-events: autoleads zonder vacature, nieuwsbrief en 'op de hoogte'", ()
   assert.equal(isSollicitatieEvent("generate_lead_vacature"), true);
 });
 
-test("naarItems: Meta-leads tellen alle eigen pixel-events mee", () => {
+test("naarItems: Meta-leads tellen eigen pixel-events mee, behalve contactLink en PageView4Plus", () => {
   const { items } = naarItems("meta_ads", [
     {
       account_name: "Porsche centrum Maastricht", campaign: "Proefritactie Macan", campaign_id: "9", spend: 100,
@@ -51,6 +51,8 @@ test("naarItems: Meta-leads tellen alle eigen pixel-events mee", () => {
       conversions_offsite_conversion_fb_pixel_custom_contactconfirm: 1,
       conversions_offsite_conversion_fb_pixel_custom_proefritconfirm: "2",
       conversion_values_offsite_conversion_fb_pixel_custom_proefritconfirm: 500,
+      conversions_offsite_conversion_fb_pixel_custom_contactlink: 4,
+      conversions_offsite_conversion_fb_pixel_custom_pageview4plus: 7,
     },
   ]);
   assert.equal(items[0].v.leads, 6);

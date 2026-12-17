@@ -6,6 +6,7 @@ import {
   POST_STATISTIEKEN,
   isConversieActie,
   isMetaPixelEvent,
+  isMetaPixelLead,
   labelVoorConversie,
   type Statistiek,
 } from "./velden.ts";
@@ -34,6 +35,14 @@ test("eigen pixel-events van Meta worden herkend, hun waarde niet", () => {
     false,
   );
   assert.equal(isMetaPixelEvent("actions_offsite_conversion_fb_pixel_custom"), false);
+});
+
+test("contactLink en PageView4Plus zijn eigen pixel-events maar geen lead", () => {
+  assert.equal(isMetaPixelLead("conversions_offsite_conversion_fb_pixel_custom_proefritconfirm"), true);
+  assert.equal(isMetaPixelLead("conversions_offsite_conversion_fb_pixel_custom_contactlink"), false);
+  assert.equal(isMetaPixelLead("conversions_offsite_conversion_fb_pixel_custom_pageview4plus"), false);
+  // Wel opgehaald, zodat ze op de Koppeltabel staan.
+  assert.equal(isConversieActie("conversions_offsite_conversion_fb_pixel_custom_contactlink", "facebook"), true);
 });
 
 test("de vaste Meta-statistieken tellen niet als maatwerkconversie", () => {

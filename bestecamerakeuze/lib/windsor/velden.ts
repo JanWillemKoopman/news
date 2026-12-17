@@ -712,15 +712,31 @@ export const META_PIXEL_EVENT_PREFIX = "conversions_offsite_conversion_fb_pixel_
 /**
  * Is dit een eigen pixel-event van Meta (`fbq('trackCustom', …)`)?
  *
- * Alle eigen pixel-events tellen als lead, bovenop Meta's `actions_lead` (besluit van de
+ * Eigen pixel-events tellen als lead, bovenop Meta's `actions_lead` (besluit van de
  * eigenaar, 17 december 2026): onder meer Proefrit Aanvraag, Offerte Aanvraag en
- * Contactformulier van Van den Udenhout en contactConfirm, proefritConfirm en contactLink
- * van Porsche. Meta schaart ze niet onder `lead`. Een nieuw event staat bij de eerste
+ * Contactformulier van Van den Udenhout en contactConfirm en proefritConfirm van Porsche;
+ * niet contactLink en PageView4Plus (`META_PIXEL_EVENTS_GEEN_LEAD`). Meta schaart ze niet onder `lead`. Een nieuw event staat bij de eerste
  * sync meteen aangevinkt op de Koppeltabel (`syncConversieActies`); uitvinken daar blijft
  * staan. De semantic layer (blok Meta Ads) en de benchmarks volgen dezelfde regel.
  */
 export function isMetaPixelEvent(veld: string): boolean {
   return veld.startsWith(META_PIXEL_EVENT_PREFIX);
+}
+
+/**
+ * Eigen pixel-events die géén lead zijn (besluit van de eigenaar, 17 december 2026):
+ * contactLink is een klik op bellen of mailen, PageView4Plus een bezoek van vier of meer
+ * pagina's. Ze staan op de Koppeltabel uitgevinkt (migratie 0079) en de benchmarks laten
+ * ze weg.
+ */
+export const META_PIXEL_EVENTS_GEEN_LEAD: ReadonlySet<string> = new Set([
+  "conversions_offsite_conversion_fb_pixel_custom_contactlink",
+  "conversions_offsite_conversion_fb_pixel_custom_pageview4plus",
+]);
+
+/** Telt dit eigen pixel-event als lead? Alle eigen events, behalve `META_PIXEL_EVENTS_GEEN_LEAD`. */
+export function isMetaPixelLead(veld: string): boolean {
+  return isMetaPixelEvent(veld) && !META_PIXEL_EVENTS_GEEN_LEAD.has(veld);
 }
 
 /** Herkent de maatwerkconversies in de veldcatalogus van Windsor. */
