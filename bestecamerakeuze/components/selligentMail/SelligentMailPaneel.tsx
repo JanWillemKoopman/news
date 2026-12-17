@@ -18,6 +18,7 @@ import {
   type Soort,
 } from "@/lib/selligentMail/berekening";
 import type { MailRij } from "@/lib/selligentMail/data";
+import { merkVanMail, sorteerMerken } from "@/lib/selligentMail/merk";
 import MailFilterBalk, { type PeriodeId } from "./MailFilterBalk";
 import MailFunnelEnDag from "./MailFunnelEnDag";
 import MailKerncijfers from "./MailKerncijfers";
@@ -74,6 +75,7 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
   const [periodeId, setPeriodeId] = useState<PeriodeId>("3m");
   const [eigen, setEigen] = useState<Periode | null>(null);
   const [mails, setMails] = useState<string[]>([]);
+  const [merken, setMerken] = useState<string[]>([]);
   const [soort, setSoort] = useState<Soort | "alle">("alle");
   const [metTests, setMetTests] = useState(false);
   const [lijn, setLijn] = useState<StatistiekId>("ctr");
@@ -125,11 +127,12 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
     () => ({
       periode,
       mails,
+      merken,
       campagnes: [],
       soorten: soort === "alle" ? [] : [soort],
       metTests,
     }),
-    [periode, mails, soort, metTests],
+    [periode, mails, merken, soort, metTests],
   );
 
   const berekend = useMemo(() => {
@@ -148,6 +151,10 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
     const mailOpties = [...new Set(opties({ mails: [] }).map((r) => r.mail))].sort((a, b) =>
       a.localeCompare(b, "nl"),
     );
+    const merkOpties = sorteerMerken([
+      ...opties({ merken: [] }).map((r) => merkVanMail(r.mail)),
+      ...merken,
+    ]);
 
     return {
       selectie,
@@ -158,8 +165,9 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
       dagen: perWeekdag(selectie),
       perMail: perMail(selectie, soorten),
       mailOpties: [...new Set([...mailOpties, ...mails])],
+      merkOpties,
     };
-  }, [rijen, periode, periodeId, filter, soorten, mails, korrel]);
+  }, [rijen, periode, periodeId, filter, soorten, mails, merken, korrel]);
 
   if (!ingelogd) return <Inlogprompt tekst="Selligent mail staat achter de inlog." />;
 
@@ -202,12 +210,16 @@ export default function SelligentMailPaneel({ ingelogd }: { ingelogd: boolean })
         mails={berekend?.mailOpties ?? []}
         gekozenMails={mails}
         onMails={setMails}
+        merken={berekend?.merkOpties ?? []}
+        gekozenMerken={merken}
+        onMerken={setMerken}
         soort={soort}
         onSoort={setSoort}
         metTests={metTests}
         onTests={setMetTests}
         onWis={() => {
           setMails([]);
+          setMerken([]);
           setSoort("alle");
           setMetTests(false);
         }}

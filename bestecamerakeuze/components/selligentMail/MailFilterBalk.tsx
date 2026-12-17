@@ -27,7 +27,7 @@ const SOORTEN: { id: Soort | "alle"; label: string; tip: string }[] = [
 ];
 
 /**
- * De filterbalk van Selligent mail: periode, mail, soort en testverzendingen,
+ * De filterbalk van Selligent mail: periode, mail, merk, soort en testverzendingen,
  * in één kaart zoals op de Kanalen-pagina's. De chips onderaan zeggen wat er actief is.
  */
 export default function MailFilterBalk({
@@ -41,6 +41,9 @@ export default function MailFilterBalk({
   mails,
   gekozenMails,
   onMails,
+  merken,
+  gekozenMerken,
+  onMerken,
   soort,
   onSoort,
   metTests,
@@ -61,6 +64,9 @@ export default function MailFilterBalk({
   mails: string[];
   gekozenMails: string[];
   onMails: (m: string[]) => void;
+  merken: string[];
+  gekozenMerken: string[];
+  onMerken: (m: string[]) => void;
   soort: Soort | "alle";
   onSoort: (s: Soort | "alle") => void;
   metTests: boolean;
@@ -72,6 +78,11 @@ export default function MailFilterBalk({
   bezig: boolean;
 }) {
   const chips = [
+    ...gekozenMerken.map((w) => ({
+      soort: "Merk",
+      waarde: w,
+      weg: () => onMerken(gekozenMerken.filter((m) => m !== w)),
+    })),
     ...gekozenMails.map((w) => ({
       soort: "Mail",
       waarde: w,
@@ -136,6 +147,14 @@ export default function MailFilterBalk({
               selected={gekozenMails}
               onChange={onMails}
               zoekbaar
+              breed
+            />
+            <FilterSelect
+              label="Merk"
+              options={merken}
+              selected={gekozenMerken}
+              onChange={onMerken}
+              uitlijnenRechts
             />
           </div>
         </div>

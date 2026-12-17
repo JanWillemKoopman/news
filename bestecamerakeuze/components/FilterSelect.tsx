@@ -29,6 +29,13 @@ type Props = {
    * gedraagt de control zich precies als voorheen.
    */
   labels?: Record<string, string>;
+  /**
+   * Een bredere knop, voor lange waarden zoals mailnamen (Selligent mail): de gekozen
+   * waarde blijft dan leesbaar in plaats van na een paar letters afgekapt.
+   */
+  breed?: boolean;
+  /** Het paneel rechts uitlijnen onder de knop, voor een filter aan de rechterrand van de balk. */
+  uitlijnenRechts?: boolean;
 };
 
 /**
@@ -44,6 +51,8 @@ export default function FilterSelect({
   onChange,
   zoekbaar = false,
   labels,
+  breed = false,
+  uitlijnenRechts = false,
 }: Props) {
   const toon = (waarde: string) => labels?.[waarde] ?? waarde;
   const [open, setOpen] = useState(false);
@@ -96,11 +105,11 @@ export default function FilterSelect({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex min-w-[128px] flex-col items-start gap-0.5 rounded-control px-3 py-1.5 text-left transition-colors duration-[var(--duur-snel)] hover:bg-surface"
+        className={`flex ${breed ? "min-w-[288px]" : "min-w-[128px]"} flex-col items-start gap-0.5 rounded-control px-3 py-1.5 text-left transition-colors duration-[var(--duur-snel)] hover:bg-surface`}
       >
         <span className="label-theme text-label text-ink-faint">{label}</span>
         <span className="flex items-center gap-1 text-sm font-medium text-ink">
-          <span className="max-w-32 truncate">{valueLabel}</span>
+          <span className={`${breed ? "max-w-64" : "max-w-32"} truncate`}>{valueLabel}</span>
           <IconChevronDown
             className={`h-3.5 w-3.5 shrink-0 text-ink-faint transition-transform duration-[var(--duur-snel)] ${open ? "rotate-180" : ""}`}
           />
@@ -112,8 +121,8 @@ export default function FilterSelect({
           role="listbox"
           aria-label={label}
           aria-multiselectable="true"
-          className={`absolute left-0 z-40 mt-1 flex max-h-72 flex-col overflow-hidden rounded-card border border-line bg-card p-1.5 shadow-dropdown ${
-            zoekbaar ? "w-80" : "w-56"
+          className={`absolute ${uitlijnenRechts ? "right-0" : "left-0"} z-40 mt-1 flex max-h-72 flex-col overflow-hidden rounded-card border border-line bg-card p-1.5 shadow-dropdown ${
+            zoekbaar || breed ? (breed ? "w-96" : "w-80") : "w-56"
           }`}
         >
           {zoekbaar && options.length > 8 && (

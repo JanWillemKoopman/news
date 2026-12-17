@@ -31,6 +31,7 @@
  */
 
 import type { MailRij } from "./data";
+import { merkVanMail } from "./merk";
 
 export const DOORLOPEND_NA_DAGEN = 30;
 
@@ -190,6 +191,8 @@ export interface MailFilter {
   mails: string[];
   /** Campagnenamen; leeg = alle campagnes. */
   campagnes?: string[];
+  /** Automerken, afgeleid uit de mailnaam (`merk.ts`); leeg = alle merken. */
+  merken?: string[];
   /** Leeg = alle soorten. */
   soorten: Soort[];
   /** Testverzendingen (CampagneId 0) meetellen. */
@@ -210,7 +213,9 @@ export function filterRijen(
   const mails = filter.mails.length ? new Set(filter.mails) : null;
   const soortSet = filter.soorten.length ? new Set(filter.soorten) : null;
   const campagnes = filter.campagnes?.length ? new Set(filter.campagnes) : null;
+  const merken = filter.merken?.length ? new Set(filter.merken) : null;
   return rijen.filter((r) => {
+    if (merken && !merken.has(merkVanMail(r.mail))) return false;
     if (campagnes && !campagnes.has(r.campagne)) return false;
     if (!filter.metTests && r.campagneId === "0") return false;
     if (periode && (r.datum < periode.van || r.datum > periode.tot)) return false;

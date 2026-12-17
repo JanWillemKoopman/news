@@ -1131,6 +1131,16 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   bestand heeft geen tijdstip); en de tabel "Resultaten per mail", sorteerbaar, met CSV-download. Een klik op
   een mailnaam zet de hele pagina op die mail en scrolt naar boven. Groen/rood in de tabel = een kwart boven
   of onder het gemiddelde van de selectie, alleen bij minstens 500 verzonden.
+- **Filter Merk** (17 december 2026, op verzoek): rechts naast Mail, dat breder is gemaakt (`breed` op
+  `FilterSelect`: knop 288px, paneel `w-96`; Merk heeft `uitlijnenRechts`). Het merk volgt **automatisch uit de
+  mailnaam** (`lib/selligentMail/merk.ts`, getest), dus een nieuwe mail valt vanzelf onder zijn merk; zonder merk
+  in de titel is het **Overig**. Herkend op woordbegin na normaliseren (accenten eraf, camelCase los): ook "VW",
+  "Skoda", **"LKW" = Volkswagen Bedrijfswagens** en modelnamen zonder merk ("ID-Polo", "Epiq", "Peaq"). Korte
+  afkortingen alleen als heel woord (anders vond "vw" ook "vwo"); woorden die ook iets anders zijn (Golf, Leon,
+  Born, Mini) staan er bewust niet in. Twee merken in één titel: het eerste telt ("SEATCUPRA" = SEAT). VELOO en
+  Apostle zijn geen automerk en vallen onder Overig. Nagelopen op de 189 mails van 17 december 2026: Volkswagen
+  12, VW Bedrijfswagens 10, Audi 14, Škoda 16, SEAT 6, CUPRA 8, Overig 124. Een nieuwe schrijfwijze = één naam
+  in `MERKEN`, met een testgeval.
 
 ### Tools → Online leads
 
