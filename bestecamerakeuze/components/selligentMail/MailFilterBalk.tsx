@@ -84,7 +84,7 @@ export default function MailFilterBalk({
       weg: () => onMerken(gekozenMerken.filter((m) => m !== w)),
     })),
     ...gekozenMails.map((w) => ({
-      soort: "Mail",
+      soort: "EDM titel",
       waarde: w,
       weg: () => onMails(gekozenMails.filter((m) => m !== w)),
     })),
@@ -142,7 +142,7 @@ export default function MailFilterBalk({
 
           <div className="ml-auto flex flex-wrap items-center divide-x divide-line">
             <FilterSelect
-              label="Mail"
+              label="EDM titel"
               options={mails}
               selected={gekozenMails}
               onChange={onMails}
@@ -154,6 +154,7 @@ export default function MailFilterBalk({
               options={merken}
               selected={gekozenMerken}
               onChange={onMerken}
+              breed
               uitlijnenRechts
             />
           </div>

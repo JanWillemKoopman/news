@@ -1140,8 +1140,9 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   Bij een mail over meer dagen blijft het een datumbereik en staat het eerste verzendmoment in de tooltip. De CSV
   heeft er drie kolommen bij. "Per verzenddag" rekent nog per weekdag, niet per uur. Groen/rood in de tabel = een kwart boven
   of onder het gemiddelde van de selectie, alleen bij minstens 500 verzonden.
-- **Filter Merk** (17 december 2026, op verzoek): rechts naast Mail, dat breder is gemaakt (`breed` op
-  `FilterSelect`: knop 288px, paneel `w-96`; Merk heeft `uitlijnenRechts`). Het merk volgt **automatisch uit de
+- **Filter Merk** (17 december 2026, op verzoek): rechts naast het filter Mail, dat sindsdien **"EDM titel"**
+  heet (ook op de chip; de tabel en de CSV zeggen nog "Mail"). Beide even breed (`breed` op `FilterSelect`: knop
+  288px, paneel `w-96`; Merk heeft daarnaast `uitlijnenRechts`). Het merk volgt **automatisch uit de
   mailnaam** (`lib/selligentMail/merk.ts`, getest), dus een nieuwe mail valt vanzelf onder zijn merk; zonder merk
   in de titel is het **Overig**. Herkend op woordbegin na normaliseren (accenten eraf, camelCase los): ook "VW",
   "Skoda", **"LKW" = Volkswagen Bedrijfswagens** en modelnamen zonder merk ("ID-Polo", "Epiq", "Peaq"). Korte
