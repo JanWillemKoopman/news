@@ -1064,6 +1064,13 @@ niet uit af te lezen zijn:
     **Kijk hier dus als eerste** als deze pagina ooit wéér traag wordt vóórdat je een
     nieuwe index overweegt: `explain (analyze, buffers)` op de query, en vergelijk met
     `enable_indexscan/enable_bitmapscan` uit.
+  - **Derde keer, december 2026, en nu op de volgorde op schijf** (migratie 0078). Social
+    ads, 30 dagen, gaf de timeout terwijl de tabel kleiner was dan ooit (139.000 rijen). De
+    sync herschrijft elke nacht de laatste dertig dagen, en een bijgewerkte rij belandt waar
+    ruimte is: 15.461 rijen lagen op 13.385 pagina's (1–5 s, soms > 15 s). Gesorteerd op
+    `(bron, datum)` is dat 999 pagina's en 17 ms. Daarom `cluster` op die index, elke nacht
+    om 02:50 UTC via pg_cron (`advertenties-ordenen`). **Eerste controle bij traagheid**:
+    pagina's (`Buffers`) tegen rijen; veel meer pagina's dan rijen ÷ 15 = verspreid.
 - **Budget en pacing komen uit de sheet.** De koppeling loopt over `sheet_campagne` in de
   koppeltabel; de route haalt daar budget, doelen en looptijd bij op en vraagt de uitgaven
   op over de **eigen looptijd** van de campagne — een budget is geen periodecijfer, dus
