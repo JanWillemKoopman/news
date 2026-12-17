@@ -39,7 +39,7 @@ accountfilter); onbekende accounts slaat het script over en meldt ze.
 
 | Bron (`<bron>` in het script) | Connector | Velden |
 |---|---|---|
-| `meta_ads` | `facebook` | `account_id, account_name, campaign_id, campaign, campaign_objective, spend, impressions, reach, clicks, actions_link_click, actions_landing_page_view, actions_post_engagement, actions_video_view, actions_lead` |
+| `meta_ads` | `facebook` | `account_id, account_name, campaign_id, campaign, campaign_objective, spend, impressions, reach, clicks, actions_link_click, actions_landing_page_view, actions_post_engagement, actions_video_view, actions_lead` plus alle velden `conversions_offsite_conversion_fb_pixel_custom_*` die `get_fields` geeft (de eigen pixel-events; ze tellen als lead en `items.ts` telt ze bij de leads op) |
 | `google_ads` | `google_ads` | `account_id, account_name, campaign_id, campaign, campaign_type, spend, impressions, clicks, conversions` |
 | `linkedin_ads` | `linkedin` | `account_id, account_name, campaign_id, campaign, spend, impressions, clicks, total_engagements, oneclickleads` (geen bereik: LinkedIn geeft dat alleen tot 92 dagen) |
 | `ga4` | `googleanalytics4` | opvraging 1 per property: `account_id, account_name, landing_page, sessions, engaged_sessions, user_engagement_duration, screen_page_views, conversions`; opvraging 2 per property: `account_id, account_name, landing_page, event_name, event_count` met filter `event_name` begint met `generate_lead` |

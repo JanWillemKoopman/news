@@ -46,6 +46,7 @@ import {
   OPHAALVELDEN,
   PAGINAVELDEN,
   isConversieActie,
+  isMetaPixelEvent,
   labelVoorConversie,
 } from "@/lib/windsor/velden";
 import {
@@ -177,8 +178,10 @@ export async function syncConversieActies(client: Client): Promise<{
 
       velden[connector].push(veld.id);
       const res = await client.query(
-        `insert into dataloket.windsor_conversie_acties (veld, bron, label, laatst_gezien)
-         values ($1, $2, $3, $4)
+        // Een eigen pixel-event van Meta telt standaard als lead (`isMetaPixelEvent`). Dat
+        // geldt alleen bij de eerste keer: wie hem op de Koppeltabel uitvinkt, houdt dat.
+        `insert into dataloket.windsor_conversie_acties (veld, bron, label, laatst_gezien, telt_als_lead)
+         values ($1, $2, $3, $4, $5)
          on conflict (veld) do update
            set laatst_gezien = excluded.laatst_gezien,
                label = case when dataloket.windsor_conversie_acties.gewijzigd
@@ -190,6 +193,7 @@ export async function syncConversieActies(client: Client): Promise<{
           connector === "facebook" ? "meta" : "google",
           labelVoorConversie(veld.id),
           vandaag,
+          connector === "facebook" && isMetaPixelEvent(veld.id),
         ],
       );
       if (res.rows[0]?.is_nieuw) nieuw++;

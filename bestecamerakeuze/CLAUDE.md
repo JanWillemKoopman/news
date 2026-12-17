@@ -918,6 +918,16 @@ niet uit af te lezen zijn:
     plekken: een vinkje dat er per ongeluk toch staat mag geen verkeerd cijfer opleveren.
   - Zolang er niets is aangevinkt verdwijnen de betreffende kolommen van de pagina, in
     plaats van als nul te verschijnen.
+  - **Alle eigen pixel-events van Meta tellen als lead** (17 december 2026, besluit van de
+    eigenaar; migratie 0078). Windsor levert ze niet als `actions_*` maar als
+    `conversions_offsite_conversion_fb_pixel_custom_<naam>` (één veld per event: Proefrit
+    Aanvraag, Offerte Aanvraag, Contactformulier … van Van den Udenhout, contactConfirm,
+    proefritConfirm, contactLink, buttonBE van Porsche). `isConversieActie` neemt ze mee,
+    `syncConversieActies` vinkt een nieuw event bij de eerste keer zelf aan als lead
+    (`isMetaPixelEvent`; uitvinken op de Koppeltabel blijft staan). Meta schaart ze niet
+    onder `lead`, maar een formulier dat zowel Lead als een eigen event afvuurt telt wel twee
+    keer. De semantic layer (blok Meta Ads, versie 27) en de benchmarks (`items.ts`) tellen
+    ze op dezelfde manier. De rijen vanaf juli 2026 zijn op 17 december met de hand aangevuld.
   - **Verhoudingen horen er niet tussen.** Windsor biedt naast elke actie ook zijn
     percentage aan (`conversions_from_interactions_rate` is het conversiepercentage, geen
     aantal). Die stonden gewoon in de keuzelijst en waren aan te vinken als lead, waarna

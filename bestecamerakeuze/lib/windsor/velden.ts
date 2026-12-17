@@ -706,6 +706,23 @@ function isVerhouding(veld: string): boolean {
   return veld.endsWith("_rate") || veld.endsWith("_ratio");
 }
 
+/** Voorvoegsel van de eigen pixel-events van Meta in Windsor (één veld per eventnaam). */
+export const META_PIXEL_EVENT_PREFIX = "conversions_offsite_conversion_fb_pixel_custom_";
+
+/**
+ * Is dit een eigen pixel-event van Meta (`fbq('trackCustom', …)`)?
+ *
+ * Alle eigen pixel-events tellen als lead, bovenop Meta's `actions_lead` (besluit van de
+ * eigenaar, 17 december 2026): onder meer Proefrit Aanvraag, Offerte Aanvraag en
+ * Contactformulier van Van den Udenhout en contactConfirm, proefritConfirm en contactLink
+ * van Porsche. Meta schaart ze niet onder `lead`. Een nieuw event staat bij de eerste
+ * sync meteen aangevinkt op de Koppeltabel (`syncConversieActies`); uitvinken daar blijft
+ * staan. De semantic layer (blok Meta Ads) en de benchmarks volgen dezelfde regel.
+ */
+export function isMetaPixelEvent(veld: string): boolean {
+  return veld.startsWith(META_PIXEL_EVENT_PREFIX);
+}
+
 /** Herkent de maatwerkconversies in de veldcatalogus van Windsor. */
 export function isConversieActie(veld: string, connector: string): boolean {
   if (isVerhouding(veld)) return false;
@@ -721,6 +738,10 @@ export function isConversieActie(veld: string, connector: string): boolean {
     // 'publisher_platform'}] are incompatible with 'omni' and 'ranking' fields". Het zijn
     // bovendien standaard e-commerce-acties (add_to_cart, app_install, purchase) waar een
     // autodealer niets mee doet.
+    // Eigen pixel-events (`fbq('trackCustom', …)`) staan niet onder actions_ maar als
+    // `conversions_offsite_conversion_fb_pixel_custom_<naam>`, één veld per event (de
+    // waarde ernaast, `conversion_values_…`, valt af). Ze tellen standaard als lead.
+    if (isMetaPixelEvent(veld)) return true;
     return (
       veld.startsWith("actions_") &&
       !veld.startsWith("actions_omni_") &&
@@ -773,6 +794,7 @@ const VASTE_GOOGLE_CONVERSIES = new Set([
 export function labelVoorConversie(veld: string): string {
   const kaal = veld
     .replace(/^actions_/, "")
+    .replace(/^conversions_offsite_conversion_fb_pixel_custom_/, "Pixel-event ")
     .replace(/^conversions_/, "")
     .replace(/^ga4_https_udenhout_nl_web_/, "")
     .replace(/^bic_bedrijfswagen_inbouw_centrum_ga4_web_/, "BIC ")

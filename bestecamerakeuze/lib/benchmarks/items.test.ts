@@ -42,3 +42,16 @@ test("lead-events: autoleads zonder vacature, nieuwsbrief en 'op de hoogte'", ()
   assert.equal(isAutoleadEvent("generate_lead_hou_me_op_de_hoogte"), false);
   assert.equal(isSollicitatieEvent("generate_lead_vacature"), true);
 });
+
+test("naarItems: Meta-leads tellen alle eigen pixel-events mee", () => {
+  const { items } = naarItems("meta_ads", [
+    {
+      account_name: "Porsche centrum Maastricht", campaign: "Proefritactie Macan", campaign_id: "9", spend: 100,
+      actions_lead: 3,
+      conversions_offsite_conversion_fb_pixel_custom_contactconfirm: 1,
+      conversions_offsite_conversion_fb_pixel_custom_proefritconfirm: "2",
+      conversion_values_offsite_conversion_fb_pixel_custom_proefritconfirm: 500,
+    },
+  ]);
+  assert.equal(items[0].v.leads, 6);
+});

@@ -5,6 +5,7 @@ import {
   ADVERTENTIE_STATISTIEKEN,
   POST_STATISTIEKEN,
   isConversieActie,
+  isMetaPixelEvent,
   labelVoorConversie,
   type Statistiek,
 } from "./velden.ts";
@@ -17,6 +18,22 @@ test("maatwerkconversies van Meta worden herkend", () => {
   assert.equal(isConversieActie("actions_proefrit_aanvraag", "facebook"), true);
   assert.equal(isConversieActie("actions_werkplaatsplanner", "facebook"), true);
   assert.equal(isConversieActie("actions_pce_klik_op_whatsapp", "facebook"), true);
+});
+
+test("eigen pixel-events van Meta worden herkend, hun waarde niet", () => {
+  // Alle eigen pixel-events tellen als lead (Koppeltabel); zonder dit kwamen ze nooit in de jsonb.
+  for (const veld of [
+    "conversions_offsite_conversion_fb_pixel_custom_contactconfirm",
+    "conversions_offsite_conversion_fb_pixel_custom_proefrit_aanvraag",
+  ]) {
+    assert.equal(isConversieActie(veld, "facebook"), true);
+    assert.equal(isMetaPixelEvent(veld), true);
+  }
+  assert.equal(
+    isConversieActie("conversion_values_offsite_conversion_fb_pixel_custom_contactconfirm", "facebook"),
+    false,
+  );
+  assert.equal(isMetaPixelEvent("actions_offsite_conversion_fb_pixel_custom"), false);
 });
 
 test("de vaste Meta-statistieken tellen niet als maatwerkconversie", () => {
