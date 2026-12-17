@@ -1137,9 +1137,10 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   in de titel is het **Overig**. Herkend op woordbegin na normaliseren (accenten eraf, camelCase los): ook "VW",
   "Skoda", **"LKW" = Volkswagen Bedrijfswagens** en modelnamen zonder merk ("ID-Polo", "Epiq", "Peaq"). Korte
   afkortingen alleen als heel woord (anders vond "vw" ook "vwo"); woorden die ook iets anders zijn (Golf, Leon,
-  Born, Mini) staan er bewust niet in. Twee merken in één titel: het eerste telt ("SEATCUPRA" = SEAT). VELOO en
-  Apostle zijn geen automerk en vallen onder Overig. Nagelopen op de 189 mails van 17 december 2026: Volkswagen
-  12, VW Bedrijfswagens 10, Audi 14, Škoda 16, SEAT 6, CUPRA 8, Overig 124. Een nieuwe schrijfwijze = één naam
+  Born, Mini) staan er bewust niet in. Twee merken in één titel: het eerste telt ("SEATCUPRA" = SEAT). **VELOO**
+  (fietsen) is geen automerk maar staat op verzoek als eigen merk in het filter, na Bentley; Apostle valt onder
+  Overig. Nagelopen op de 189 mails van 17 december 2026: Volkswagen 12, VW Bedrijfswagens 10, Audi 14, Škoda 16,
+  SEAT 6, CUPRA 8, VELOO 10, Overig 114. Een nieuwe schrijfwijze = één naam
   in `MERKEN`, met een testgeval.
 
 ### Tools → Online leads

@@ -24,8 +24,8 @@ export const OVERIG = "Overig";
  * De merken van de groep eerst (in deze volgorde in het filter), daarna overige automerken
  * die in een occasion- of inruilmail kunnen staan. Merk- en modelnamen die ook een gewoon
  * woord of een naam zijn ("Mini", "Smart", "Golf", "Leon", "Born") staan er bewust niet in:
- * die zouden een golfdag of een mail aan Leon verkeerd indelen. VELOO (fietsen) en Apostle
- * zijn geen automerk en vallen onder "Overig".
+ * die zouden een golfdag of een mail aan Leon verkeerd indelen. VELOO (fietsen) is geen
+ * automerk maar staat op verzoek wel als eigen merk in het filter; Apostle valt onder "Overig".
  */
 const MERKEN: { merk: string; namen: string[] }[] = [
   {
@@ -64,6 +64,8 @@ const MERKEN: { merk: string; namen: string[] }[] = [
   { merk: "CUPRA", namen: ["cupra", "raval", "formentor", "tavascan"] },
   { merk: "Porsche", namen: ["porsche", "taycan", "macan", "cayenne", "panamera"] },
   { merk: "Bentley", namen: ["bentley"] },
+  // VELOO (fietsen) is geen automerk, maar wel een eigen bedrijf met eigen mails (op verzoek).
+  { merk: "VELOO", namen: ["veloo"] },
   { merk: "Lamborghini", namen: ["lamborghini"] },
   { merk: "BMW", namen: ["bmw"] },
   { merk: "Mercedes-Benz", namen: ["mercedes"] },

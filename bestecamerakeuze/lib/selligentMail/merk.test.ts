@@ -24,6 +24,8 @@ test("herkent het merk in echte mailnamen", () => {
     ["20260101_VWBedrijfswagens-Amarok", "Volkswagen Bedrijfswagens"],
     ["20260101_VW Bedrijfswagens", "Volkswagen Bedrijfswagens"],
     ["20260101_PorscheTaycan", "Porsche"],
+    ["20261104_VELOO-november", "VELOO"],
+    ["20260505_VELOO", "VELOO"],
   ];
   for (const [titel, merk] of gevallen) assert.equal(merkVanMail(titel), merk, titel);
 });
@@ -32,7 +34,6 @@ test("zonder merk in de titel is het Overig", () => {
   for (const titel of [
     "20260522_Pinksteren",
     "APK-uitnodiging",
-    "20261104_VELOO-november",
     "20260126_Apostle",
     "20260101_Golfdag",
     "20260101_VWO-ouders",
