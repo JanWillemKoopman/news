@@ -1137,7 +1137,8 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   een mailnaam zet de hele pagina op die mail en scrolt naar boven. **"Verzonden op" toont sinds 17 december 2026 ook het
   tijdstip** ("17 december 2026, 09:00"): het vroegste Verzendtijdstip op de eerste verzenddag, met in de tooltip
   tot hoe laat en hoe lang het verzenden duurde (`eersteTijd`, `eersteTijdLaatste`, `eersteDuur` in `perMail`).
-  Bij een mail over meer dagen blijft het een datumbereik en staat het eerste verzendmoment in de tooltip. De CSV
+  Ook bij een mail over meer dagen staat er de eerste verzending (op verzoek, geen datumbereik meer); het aantal
+  verzenddagen en de laatste dag staan in de tooltip. De CSV
   heeft er drie kolommen bij. "Per verzenddag" rekent nog per weekdag, niet per uur. Groen/rood in de tabel = een kwart boven
   of onder het gemiddelde van de selectie, alleen bij minstens 500 verzonden.
 - **Filter Merk** (17 december 2026, op verzoek): rechts naast het filter Mail, dat sindsdien **"EDM titel"**

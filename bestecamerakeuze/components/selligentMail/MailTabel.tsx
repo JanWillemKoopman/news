@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { IconArrowDown, IconArrowUp, IconDownload, IconSearch } from "@/components/icons";
 import type { MailRegel, Totaal } from "@/lib/selligentMail/berekening";
-import { duur, getal, kortDatum, kortTijd, langDatum, procent } from "./opmaak";
+import { duur, getal, kortTijd, langDatum, procent } from "./opmaak";
 
 type Kolom =
   | "mail"
@@ -20,7 +20,7 @@ const KOLOMMEN: { id: Kolom; label: string; tip: string; ratio?: boolean }[] = [
   {
     id: "eerste",
     label: "Verzonden op",
-    tip: "Eerste verzenddag in de selectie, met het tijdstip waarop het verzenden begon (zoals Selligent het levert; de tijdzone is nog niet gecontroleerd)",
+    tip: "De eerste verzending in de selectie: dag en tijdstip waarop het verzenden begon; bij een mail over meer dagen staat de rest in de tooltip (zoals Selligent het levert; de tijdzone is nog niet gecontroleerd)",
   },
   { id: "verzonden", label: "Verzonden", tip: "Sends" },
   { id: "afleverRatio", label: "Afgeleverd", tip: "Verzonden ÷ verzendregistraties", ratio: true },
@@ -187,21 +187,19 @@ export default function MailTabel({
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right text-ink-muted">
-                    {r.dagen > 1 ? (
-                      <span
-                        data-tip={`${r.dagen} verzenddagen, ${langDatum(r.eerste)} t/m ${langDatum(r.laatste)}${
-                          r.eersteTijd ? `\nEerste verzending: ${verzendMoment(r)}` : ""
-                        }`}
-                      >
-                        {kortDatum(r.eerste)} – {kortDatum(r.laatste)}
-                      </span>
-                    ) : r.eersteTijd ? (
-                      <span data-tip={verzendMoment(r)}>
-                        {langDatum(r.eerste)}, {kortTijd(r.eersteTijd)}
-                      </span>
-                    ) : (
-                      langDatum(r.eerste)
-                    )}
+                    {/* Altijd de eerste verzending; een mail over meer dagen noemt de rest in de tooltip. */}
+                    <span
+                      data-tip={
+                        r.dagen > 1
+                          ? `Eerste verzending: ${verzendMoment(r)}\n${r.dagen} verzenddagen, t/m ${langDatum(r.laatste)}`
+                          : r.eersteTijd
+                            ? verzendMoment(r)
+                            : undefined
+                      }
+                    >
+                      {langDatum(r.eerste)}
+                      {r.eersteTijd && `, ${kortTijd(r.eersteTijd)}`}
+                    </span>
                   </td>
                   <td className="px-3 py-2 text-right text-ink">{getal(r.verzonden)}</td>
                   <RatioCel waarde={r.afleverRatio} gemiddeld={totaal.afleverRatio} volume={r.verzonden} />
