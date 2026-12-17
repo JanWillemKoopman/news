@@ -310,6 +310,16 @@ export interface MailRegel extends Totaal {
   laatste: string;
   /** Aantal verzenddagen in de selectie. */
   dagen: number;
+  /** Eerste verzendtijdstip op de eerste verzenddag (`HH:MM:SS`), null als onbekend. */
+  eersteTijd: string | null;
+  /** Laatste verzendtijdstip op de eerste verzenddag. */
+  eersteTijdLaatste: string | null;
+  /** Verzendduur op de eerste verzenddag: van het eerste tot het laatste tijdstip, in seconden. */
+  eersteDuur: number | null;
+}
+
+function seconden(tijd: string): number {
+  return Number(tijd.slice(0, 2)) * 3600 + Number(tijd.slice(3, 5)) * 60 + Number(tijd.slice(6, 8));
 }
 
 /** Eén regel per mailnaam, over de rijen in de selectie. */
@@ -325,6 +335,22 @@ export function perMail(rijen: readonly MailRij[], soorten: Map<string, Soort>):
     const echte = g.filter((r) => r.campagneId !== "0");
     const datums = (echte.length ? echte : g).map((r) => r.datum).sort();
     const campagnes = [...new Set(echte.map((r) => r.campagne).filter((c) => c.trim()))];
+    // Het verzendmoment van de eerste dag: het vroegste begin en het laatste eind over alle
+    // rijen van die dag (een mail kan op één dag in meer campagnes of mailversies staan).
+    const eersteDag = (echte.length ? echte : g).filter((r) => r.datum === datums[0]);
+    const begin = eersteDag.map((r) => r.tijd).filter((t): t is string => t !== null).sort();
+    const eind = eersteDag
+      .map((r) => r.tijdLaatste ?? r.tijd)
+      .filter((t): t is string => t !== null)
+      .sort();
+    const eersteTijd = begin[0] ?? null;
+    const eersteTijdLaatste = eind[eind.length - 1] ?? null;
+    const eersteDuur =
+      eersteTijd && eersteTijdLaatste
+        ? Math.max(0, seconden(eersteTijdLaatste) - seconden(eersteTijd))
+        : eersteDag.length === 1
+          ? eersteDag[0].duurSeconden
+          : null;
     regels.push({
       mail,
       campagnes,
@@ -332,6 +358,9 @@ export function perMail(rijen: readonly MailRij[], soorten: Map<string, Soort>):
       eerste: datums[0],
       laatste: datums[datums.length - 1],
       dagen: new Set(datums).size,
+      eersteTijd,
+      eersteTijdLaatste,
+      eersteDuur,
       ...telOp(g),
     });
   }
@@ -346,7 +375,7 @@ export interface WeekdagPunt extends Totaal {
   mails: number;
 }
 
-/** Per verzenddag van de week. Het bestand heeft geen tijdstip, dus per uur kan niet. */
+/** Per verzenddag van de week. Sinds december 2026 heeft het bestand een tijdstip; per uur is (nog) niet gebouwd. */
 export function perWeekdag(rijen: readonly MailRij[]): WeekdagPunt[] {
   const groepen = WEEKDAGEN.map(() => ({ rijen: [] as MailRij[], mails: new Set<string>() }));
   for (const r of rijen) {

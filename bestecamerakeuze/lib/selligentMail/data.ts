@@ -34,6 +34,16 @@ export interface MailRij {
    * afmeldkolom heeft: dan is het onbekend, niet nul.
    */
   afmelders: number | null;
+  /**
+   * Tijdstip van de eerste verzending op deze dag (`HH:MM:SS`, kolom Verzendtijdstip), zoals
+   * Selligent het levert; de tijdzone is (december 2026) nog niet gecontroleerd. Null als het
+   * bestand de kolom niet heeft of de cel leeg of onleesbaar is.
+   */
+  tijd: string | null;
+  /** Tijdstip van de laatste verzending op deze dag (LaatsteVerzendtijdstip). */
+  tijdLaatste: string | null;
+  /** Hoe lang het verzenden duurde, in seconden (VerzendduurSeconden). */
+  duurSeconden: number | null;
 }
 
 export interface MailBestand {
@@ -63,6 +73,26 @@ const KOLOMMEN = {
  * "Unsubscribes"), zodat een kleine naamswijziging in de export de pagina niet breekt.
  */
 const AFMELD_KOLOM = /afmeld|unsubscri|uitschrijv|opt-?out/i;
+
+/**
+ * De tijdkolommen zijn op 17 december 2026 toegevoegd en zijn optioneel: een ouder bestand
+ * zonder deze kolommen leest gewoon, alleen zonder tijdstip. VerzendDatumTijd en Verzenduur
+ * staan er ook in, maar zijn af te leiden uit Verzenddatum en Verzendtijdstip.
+ */
+const TIJD_KOLOMMEN = {
+  tijd: "verzendtijdstip",
+  tijdLaatste: "laatsteverzendtijdstip",
+  duurSeconden: "verzendduurseconden",
+} as const;
+
+/** `9:00:02` of `09:00` → `09:00:02` / `09:00:00`. Null als het geen tijdstip is. */
+export function leesTijd(waarde: string | undefined): string | null {
+  const m = (waarde ?? "").trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (!m) return null;
+  const [u, min, sec = "00"] = [Number(m[1]), m[2], m[3]];
+  if (u > 23 || Number(min) > 59 || Number(sec) > 59) return null;
+  return `${String(u).padStart(2, "0")}:${min}:${sec}`;
+}
 
 export function afmeldKolom(kop: readonly string[]): number {
   return kop.findIndex((k) => AFMELD_KOLOM.test(k));
@@ -101,6 +131,12 @@ export function leesMailCsv(tekst: string): MailBestand {
     index[sleutel as keyof typeof KOLOMMEN] = i;
   }
   const afmeldIndex = afmeldKolom(kop);
+  const kleineKop = kop.map((k) => k.toLowerCase());
+  const tijdIndex = {
+    tijd: kleineKop.indexOf(TIJD_KOLOMMEN.tijd),
+    tijdLaatste: kleineKop.indexOf(TIJD_KOLOMMEN.tijdLaatste),
+    duurSeconden: kleineKop.indexOf(TIJD_KOLOMMEN.duurSeconden),
+  };
 
   const rijen: MailRij[] = [];
   let overgeslagen = 0;
@@ -142,6 +178,13 @@ export function leesMailCsv(tekst: string): MailBestand {
       klikken,
       uniekeKlikken,
       afmelders,
+      // Een onleesbaar tijdstip maakt de regel niet kapot: de cijfers kloppen dan nog steeds.
+      tijd: tijdIndex.tijd >= 0 ? leesTijd(v[tijdIndex.tijd]) : null,
+      tijdLaatste: tijdIndex.tijdLaatste >= 0 ? leesTijd(v[tijdIndex.tijdLaatste]) : null,
+      duurSeconden:
+        tijdIndex.duurSeconden >= 0 && v[tijdIndex.duurSeconden].trim() !== ""
+          ? getal(v[tijdIndex.duurSeconden])
+          : null,
     });
   }
   return { rijen, overgeslagen };

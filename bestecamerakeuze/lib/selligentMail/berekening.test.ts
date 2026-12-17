@@ -12,7 +12,7 @@ import {
   weeknummer,
   type MailFilter,
 } from "./berekening.ts";
-import { leesDatum, leesMailCsv, type MailRij } from "./data.ts";
+import { leesDatum, leesMailCsv, leesTijd, type MailRij } from "./data.ts";
 
 const KOP =
   "CampagneId;CampagneNaam;MailId;MailNaam;Verzenddatum;Verzendregistraties;Sends;Opens;UniekeOpens;Klikken;UniekeKlikken";
@@ -31,6 +31,9 @@ function rij(deel: Partial<MailRij>): MailRij {
     klikken: 0,
     uniekeKlikken: 0,
     afmelders: null,
+    tijd: null,
+    tijdLaatste: null,
+    duurSeconden: null,
     ...deel,
   };
 }
@@ -205,4 +208,53 @@ test("per mail en per weekdag tellen op tot hetzelfde totaal", () => {
     dagen.reduce((s, d) => s + d.verzonden, 0),
     mails.reduce((s, m) => s + m.verzonden, 0),
   );
+});
+
+test("leest het verzendtijdstip", () => {
+  assert.equal(leesTijd("09:00:02"), "09:00:02");
+  assert.equal(leesTijd("9:03"), "09:03:00");
+  assert.equal(leesTijd(""), null);
+  assert.equal(leesTijd("25:00:00"), null);
+  assert.equal(leesTijd("2026-12-17 09:00:02"), null);
+});
+
+test("leest de tijdkolommen als ze er zijn, en het oude bestand zonder", () => {
+  const kop = `${KOP};Afmelders;Verzendtijdstip;LaatsteVerzendtijdstip;VerzendDatumTijd;Verzenduur;VerzendduurSeconden`;
+  const { rijen, overgeslagen } = leesMailCsv(
+    [
+      kop,
+      "1;C;1;M;17/12/2026 0:00:00;100;100;50;40;10;8;1;09:00:02;09:03:48;2026-12-17 09:00:02;9;226",
+      // Een lege of onleesbare tijd maakt de regel niet kapot.
+      "1;C;2;N;17/12/2026 0:00:00;10;10;5;4;1;1;0;;;;;",
+      "1;C;3;O;17/12/2026 0:00:00;10;10;5;4;1;1;0;later;;;;",
+    ].join("\n"),
+  );
+  assert.equal(overgeslagen, 0);
+  assert.deepEqual(
+    rijen.map((r) => [r.tijd, r.tijdLaatste, r.duurSeconden]),
+    [
+      ["09:00:02", "09:03:48", 226],
+      [null, null, null],
+      [null, null, null],
+    ],
+  );
+  const oud = leesMailCsv([KOP, "1;C;1;M;7/12/2026 0:00:00;100;100;50;40;10;8"].join("\n"));
+  assert.equal(oud.rijen[0].tijd, null);
+});
+
+test("perMail geeft het verzendmoment van de eerste verzenddag", () => {
+  const regels = perMail(
+    [
+      rij({ mail: "A", datum: "2026-12-17", tijd: "09:00:02", tijdLaatste: "09:03:48", duurSeconden: 226 }),
+      // Zelfde mail, zelfde dag, andere mailversie: vroegste begin en laatste eind tellen.
+      rij({ mail: "A", datum: "2026-12-17", mailId: "2", tijd: "08:59:30", tijdLaatste: "09:01:00" }),
+      rij({ mail: "A", datum: "2026-12-18", tijd: "07:00:00", tijdLaatste: "07:01:00" }),
+      rij({ mail: "B", datum: "2026-12-17" }),
+    ],
+    new Map(),
+  );
+  const a = regels.find((r) => r.mail === "A")!;
+  assert.deepEqual([a.eersteTijd, a.eersteTijdLaatste, a.eersteDuur], ["08:59:30", "09:03:48", 258]);
+  const b = regels.find((r) => r.mail === "B")!;
+  assert.deepEqual([b.eersteTijd, b.eersteTijdLaatste, b.eersteDuur], [null, null, null]);
 });

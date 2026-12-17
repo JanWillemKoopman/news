@@ -71,6 +71,9 @@ test("filterRijen filtert op merk", () => {
     klikken: 0,
     uniekeKlikken: 0,
     afmelders: null,
+    tijd: null,
+    tijdLaatste: null,
+    duurSeconden: null,
   });
   const rijen = [rij("20260213_SEAT"), rij("20260130_LKW"), rij("20260522_Pinksteren")];
   const filter = { periode: null, mails: [], soorten: [], metTests: false };

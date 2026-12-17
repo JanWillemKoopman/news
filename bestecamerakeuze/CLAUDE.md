@@ -1111,7 +1111,12 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   MailId, MailNaam, Verzenddatum (d/m/jjjj), Verzendregistraties, Sends, Opens, UniekeOpens, Klikken,
   UniekeKlikken, plus (sinds 9 december 2026) een **afmeldkolom**. Die is optioneel en wordt op een deel
   van de naam gevonden (`afmeld`, `unsubscri`, `uitschrijv`, `opt-out`; `afmeldKolom` in `data.ts`); ontbreekt
-  hij, dan zijn afmelders onbekend (null, "–" op het scherm), nooit nul. Opens en kliks tellen bij de verzenddag. Zo'n 130 kB zonder persoonsgegevens, dus
+  hij, dan zijn afmelders onbekend (null, "–" op het scherm), nooit nul. **Tijdkolommen** (17 december 2026, door de
+  eigenaar aan de export toegevoegd, ook optioneel): Verzendtijdstip, LaatsteVerzendtijdstip, VerzendDatumTijd,
+  Verzenduur en VerzendduurSeconden. Gelezen worden Verzendtijdstip, LaatsteVerzendtijdstip en VerzendduurSeconden
+  (`leesTijd` in `data.ts`, getest); de andere twee zijn daaruit af te leiden. Een leeg of onleesbaar tijdstip maakt
+  de regel niet kapot (null). **De tijdzone is nog niet gecontroleerd**: de tijden staan er zoals Selligent ze
+  levert, en de kolomtip zegt dat. Opens en kliks tellen bij de verzenddag. Zo'n 130 kB zonder persoonsgegevens, dus
   `/api/selligent-mail` stuurt alle rijen en de pagina rekent in de browser. Kapotte regels worden
   overgeslagen en onderaan geteld.
 - **Rekenregels** (`lib/selligentMail/berekening.ts`, getest): open rate = unieke opens ÷ verzonden, CTR =
@@ -1129,7 +1134,11 @@ voor iedereen. Een pagina waarop een e-mailmarketeer de resultaten van elke verz
   verzoek), met knopjes Dag / Week / Maand rechtsboven (`perTijdvak` in `berekening.ts`, week = maandag t/m
   zondag); een vak dat maar deels in de periode valt (lopende maand) tekent lichter, met een zin eronder; funnel en "Per verzenddag" (open rate en CTR per weekdag, het
   bestand heeft geen tijdstip); en de tabel "Resultaten per mail", sorteerbaar, met CSV-download. Een klik op
-  een mailnaam zet de hele pagina op die mail en scrolt naar boven. Groen/rood in de tabel = een kwart boven
+  een mailnaam zet de hele pagina op die mail en scrolt naar boven. **"Verzonden op" toont sinds 17 december 2026 ook het
+  tijdstip** ("17 december 2026, 09:00"): het vroegste Verzendtijdstip op de eerste verzenddag, met in de tooltip
+  tot hoe laat en hoe lang het verzenden duurde (`eersteTijd`, `eersteTijdLaatste`, `eersteDuur` in `perMail`).
+  Bij een mail over meer dagen blijft het een datumbereik en staat het eerste verzendmoment in de tooltip. De CSV
+  heeft er drie kolommen bij. "Per verzenddag" rekent nog per weekdag, niet per uur. Groen/rood in de tabel = een kwart boven
   of onder het gemiddelde van de selectie, alleen bij minstens 500 verzonden.
 - **Filter Merk** (17 december 2026, op verzoek): rechts naast Mail, dat breder is gemaakt (`breed` op
   `FilterSelect`: knop 288px, paneel `w-96`; Merk heeft `uitlijnenRechts`). Het merk volgt **automatisch uit de

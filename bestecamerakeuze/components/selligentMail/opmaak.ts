@@ -123,3 +123,17 @@ export function toonWaarde(s: Statistiek, t: Totaal): string {
   const w = s.waarde(t);
   return s.soort === "ratio" ? procent(w, s.cijfers ?? 1) : w === null ? "–" : getal(w);
 }
+
+/** `09:00:02` → `09:00`. */
+export function kortTijd(tijd: string): string {
+  return tijd.slice(0, 5);
+}
+
+/** 226 → "3 min 46 s", 40 → "40 s", 3900 → "1 uur 5 min". */
+export function duur(seconden: number): string {
+  const s = Math.round(seconden);
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
+  const min = Math.floor((s % 3600) / 60);
+  return `${Math.floor(s / 3600)} uur${min ? ` ${min} min` : ""}`;
+}

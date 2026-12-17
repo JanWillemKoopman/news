@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { IconArrowDown, IconArrowUp, IconDownload, IconSearch } from "@/components/icons";
 import type { MailRegel, Totaal } from "@/lib/selligentMail/berekening";
-import { getal, kortDatum, langDatum, procent } from "./opmaak";
+import { duur, getal, kortDatum, kortTijd, langDatum, procent } from "./opmaak";
 
 type Kolom =
   | "mail"
@@ -17,7 +17,11 @@ type Kolom =
   | "afmeldSignaal";
 
 const KOLOMMEN: { id: Kolom; label: string; tip: string; ratio?: boolean }[] = [
-  { id: "eerste", label: "Verzonden op", tip: "Eerste verzenddag in de selectie" },
+  {
+    id: "eerste",
+    label: "Verzonden op",
+    tip: "Eerste verzenddag in de selectie, met het tijdstip waarop het verzenden begon (zoals Selligent het levert; de tijdzone is nog niet gecontroleerd)",
+  },
   { id: "verzonden", label: "Verzonden", tip: "Sends" },
   { id: "afleverRatio", label: "Afgeleverd", tip: "Verzonden ÷ verzendregistraties", ratio: true },
   { id: "openRatio", label: "Open rate", tip: "Unieke opens ÷ verzonden", ratio: true },
@@ -69,7 +73,7 @@ export default function MailTabel({
       sorteer.kolom === "mail"
         ? r.mail.toLowerCase()
         : sorteer.kolom === "eerste"
-          ? r.eerste
+          ? `${r.eerste} ${r.eersteTijd ?? ""}`
           : (r[sorteer.kolom] ?? -1);
     return [...lijst].sort((a, b) => {
       const x = waarde(a);
@@ -84,10 +88,10 @@ export default function MailTabel({
   }
 
   function downloaden() {
-    const kop = ["Mail", "Campagne", "Soort", "Eerste verzenddag", "Laatste verzenddag", "Verzendregistraties", "Verzonden", "Unieke opens", "Opens", "Unieke klikken", "Klikken", "Afmelders", "Afleverratio", "Open rate", "CTR", "CTOR", "Afmeldsignaal"];
+    const kop = ["Mail", "Campagne", "Soort", "Eerste verzenddag", "Eerste verzendtijdstip", "Laatste verzendtijdstip eerste dag", "Verzendduur eerste dag (s)", "Laatste verzenddag", "Verzendregistraties", "Verzonden", "Unieke opens", "Opens", "Unieke klikken", "Klikken", "Afmelders", "Afleverratio", "Open rate", "CTR", "CTOR", "Afmeldsignaal"];
     const r2 = (n: number | null) => (n === null ? "" : (n * 100).toFixed(2).replace(".", ","));
     const regelsCsv = zichtbaar.map((r) =>
-      [r.mail, r.campagnes.join(" | "), r.soort, r.eerste, r.laatste, r.registraties, r.verzonden, r.uniekeOpens, r.opens, r.uniekeKlikken, r.klikken, r.afmelders ?? "", r2(r.afleverRatio), r2(r.openRatio), r2(r.ctr), r2(r.ctor), r2(r.afmeldSignaal)]
+      [r.mail, r.campagnes.join(" | "), r.soort, r.eerste, r.eersteTijd ?? "", r.eersteTijdLaatste ?? "", r.eersteDuur ?? "", r.laatste, r.registraties, r.verzonden, r.uniekeOpens, r.opens, r.uniekeKlikken, r.klikken, r.afmelders ?? "", r2(r.afleverRatio), r2(r.openRatio), r2(r.ctr), r2(r.ctor), r2(r.afmeldSignaal)]
         .map((w) => `"${String(w).replace(/"/g, '""')}"`)
         .join(";"),
     );
@@ -184,8 +188,16 @@ export default function MailTabel({
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right text-ink-muted">
                     {r.dagen > 1 ? (
-                      <span data-tip={`${r.dagen} verzenddagen, ${langDatum(r.eerste)} t/m ${langDatum(r.laatste)}`}>
+                      <span
+                        data-tip={`${r.dagen} verzenddagen, ${langDatum(r.eerste)} t/m ${langDatum(r.laatste)}${
+                          r.eersteTijd ? `\nEerste verzending: ${verzendMoment(r)}` : ""
+                        }`}
+                      >
                         {kortDatum(r.eerste)} – {kortDatum(r.laatste)}
+                      </span>
+                    ) : r.eersteTijd ? (
+                      <span data-tip={verzendMoment(r)}>
+                        {langDatum(r.eerste)}, {kortTijd(r.eersteTijd)}
                       </span>
                     ) : (
                       langDatum(r.eerste)
@@ -296,4 +308,15 @@ function RatioCel({
       {procent(waarde, cijfers)}
     </td>
   );
+}
+
+/** "17 december 2026, verzonden van 09:00 tot 09:03 (3 min 46 s)". */
+function verzendMoment(r: MailRegel): string {
+  if (!r.eersteTijd) return langDatum(r.eerste);
+  const eind =
+    r.eersteTijdLaatste && kortTijd(r.eersteTijdLaatste) !== kortTijd(r.eersteTijd)
+      ? ` tot ${kortTijd(r.eersteTijdLaatste)}`
+      : "";
+  const lengte = r.eersteDuur !== null && r.eersteDuur > 0 ? ` (${duur(r.eersteDuur)})` : "";
+  return `${langDatum(r.eerste)}, verzonden ${eind ? "van" : "om"} ${kortTijd(r.eersteTijd)}${eind}${lengte}`;
 }
